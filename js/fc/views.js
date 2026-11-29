@@ -205,7 +205,7 @@ export function renderFcHome(container) {
             ? `<a class="home-sponsor-card" href="${s.url}" target="_blank" rel="noopener noreferrer">${logo}</a>`
             : `<div class="home-sponsor-card">${logo}</div>`;
         }).join("")}
-        <a class="home-sponsor-card home-sponsor-cta" href="https://ig.me/m/caimanes.sb" target="_blank" rel="noopener noreferrer">
+        <a class="home-sponsor-card home-sponsor-cta" href="https://ig.me/m/caimanes.team" target="_blank" rel="noopener noreferrer">
           <i class="fa-brands fa-instagram" aria-hidden="true"></i>
           <b>¿Quieres apoyar al equipo?</b>
           <span>Escríbenos</span>

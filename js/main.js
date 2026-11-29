@@ -154,6 +154,11 @@ function onSoftbolPath() {
 // replaceState, sin recargar; las demás páginas siguen con su #/ (en
 // /softbol#/roster o /#/roster, las dos abren lo mismo).
 let lastUrl = null;
+
+// Título de la pestaña: el del selector es el de index.html (su og:title,
+// "Caimanes — ..."); en todo el sitio del softbol, el del equipo.
+const PICKER_TITLE = document.querySelector('meta[property="og:title"]')?.content ?? document.title;
+const SOFTBOL_TITLE = "Caimanes de Villas";
 function cleanUrl(tab) {
   let target = null;
   if (tab === "softbol" && location.hash === "#/softbol") target = "softbol";
@@ -315,7 +320,7 @@ function buildBottomTabs() {
         <span class="more-app-icon"><i class="fa-solid fa-shuffle"></i></span>
         <span>Cambiar deporte</span>
       </a>
-      <a href="https://www.instagram.com/caimanes.sb/" target="_blank" rel="noopener noreferrer" id="more-tile-instagram" aria-label="Instagram del equipo">
+      <a href="https://www.instagram.com/caimanes.team/" target="_blank" rel="noopener noreferrer" id="more-tile-instagram" aria-label="Instagram del equipo">
         <span class="more-app-icon"><i class="fa-brands fa-instagram"></i></span>
         <span>Instagram</span>
       </a>
@@ -526,6 +531,7 @@ function render() {
   document.body.classList.toggle("is-sport-picker", route.tab === "home");
 
   cleanUrl(route.tab);
+  document.title = route.tab === "home" ? PICKER_TITLE : SOFTBOL_TITLE;
   app.innerHTML = "";
   route.render(app);
   // Entrada suave de la página nueva (ver .page-enter en styles.css): se

@@ -4,7 +4,7 @@
 // Redes. `null` = no sale el botón. Para agregar una, pon su link completo
 // (ej. twitch: "https://www.twitch.tv/caimanx").
 export const LINKS = {
-  instagram: "https://www.instagram.com/caimanes.sb/",
+  instagram: "https://www.instagram.com/caimanes.team/",
   twitch: null,
   youtube: null,
   tiktok: null,

@@ -20,7 +20,7 @@ export const FC_TEAM = {
   // el header del softbol): copia recortada de assets/logos/fc-blanco.png.
   // "?v=2": subir el número si se reemplaza el archivo con el mismo nombre.
   logoWhite: "assets/logos/caimanes-fc-white.png?v=3",
-  instagram: "https://www.instagram.com/caimanes.sb/",
+  instagram: "https://www.instagram.com/caimanes.team/",
 };
 
 // Posiciones de fútbol.

@@ -254,7 +254,7 @@ function playerById(id) {
 // En historia (1920 de alto) el logo va grande al centro con los datos
 // debajo, y el resto del diseño se recorre STORY_SHIFT hacia abajo.
 
-const INSTAGRAM = "@CAIMANES.SB";
+const INSTAGRAM = "@CAIMANES.TEAM";
 const SITE = "CAIMANES.TEAM";
 const STORY_SHIFT = 500;
 
