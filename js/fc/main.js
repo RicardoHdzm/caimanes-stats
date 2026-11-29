@@ -78,10 +78,6 @@ moreSheet.innerHTML = `
         <span class="more-app-icon"><i class="fa-solid fa-baseball-bat-ball"></i></span>
         <span>Sóftbol</span>
       </a>
-      <a href="caimanx.html">
-        <span class="more-app-icon"><i class="fa-solid fa-gamepad"></i></span>
-        <span>CaimanX</span>
-      </a>
       <a href="./#/">
         <span class="more-app-icon"><i class="fa-solid fa-shuffle"></i></span>
         <span>Cambiar deporte</span>

@@ -311,10 +311,6 @@ function buildBottomTabs() {
         <span class="more-app-icon"><i class="fa-solid fa-futbol"></i></span>
         <span>Caimanes FC</span>
       </a>
-      <a href="caimanx.html">
-        <span class="more-app-icon"><i class="fa-solid fa-gamepad"></i></span>
-        <span>CaimanX</span>
-      </a>
       <a href="#/">
         <span class="more-app-icon"><i class="fa-solid fa-shuffle"></i></span>
         <span>Cambiar deporte</span>

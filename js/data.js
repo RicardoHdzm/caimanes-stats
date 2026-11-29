@@ -136,7 +136,7 @@ export const DUES_PAID = {
   // (o cámbiala a `true`).
   9: {
     p1: true, // Axel Medina
-    p3: false, // Omar Ramirez
+    p3: true, // Omar Ramirez
     p4: true, // Carlos Borboa
     p5: false, // Christopher Felix
     p6: 524, // Edwyn Pompa
@@ -149,7 +149,7 @@ export const DUES_PAID = {
     p14: true, // Ricardo Santoyo
     p15: false, // Ricardo Hernández
     p16: true, // Ruben Perez
-    p18: false, // Javier Urquiza
+    p18: 300, // Javier Urquiza
     p21: false, // Alberto Solis
     p22: false, // Luis
     p23: false, // Emanuel Corrales
