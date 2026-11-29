@@ -250,12 +250,11 @@ function playerById(id) {
 // luego en todos): piel de caimán de fondo (la de los wallpapers de
 // Fanzone), encabezado con el logo a la izquierda y los datos a la derecha,
 // un título grande en blanco, franjas rojas con escamas, números en la
-// fuente de jersey y, abajo, el Instagram, el sitio y los patrocinadores.
+// fuente de jersey y, abajo, el Instagram y los patrocinadores.
 // En historia (1920 de alto) el logo va grande al centro con los datos
 // debajo, y el resto del diseño se recorre STORY_SHIFT hacia abajo.
 
 const INSTAGRAM = "@CAIMANES.TEAM";
-const SITE = "CAIMANES.TEAM";
 const STORY_SHIFT = 500;
 
 function drawBackground(ctx, CH) {
@@ -301,7 +300,7 @@ function drawLogo(ctx, logo, cx, y, size) {
 // de abajo del lienzo (también en historia: quita el desplazamiento).
 function drawFooter(ctx, sponsors, CH) {
   ctx.setTransform(1, 0, 0, 1, 0, CH - H);
-  text(ctx, `${INSTAGRAM} · ${SITE}`, W / 2, H - 200, { size: 34, color: P.muted, weight: 600 });
+  text(ctx, INSTAGRAM, W / 2, H - 200, { size: 34, color: P.muted, weight: 600 });
   if (sponsors.length === 0) return;
 
   // Mismo criterio que fitSponsorLogo() de la portada: peso visual
