@@ -2923,6 +2923,20 @@ main h3::before {
   vertical-align: middle;
 }
 
+/* Fotos del sóftbol (assets/players/, PNG sin fondo): detrás, el mismo fondo
+   que traen pintado las de Caimanes FC — rojo oscuro detrás de la cabeza que
+   se va a azul noche en las orillas. Una JPG con fondo propio lo tapa. */
+img.avatar[data-player] {
+  background: radial-gradient(
+    circle farthest-corner at 50% 38%,
+    rgb(84, 19, 42) 0%,
+    rgb(58, 19, 37) 41%,
+    rgb(40, 20, 31) 56%,
+    rgb(27, 20, 32) 70%,
+    rgb(14, 21, 30) 86%
+  );
+}
+
 .avatar-initials {
   background: linear-gradient(135deg, #e8375c, var(--accent-dark));
   color: #fff;
