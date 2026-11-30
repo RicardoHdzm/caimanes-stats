@@ -883,9 +883,9 @@ export async function playerGameFlyer(player, game, format = "post", color) {
 
 // ---- Líderes de la temporada (Resumen, ver js/views/resumen.js) ----
 
-// Foto del jugador (assets/players/, .jpg o .png) — null si no tiene.
+// Foto del jugador (assets/players/, .png o .jpg) — null si no tiene.
 async function loadPlayerPhoto(playerId) {
-  for (const ext of ["jpg", "png"]) {
+  for (const ext of ["png", "jpg"]) {
     const img = await loadImage(asset(`assets/players/${playerId}.${ext}`));
     if (img) return img;
   }

@@ -7225,7 +7225,11 @@ a.home-sponsor-card:hover {
   transform: scale(1.06);
 }
 
+/* position + z-index: la foto con transform (el zoom del hover) se pinta en
+   otra capa y, sin esto, tapaba la etiqueta de la posición. */
 .field-pos {
+  position: relative;
+  z-index: 1;
   margin-top: -14px;
   padding: 1px 8px;
   border-radius: var(--radius-pill);

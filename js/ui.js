@@ -234,14 +234,14 @@ export function formatGameTime(timeStr) {
 }
 
 // Fotos de perfil: un archivo por jugador en assets/players/, con el ID del
-// jugador como nombre — assets/players/p12.jpg (o .png). No hay que tocar
+// jugador como nombre — assets/players/p12.png (o .jpg). No hay que tocar
 // data.js: si el archivo existe se usa, si no salen las iniciales. Se
-// intenta .jpg, luego .png, y si ninguno existe se cambia por el círculo de
+// intenta .png, luego .jpg, y si ninguno existe se cambia por el círculo de
 // iniciales (ver avatarFallback abajo). `player.photo` en data.js, si
 // está, sigue teniendo prioridad. La ruta se arma desde este archivo (no
 // desde la página) para que funcione igual en lineup/, que vive en una
 // subcarpeta.
-const PLAYER_PHOTO_EXTS = ["jpg", "png"];
+const PLAYER_PHOTO_EXTS = ["png", "jpg"];
 function playerPhotoUrl(playerId, ext) {
   return new URL(`../assets/players/${playerId}.${ext}`, import.meta.url).href;
 }
