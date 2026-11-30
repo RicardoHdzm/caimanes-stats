@@ -138,7 +138,7 @@ export const DUES_PAID = {
     p1: true, // Axel Medina
     p3: true, // Omar Ramirez
     p4: true, // Carlos Borboa
-    p5: false, // Christopher Felix
+    p5: 547.99, // Christopher Felix
     p6: 524, // Edwyn Pompa
     p7: false, // Francois Cardenas
     p8: true, // Jorge Zazueta
