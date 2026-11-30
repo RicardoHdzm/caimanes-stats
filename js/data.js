@@ -973,6 +973,7 @@ export const GAMES = [
       { inning: 5, type: "bateo", playerOut: "p25", playerIn: "p22", position: "JC" },
     ],
     replayUrl: "https://www.facebook.com/100044345960156/videos/1829674711577814",
+    vlogUrl: "https://www.youtube.com/watch?v=FOXE2CqWP1U",
   },
 ];
 
