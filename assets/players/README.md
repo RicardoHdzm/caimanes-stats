@@ -40,4 +40,6 @@ Pon aquí la foto de cada jugador con **su ID como nombre de archivo**:
 | p23 | #0 | Emanuel Ramos |
 | p24 | #0 | Alex |
 | p25 | #0 | Fernando Olivas |
-| p26 | #0 | Marco Olivas |
+| p26 | #13 | Marco Olivas |
+| p27 | — | Jorge Jaramillo |
+| p28 | — | Luis Nuñez |

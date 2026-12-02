@@ -91,6 +91,8 @@ export const PLAYERS = [
   { id: "p24", number: 3, name: "Alex Escalante", position: "RF", walkup: { title: "Espresso", artist: "Sabrina Carpenter", url: "https://open.spotify.com/track/2HRqTpkrJO5ggZyyK6NPWz" }, seasons: [9] },
   { id: "p25", number: 11, name: "Fernando Olivas", position: "RF", walkup: { title: "Please Please Please", artist: "Sabrina Carpenter", url: "https://open.spotify.com/track/5N3hjp1WNayUPZrA8kJmJP" }, seasons: [1, 2 , 3, 4 ,5 ,6, 9] },
   { id: "p26", number: 13, name: "Marco Olivas", position: "CF", walkup: { title: "get him back!", artist: "Olivia Rodrigo", url: "https://open.spotify.com/track/2gyxAWHebV7xPYVxqoi86f" }, seasons: [1, 2, 9] },
+  { id: "p27", number: null, name: "Jorge Jaramillo", position: "", seasons: [9] },
+  { id: "p28", number: null, name: "Luis Nuñez", position: "", seasons: [9] },
 ];
 
 // Roster de la temporada ACTUAL: los de PLAYERS que traen CURRENT_SEASON en
@@ -156,6 +158,8 @@ export const DUES_PAID = {
     p24: true, // Alex Escalante
     p25: true, // Fernando Olivas
     p26: 500, // Marco Olivas
+    p27: false, // Jorge Jaramillo
+    p28: false, // Luis Nuñez
   },
 };
 
