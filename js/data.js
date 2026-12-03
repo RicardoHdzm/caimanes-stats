@@ -153,7 +153,7 @@ export const DUES_PAID = {
     p16: true, // Ruben Perez
     p18: 300, // Javier Urquiza
     p21: false, // Alberto Solis
-    p22: false, // Luis
+    p22: true, // Giovanni Celis
     p23: false, // Emanuel Corrales
     p24: true, // Alex Escalante
     p25: true, // Fernando Olivas
