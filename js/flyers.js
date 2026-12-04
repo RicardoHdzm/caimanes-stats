@@ -619,19 +619,59 @@ function twoToneName(ctx, fullName, x, y1, y2, size, maxWidth) {
   if (last) text(ctx, last, x, y2, { size, italic: true, align: "left", maxWidth, color: P.accentText });
 }
 
-// "4 DE 5 · 7 IMPULSADAS · 4 ROBADAS" — lo que hizo el MVP en ese juego.
-function mvpLine(game, playerId) {
-  const parts = [];
-  const b = battingTotals([game]).find((r) => r.playerId === playerId);
-  if (b) {
-    parts.push(`${b.H} DE ${b.AB}`);
-    if (b.HR) parts.push(`${b.HR} HR`);
-    if (b.RBI) parts.push(`${b.RBI} ${b.RBI === 1 ? "IMPULSADA" : "IMPULSADAS"}`);
-    if (b.SB) parts.push(`${b.SB} ${b.SB === 1 ? "ROBADA" : "ROBADAS"}`);
-  }
+// Las 4 stats más importantes del MVP en ese juego, como fichas. Bateo:
+// siempre H-AB; luego HR si pegó, y lo demás que sí hizo (bateo y outs a la
+// defensiva), de mayor a menor (a igual número, en el orden de la lista). Si
+// pitcheó: entradas y ponches primero, y el bateo después.
+function mvpTiles(game, playerId) {
+  const tiles = [];
   const p = pitchingTotals([game]).find((r) => r.playerId === playerId && r.outs > 0);
-  if (p) parts.unshift(`${p.IP} ENTRADAS`);
-  return parts.slice(0, 4).join(" · ");
+  if (p) {
+    tiles.push({ value: p.IP, label: "ENTRADAS" }, { value: p.SO, label: "PONCHES" });
+  }
+  const b = battingTotals([game]).find((r) => r.playerId === playerId);
+  const fld = fieldingTotals([game]).find((r) => r.playerId === playerId);
+  const rest = [];
+  if (b) {
+    tiles.push({ value: `${b.H}-${b.AB}`, label: "H-AB" });
+    if (b.HR) tiles.push({ value: b.HR, label: "HR" });
+    rest.push(
+      { value: b.RBI, label: "IMPULSADAS" },
+      { value: b.R, label: "CARRERAS" },
+      { value: b.SB, label: "ROBADAS" },
+      { value: b["3B"], label: "TRIPLES" },
+      { value: b["2B"], label: "DOBLES" },
+      { value: b.BB, label: "BASES X BOLA" }
+    );
+  } else if (p) {
+    tiles.push({ value: p.H, label: "HITS" }, { value: p.R, label: "CARRERAS" });
+  }
+  if (fld) rest.push({ value: fld.PO, label: "OUTS" });
+  const best = rest.filter((t) => t.value > 0).sort((x, y) => y.value - x.value);
+  tiles.push(...best);
+  return tiles.slice(0, 4);
+}
+
+// Fichas chicas en una fila (las del MVP, a la derecha de su foto): mismo
+// estilo que statTiles, más bajitas. Siempre del ancho de 4, alineadas a la
+// izquierda.
+function miniTiles(ctx, tiles, x0, top, width) {
+  const gap = 12;
+  const h = 84;
+  const tw = (width - gap * 3) / 4;
+  tiles.forEach((t, i) => {
+    const x = x0 + i * (tw + gap);
+    roundRect(ctx, x, top, tw, h, 14);
+    ctx.fillStyle = P.tint(0.07);
+    ctx.fill();
+    ctx.strokeStyle = P.tint(0.12);
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = P.accent;
+    ctx.fillRect(x + 14, top, tw - 28, 4);
+    text(ctx, String(t.value), x + tw / 2, top + 52, { size: 48, italic: true, maxWidth: tw - 16 });
+    text(ctx, t.label, x + tw / 2, top + h - 10, { size: 19, color: P.muted, weight: 600, maxWidth: tw - 12 });
+  });
 }
 
 // Un lado del marcador: nombre del equipo arriba y las carreras en grande
@@ -672,10 +712,15 @@ export async function resultFlyer(game, playoffRound = null, format = "post", co
     drawSkewedPhoto(ctx, mvpPhoto, mvp?.name, 110, 782, 260, 280, 32, GOLD);
     const tx = 440;
     const maxW = W - tx - 70;
-    text(ctx, "★ MVP DEL JUEGO", tx, 834, { size: 40, color: P.gold, align: "left", maxWidth: maxW });
-    twoToneName(ctx, mvp?.name ?? mvpId, tx, 920, 1002, 92, maxW);
-    const line = mvpLine(game, mvpId);
-    if (line) text(ctx, line, tx, 1054, { size: 32, color: P.muted, weight: 600, align: "left", maxWidth: maxW });
+    const tiles = mvpTiles(game, mvpId);
+    if (tiles.length) {
+      text(ctx, "★ MVP DEL JUEGO", tx, 818, { size: 36, color: P.gold, align: "left", maxWidth: maxW });
+      twoToneName(ctx, mvp?.name ?? mvpId, tx, 892, 964, 78, maxW);
+      miniTiles(ctx, tiles, tx, 984, maxW);
+    } else {
+      text(ctx, "★ MVP DEL JUEGO", tx, 834, { size: 40, color: P.gold, align: "left", maxWidth: maxW });
+      twoToneName(ctx, mvp?.name ?? mvpId, tx, 920, 1002, 92, maxW);
+    }
   } else {
     const rows = battingTotals([game]);
     const sum = (k) => rows.reduce((acc, r) => acc + (r[k] ?? 0), 0);
