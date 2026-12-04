@@ -16,18 +16,33 @@
 //                     en el equipo (o null), para avisar antes de guardar
 //
 // La posición la pone el admin, no el jugador. Foto: se sube en cuanto se
-// elige. Número, canción y cumpleaños: un solo "Guardar cambios".
+// elige. Número, canción y cumpleaños: un solo "Guardar cambios". De la
+// canción solo se pide el link de Spotify (título y artista salen solos).
 // Contraseña: aparte.
 import { heading, renderAvatar, escapeHtml, isSpotifyTrackUrl } from "../ui.js";
-import { getSession, changePassword } from "../auth.js";
+import { getSession, getClient, changePassword } from "../auth.js";
 import { getAvatarUrl, uploadAvatar, compressAvatar } from "../avatars.js";
 
 const AVATAR_SIZE = 96;
 const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 
-// "NOMBRE DE CANCION" -> "Nombre De Cancion": que la playlist no se vea con
-// un tipografiado distinto por cada quien.
-const toTitleCase = (text) => text.replace(/\S+/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+// Canción de entrada: el jugador solo pega el link; título y artista los
+// saca la Edge Function "spotify-track" (supabase/functions/spotify-track)
+// de la página pública de Spotify. Una sola consulta por link.
+const songCache = new Map();
+async function lookupSong(url) {
+  if (songCache.has(url)) return songCache.get(url);
+  const client = getClient();
+  if (!client) throw new Error("Sin conexión");
+  const { data, error } = await client.functions.invoke("spotify-track", { body: { url } });
+  if (error || !data?.title) throw new Error("No se pudo leer la canción");
+  const song = { title: String(data.title).slice(0, 120), artist: String(data.artist ?? "").slice(0, 120) };
+  songCache.set(url, song);
+  return song;
+}
+
+const songLabel = (song) =>
+  `<i class="fa-brands fa-spotify"></i> ${escapeHtml(song.title)}${song.artist ? ` — ${escapeHtml(song.artist)}` : ""}`;
 
 // Número de jersey: del 1 al 99, o "00"–"09" (con cero adelante se guarda
 // como texto, igual que en el admin). null = no es válido.
@@ -48,14 +63,13 @@ const sectionTitle = (text) => `<h3 class="profile-edit-title">${text}</h3>`;
 
 function numberSection(player) {
   return `${sectionTitle("Número")}
-      <label>Número de jersey<input type="text" name="number" inputmode="numeric" maxlength="2" required value="${escapeHtml(String(player.number ?? ""))}"></label>`;
+      <label>Del 1 al 99<input type="text" name="number" inputmode="numeric" maxlength="2" required value="${escapeHtml(String(player.number ?? ""))}"></label>`;
 }
 
 function walkupSection(walkup) {
   return `${sectionTitle("Canción de entrada")}
-      <label>Título<input type="text" name="title" maxlength="120" value="${escapeHtml(walkup.title ?? "")}"></label>
-      <label>Artista<input type="text" name="artist" maxlength="120" value="${escapeHtml(walkup.artist ?? "")}"></label>
-      <label>Link de Spotify<input type="url" name="url" maxlength="500" placeholder="https://open.spotify.com/track/…" value="${escapeHtml(walkup.url ?? "")}"></label>`;
+      <label>Link de Spotify<input type="url" name="url" maxlength="500" placeholder="https://open.spotify.com/track/…" value="${escapeHtml(walkup.url ?? "")}"></label>
+      <p class="auth-hint profile-edit-song" data-song${walkup.title ? "" : " hidden"}>${walkup.title ? songLabel(walkup) : ""}</p>`;
 }
 
 function birthdaySection(player) {
@@ -177,6 +191,41 @@ export function renderProfileEditor(container, cfg) {
 
   // ---- Número, canción y cumpleaños ----
   const profileForm = page.querySelector("#edit-profile-form");
+  const songEl = profileForm?.querySelector("[data-song]");
+  const urlInput = profileForm?.querySelector('[name="url"]');
+  // La canción que ya tiene guardada: si no cambia el link, no se vuelve a
+  // consultar a Spotify.
+  if (player.walkup?.url && player.walkup?.title) {
+    songCache.set(player.walkup.url, { title: player.walkup.title, artist: player.walkup.artist ?? "" });
+  }
+
+  // Al pegar el link se muestra qué canción es (para que vean que es la
+  // correcta antes de guardar).
+  let previewTimer = null;
+  urlInput?.addEventListener("input", () => {
+    clearTimeout(previewTimer);
+    const url = urlInput.value.trim();
+    if (!url) {
+      songEl.hidden = true;
+      return;
+    }
+    if (!isSpotifyTrackUrl(url)) {
+      songEl.textContent = "Pega el link de una canción de Spotify.";
+      songEl.hidden = false;
+      return;
+    }
+    songEl.textContent = "Buscando la canción…";
+    songEl.hidden = false;
+    previewTimer = setTimeout(async () => {
+      try {
+        const song = await lookupSong(url);
+        if (urlInput.value.trim() === url) songEl.innerHTML = songLabel(song);
+      } catch {
+        if (urlInput.value.trim() === url) songEl.textContent = "No se pudo leer la canción — revisa el link.";
+      }
+    }, 400);
+  });
+
   profileForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const msg = profileForm.querySelector("[data-msg]");
@@ -193,15 +242,9 @@ export function renderProfileEditor(container, cfg) {
       if (takenBy) return showMsg(msg, `El #${number} ya lo trae ${takenBy}.`, false);
       changes.number = number;
     }
-    let title = "";
-    let artist = "";
-    if (fields.has("walkup")) {
-      title = toTitleCase(f.title.trim());
-      artist = toTitleCase(f.artist.trim());
-      const url = f.url.trim();
-      if (!title && (artist || url)) return showMsg(msg, "Ponle un título a tu canción.", false);
-      if (url && !isSpotifyTrackUrl(url)) return showMsg(msg, "El link tiene que ser de una canción de Spotify (open.spotify.com/track/…).", false);
-      changes.walkup = title ? { title, ...(artist ? { artist } : {}), ...(url ? { url } : {}) } : null;
+    const songUrl = fields.has("walkup") ? f.url.trim() : "";
+    if (songUrl && !isSpotifyTrackUrl(songUrl)) {
+      return showMsg(msg, "El link tiene que ser de una canción de Spotify (open.spotify.com/track/…).", false);
     }
     if (fields.has("birthday")) {
       const day = Number(f.day) || null;
@@ -213,11 +256,24 @@ export function renderProfileEditor(container, cfg) {
 
     btn.disabled = true;
     try {
-      await cfg.saveProfile(changes);
       if (fields.has("walkup")) {
-        profileForm.querySelector('[name="title"]').value = title;
-        profileForm.querySelector('[name="artist"]').value = artist;
+        if (songUrl) {
+          let song;
+          try {
+            song = await lookupSong(songUrl);
+          } catch {
+            showMsg(msg, "No se pudo leer la canción de Spotify — revisa el link o intenta de nuevo.", false);
+            return;
+          }
+          changes.walkup = { title: song.title, ...(song.artist ? { artist: song.artist } : {}), url: songUrl };
+          songEl.innerHTML = songLabel(song);
+          songEl.hidden = false;
+        } else {
+          changes.walkup = null;
+          songEl.hidden = true;
+        }
       }
+      await cfg.saveProfile(changes);
       showMsg(msg, "Cambios guardados.", true);
     } catch (err) {
       // Los avisos de la base sobre el número (p. ej. "ya lo trae otro") sí

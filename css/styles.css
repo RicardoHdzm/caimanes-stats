@@ -853,6 +853,7 @@ body::before,
    aviso de "inicia sesión para..." del RSVP (la tarjeta de Próximo juego
    también es .leader-card). */
 .leader-card .auth-error,
+.leader-card .auth-ok,
 .leader-card .auth-hint {
   font-size: var(--text-2xs);
   font-style: normal;
@@ -3770,6 +3771,20 @@ form.profile-edit-card .profile-edit-title:not(:first-child) {
 .leader-card .profile-edit-photo-actions .auth-ok,
 .leader-card .profile-edit-photo-actions .auth-error {
   margin: 0;
+}
+
+/* La canción que salió del link de Spotify, debajo del campo. */
+.leader-card .profile-edit-song {
+  margin: -2px 0 0;
+  text-align: left;
+  font-style: normal;
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+.profile-edit-song .fa-spotify {
+  color: #1ed760;
+  margin-right: 4px;
 }
 
 .auth-submit.profile-edit-save {
