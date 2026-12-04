@@ -16,6 +16,7 @@
 import { TEAM, SEASONS, CURRENT_SEASON, SPONSORS, PLAYERS, PLAYOFFS, GAMES, SCHEDULE } from "./data.js";
 import { gameMvp, battingTotals, pitchingTotals, fieldingTotals } from "./stats.js";
 import { ordinalTemporada } from "./ui.js";
+import { getAvatarUrl } from "./avatars.js";
 
 const W = 1080;
 // H = alto del CONTENIDO (el diseño del post). En historia el lienzo mide
@@ -108,9 +109,12 @@ function flyerPalette(colorId) {
 
 // ---- carga de recursos ----
 
-function loadImage(src) {
+function loadImage(src, { cors = false } = {}) {
   return new Promise((resolve) => {
     const img = new Image();
+    // Imágenes de otro dominio (fotos subidas a Supabase Storage): sin esto
+    // el canvas queda "manchado" y ya no se puede exportar la imagen.
+    if (cors) img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
     img.onerror = () => resolve(null);
     img.src = src;
@@ -928,12 +932,21 @@ export async function playerGameFlyer(player, game, format = "post", color) {
 
 // ---- Líderes de la temporada (Resumen, ver js/views/resumen.js) ----
 
-// Foto del jugador (assets/players/, .png o .jpg) — null si no tiene. La
+// Foto del jugador: primero la que subió él mismo (Supabase Storage, la
+// misma de todo el sitio); si no tiene, la de assets/players/ (.png o .jpg);
+// null si no hay ninguna. La
 // PNG (sin fondo) se entrega ya con el fondo de las fotos (rojo oscuro al
 // centro que se va a azul noche, como img.avatar[data-player] en
 // css/styles.css), en un canvas con naturalWidth/naturalHeight para que
 // drawSkewedPhoto la trate igual que una imagen.
 async function loadPlayerPhoto(playerId) {
+  const uploaded = (await getAvatarUrl(playerId).catch(() => null)) ?? PLAYERS.find((p) => p.id === playerId)?.avatar;
+  if (uploaded) {
+    // "cors=1": que no reuse la copia que el navegador ya bajó para un <img>
+    // normal (sin permiso de CORS), que mancharía el canvas.
+    const img = await loadImage(`${uploaded}${uploaded.includes("?") ? "&" : "?"}cors=1`, { cors: true });
+    if (img) return img;
+  }
   for (const ext of ["png", "jpg"]) {
     const img = await loadImage(asset(`assets/players/${playerId}.${ext}`));
     if (img) return ext === "png" ? withPhotoBackground(img) : img;
