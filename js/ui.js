@@ -284,10 +284,16 @@ export function renderAvatar(player, size = 40) {
   const alt = escapeHtml(player.name ?? "");
   // El 0 es "todavía sin número": ese sigue con iniciales.
   const numberAttr = player.number ? ` data-number="${player.number}"` : "";
+  const id = player.id ?? player.playerId;
+  // La foto que subió el propio jugador (sóftbol: players.data.avatar, ver
+  // supabase/v4.sql). Si no carga, sigue con la fija de siempre
+  // (data-ext="-1": __avatarFallback pasa a la primera extensión).
+  if (player.avatar) {
+    return `<img class="avatar" src="${escapeHtml(player.avatar)}" alt="${alt}" style="${style}"${id ? ` data-player="${id}" data-ext="-1"` : ""} data-initials="${initials}"${numberAttr} onerror="window.__avatarFallback(this)">`;
+  }
   if (player.photo) {
     return `<img class="avatar" src="${player.photo}" alt="${alt}" style="${style}" data-initials="${initials}"${numberAttr} onerror="window.__avatarFallback(this)">`;
   }
-  const id = player.id ?? player.playerId;
   if (id) {
     return `<img class="avatar" src="${playerPhotoUrl(id, PLAYER_PHOTO_EXTS[0])}" alt="${alt}" style="${style}" data-player="${id}" data-ext="0" data-initials="${initials}"${numberAttr} onerror="window.__avatarFallback(this)">`;
   }
