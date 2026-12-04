@@ -1,5 +1,5 @@
 import { initAppRefresh } from "./app-refresh.js";
-import { TEAM, SCHEDULE } from "./data.js";
+import { TEAM, SCHEDULE, PLAYERS } from "./data.js";
 import { renderHome } from "./views/home.js";
 import { renderSportPicker } from "./views/sports.js";
 import { renderResumen } from "./views/resumen.js";
@@ -20,14 +20,19 @@ import { renderJuegoDetalle } from "./views/juego.js";
 import { renderJugadorDetalle } from "./views/jugador.js";
 import { renderMedallasGuide } from "./views/medallas.js";
 import { renderCuenta } from "./views/cuenta.js";
-import { initAuth, mountAuthControl, getCurrentPlayerId, getSession, isAdmin, signOut, hasStoredSession } from "./auth.js";
-import { getAvatarUrl } from "./db.js";
+import { renderProfileEditor } from "./views/editar-perfil.js";
+import { initAuth, configureAuth, mountAuthControl, getCurrentPlayerId, getSession, isAdmin, signOut, hasStoredSession } from "./auth.js";
+import { getAvatarUrl, saveMyProfile } from "./db.js";
 import { SUPABASE_CONFIGURED } from "./supabase-config.js";
 import { ordinalTemporada, escapeHtml, formatGameTime } from "./ui.js";
 import { allStatGames, gameResult } from "./stats.js";
 import { initTheme } from "./theme.js";
 import { initSportSwitch } from "./sport-switch.js";
 import { initRecovery } from "./recovery.js";
+
+// Este sitio es el del sóftbol: la cuenta se liga a un jugador de PLAYERS
+// (accounts.player_id). Ver configureAuth en js/auth.js.
+configureAuth({ sport: "softbol", players: PLAYERS, profileHref: (id) => `#/jugador/${id}` });
 
 const routes = {
   // #/ es el selector de deporte (softbol / fútbol, ver js/views/sports.js)
@@ -38,6 +43,7 @@ const routes = {
   home: renderSportPicker,
   softbol: renderHome,
   cuenta: renderCuenta,
+  "editar-perfil": renderEditarPerfil,
   resumen: renderResumen,
   roster: renderRoster,
   estadisticas: renderEstadisticas,
@@ -220,6 +226,10 @@ function currentRoute() {
   // en la portada. Solo con "#/" — otros hashes (p. ej. los de Supabase al
   // recuperar contraseña) siguen como antes.
   // El muro ("Feed", #/inicio) ya no existe: el link viejo abre la portada.
+  // Editar tu perfil resalta "Mi Perfil".
+  if (first === "editar-perfil") {
+    return { tab: "mi-perfil", render: routes["editar-perfil"] };
+  }
   if (first === "inicio") {
     return { tab: "softbol", render: routes.softbol };
   }
@@ -503,6 +513,18 @@ initTheme();
 initSportSwitch();
 initRecovery();
 mountAuthControl(document.getElementById("auth-slot"));
+
+// #/editar-perfil del sóftbol (ver js/views/editar-perfil.js): foto, canción
+// de entrada, cumpleaños y contraseña.
+function renderEditarPerfil(container) {
+  const id = getCurrentPlayerId();
+  renderProfileEditor(container, {
+    player: id ? PLAYERS.find((p) => p.id === id) : null,
+    backHref: `#/jugador/${id}`,
+    avatarKey: id,
+    saveProfile: saveMyProfile,
+  });
+}
 
 // La app se pinta con startApp() (ver el final del archivo). Los listeners
 // de abajo que repintan no hacen nada antes de eso.

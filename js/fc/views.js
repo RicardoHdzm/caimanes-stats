@@ -19,6 +19,7 @@ import {
 } from "./stats.js";
 import { fcLogoHtml, sectionHead, matchCardHtml, emptyState, fmtDate, RESULT_LABEL, rivalInitials } from "./ui.js";
 import { escapeHtml, heading, renderSortableTable, renderGlossary, renderAvatar, formatGameTime, ordinalTemporada } from "../ui.js";
+import { getCurrentPlayerId } from "../auth.js";
 
 const POSITION_ORDER = ["POR", "DEF", "MED", "DEL"];
 
@@ -564,6 +565,11 @@ export function renderFcJugador(container, id) {
           </div>
           <div class="profile-attendance-bar"><div class="profile-attendance-fill" style="width:${pct}%"></div></div>
         </div>
+        ${
+          getCurrentPlayerId() === p.id
+            ? `<div><a href="#/editar-perfil" class="walkup-edit-btn"><i class="fa-solid fa-pen"></i> Editar perfil</a></div>`
+            : ""
+        }
       </div>
     </div>
     <div class="profile-keystats">

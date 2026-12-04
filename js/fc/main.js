@@ -2,7 +2,7 @@
 // header, menú ☰, temas y estilos. Se llega desde el selector de deporte de
 // la portada (index.html#/, ver js/views/sports.js).
 import { initAppRefresh } from "../app-refresh.js";
-import { FC_TEAM } from "./data.js";
+import { FC_TEAM, FC_PLAYERS } from "./data.js";
 import { playedMatches, upcomingMatches, matchResult } from "./stats.js";
 import { fmtDate, RESULT_LABEL, fcLogoHtml } from "./ui.js";
 import {
@@ -18,6 +18,46 @@ import {
 } from "./views.js";
 import { escapeHtml, formatGameTime } from "../ui.js";
 import { initTheme } from "../theme.js";
+import { initAuth, configureAuth, mountAuthControl, getCurrentPlayerId, getClient, hasStoredSession } from "../auth.js";
+import { renderCuenta } from "../views/cuenta.js";
+import { renderProfileEditor } from "../views/editar-perfil.js";
+import { SUPABASE_CONFIGURED } from "../supabase-config.js";
+
+// Cuentas del fútbol: la misma cuenta del sitio, ligada a un jugador de
+// FC_PLAYERS (accounts.fc_player_id) — independiente del sóftbol. Foto sin
+// buscar en assets/players/ (esa carpeta es la del sóftbol).
+const fcAvatarPlayer = (p) => ({ name: p.name, number: p.number, photo: p.photo });
+configureAuth({
+  sport: "futbol",
+  players: FC_PLAYERS,
+  profileHref: (id) => `#/jugador/${encodeURIComponent(id)}`,
+  avatarPlayer: fcAvatarPlayer,
+});
+
+// #/editar-perfil del fútbol: foto (independiente de la del sóftbol,
+// avatars/fc/<id>) y contraseña. Al subir la foto se guarda en su fila de
+// fc_players (set_my_fc_photo, ver supabase/v3.sql) para que salga en todo
+// el sitio.
+function renderFcEditarPerfil(container) {
+  const id = getCurrentPlayerId();
+  const player = id ? FC_PLAYERS.find((p) => p.id === id) : null;
+  renderProfileEditor(container, {
+    player,
+    avatarPlayer: player ? fcAvatarPlayer(player) : null,
+    backHref: `#/jugador/${encodeURIComponent(id)}`,
+    avatarKey: `fc/${id}`,
+    afterPhotoUpload: async (url) => {
+      const { error } = await getClient().rpc("set_my_fc_photo", { url });
+      if (error) throw error;
+      player.photo = url;
+      try {
+        localStorage.removeItem("caimanes:data:futbol");
+      } catch {
+        // Sin localStorage: la próxima vez se pide igual.
+      }
+    },
+  });
+}
 import { initSportSwitch } from "../sport-switch.js";
 
 const NAV = [
@@ -34,6 +74,8 @@ const routes = {
   tabla: renderFcTabla,
   plantilla: renderFcPlantilla,
   estadisticas: renderFcEstadisticas,
+  cuenta: renderCuenta,
+  "editar-perfil": renderFcEditarPerfil,
 };
 
 const app = document.getElementById("app");
@@ -90,6 +132,10 @@ moreSheet.innerHTML = `
       </a>`
           : ""
       }
+      <a href="#/cuenta" data-tab="cuenta" id="more-tile-account">
+        <span class="more-app-icon"><i class="fa-solid fa-user"></i></span>
+        <span>Mi cuenta</span>
+      </a>
       <button type="button" id="more-tile-theme">
         <span class="more-app-icon"><i class="fa-solid fa-circle-half-stroke" id="more-tile-theme-icon"></i></span>
         <span>Tema</span>
@@ -188,7 +234,32 @@ function render() {
 buildTicker();
 initTheme();
 initSportSwitch();
-render();
+mountAuthControl(document.getElementById("auth-slot"));
+
+// Con sesión guardada se espera a que se resuelva (con tope) para no pintar
+// primero "como invitado" y luego cambiar; un invitado no espera nada.
+initAuth();
+if (SUPABASE_CONFIGURED && hasStoredSession()) {
+  const timer = setTimeout(render, 2500);
+  window.addEventListener(
+    "caimanes:auth-ready",
+    () => {
+      clearTimeout(timer);
+      render();
+    },
+    { once: true }
+  );
+} else {
+  render();
+}
+
+// Cambió la sesión (entraste, saliste, el admin ligó tu cuenta): se repinta
+// sin animación ni mover el scroll.
+window.addEventListener("caimanes:auth-changed", () => {
+  if (!booted) return;
+  booted = false;
+  render();
+});
 window.addEventListener("hashchange", () => {
   render();
   window.scrollTo(0, 0);

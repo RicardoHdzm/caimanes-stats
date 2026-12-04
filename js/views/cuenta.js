@@ -3,10 +3,13 @@
 //   · Sin sesión: pestañas "Iniciar sesión" / "Crear cuenta".
 //   · Con sesión, sin jugador ligado: aviso de que falta que el admin la
 //     ligue (admin.html → Cuentas), con botón para volver a revisar.
-//   · Con sesión y jugador: links a tu perfil, admin (si aplica) y salir.
-import { PLAYERS } from "../data.js";
+//   · Con sesión y jugador: links a tu perfil, editar perfil, admin (si
+//     aplica) y salir.
+// La usan los dos sitios: el jugador sale de getSportConfig() (sóftbol o
+// fútbol, ver configureAuth en js/auth.js).
 import { heading, escapeHtml, renderAvatar } from "../ui.js";
 import {
+  getSportConfig,
   getClient,
   getSession,
   getAccount,
@@ -133,7 +136,8 @@ function showMsg(el, text, ok) {
 function renderStatus(card) {
   const account = getAccount();
   const myId = getCurrentPlayerId();
-  const player = myId ? PLAYERS.find((p) => p.id === myId) : null;
+  const cfg = getSportConfig();
+  const player = myId ? cfg.players.find((p) => p.id === myId) : null;
   const email = account?.email ?? getSession()?.user?.email ?? "";
 
   if (!player) {
@@ -156,14 +160,15 @@ function renderStatus(card) {
   } else {
     card.innerHTML = `
       <div class="account-player">
-        ${renderAvatar(player, 56)}
+        ${renderAvatar(cfg.avatarPlayer(player), 56)}
         <div>
           <p class="account-status-title">${player.number != null && player.number !== "" ? `#${escapeHtml(String(player.number))} · ` : ""}${escapeHtml(player.name)}</p>
           <p class="auth-hint">${escapeHtml(email)}</p>
         </div>
       </div>
       <div class="account-actions">
-        <a href="#/jugador/${player.id}" class="home-btn home-btn--solid">Mi perfil</a>
+        <a href="${cfg.profileHref(player.id)}" class="home-btn home-btn--solid">Mi perfil</a>
+        <a href="#/editar-perfil" class="home-btn home-btn--ghost">Editar perfil</a>
         ${isAdmin() ? `<a href="admin.html" class="home-btn home-btn--ghost">Admin</a>` : ""}
         <button type="button" class="account-link" id="account-signout">Cerrar sesión</button>
       </div>

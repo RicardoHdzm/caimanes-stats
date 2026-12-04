@@ -7,14 +7,37 @@
 // en #/cuenta (js/views/cuenta.js). La base le crea su fila en `accounts`
 // sin jugador ligado; el admin la liga a su jugador en admin.html → Cuentas.
 // Hasta entonces la cuenta existe pero no puede votar ni editar un perfil.
+//
+// Una misma cuenta sirve en los dos sitios, pero cada deporte tiene su propio
+// jugador ligado: accounts.player_id (sóftbol) y accounts.fc_player_id
+// (fútbol). Cada página dice en cuál está con configureAuth() — este módulo
+// no importa los datos de ningún deporte.
 import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_CONFIGURED } from "./supabase-config.js";
-import { PLAYERS } from "./data.js";
 import { renderAvatar } from "./ui.js";
+
+// sport: "softbol" | "futbol"; players: la lista de jugadores de ese
+// deporte; profileHref(id): link a su perfil; avatarPlayer(p): lo que se le
+// pasa a renderAvatar en el botón del header.
+let sportCfg = {
+  sport: "softbol",
+  players: [],
+  profileHref: (id) => `#/jugador/${id}`,
+  avatarPlayer: (p) => p,
+};
+export function configureAuth(cfg) {
+  sportCfg = { ...sportCfg, ...cfg };
+}
+export function getSport() {
+  return sportCfg.sport;
+}
+export function getSportConfig() {
+  return sportCfg;
+}
 
 let supabase = null;
 let session = null;
-// Fila de `accounts` de la sesión actual: { player_id, is_admin,
-// display_name, email } — no viene en la sesión, se pide aparte.
+// Fila de `accounts` de la sesión actual: { player_id, fc_player_id,
+// is_admin, display_name, email, ... } — no viene en la sesión, se pide aparte.
 let account = null;
 let playerId = null;
 
@@ -54,15 +77,11 @@ async function resolvePlayerId() {
     playerId = null;
     return;
   }
-  const { data, error } = await supabase
-    .from("accounts")
-    .select("player_id, is_admin, display_name, email")
-    .eq("user_id", session.user.id)
-    .maybeSingle();
+  const { data, error } = await supabase.from("accounts").select("*").eq("user_id", session.user.id).maybeSingle();
   // Un error de red deja lo que ya se sabía (no "desliga" a nadie por un hipo).
   if (error) return;
   account = data ?? null;
-  playerId = account?.player_id ?? null;
+  playerId = (sportCfg.sport === "futbol" ? account?.fc_player_id : account?.player_id) ?? null;
 }
 
 // Vuelve a leer la cuenta (p. ej. en #/cuenta, para ver si el admin ya la ligó).
@@ -197,6 +216,7 @@ export function getSession() {
   return session;
 }
 
+// El jugador ligado a la cuenta EN ESTE DEPORTE (ver configureAuth).
 // Síncrono a propósito: las vistas lo llaman durante su render normal (igual
 // que leen PLAYERS o TEAM), sin esperar una promesa. Refleja el último valor
 // ya resuelto, no dispara una consulta nueva.
@@ -217,17 +237,18 @@ export async function signIn(email, password) {
   if (error) throw error;
 }
 
-// Crear cuenta. `name` se guarda en los metadatos del usuario y el trigger
-// de la base lo copia a accounts.display_name (para que el admin sepa quién
-// es al ligarla). Regresa true si ya quedó con sesión iniciada; false si
-// Supabase pide confirmar el correo primero.
+// Crear cuenta. `name` y `sport` se guardan en los metadatos del usuario y
+// el trigger de la base los copia a accounts (display_name, signup_sport),
+// para que el admin sepa quién es y de qué deporte al ligarla. Regresa true
+// si ya quedó con sesión iniciada; false si Supabase pide confirmar el
+// correo primero (el link regresa a #/cuenta del mismo sitio).
 export async function signUp(name, email, password) {
   if (!supabase) throw new Error("No hay conexión con la base de datos.");
-  const emailRedirectTo = new URL("./#/cuenta", location.href).href;
+  const emailRedirectTo = `${location.origin}${location.pathname}#/cuenta`;
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { name }, emailRedirectTo },
+    options: { data: { name, sport: sportCfg.sport }, emailRedirectTo },
   });
   if (error) throw error;
   return !!data.session;
@@ -397,7 +418,7 @@ function loggedOutMarkup() {
 }
 
 function loggedInMarkup() {
-  const player = playerId ? PLAYERS.find((p) => p.id === playerId) : null;
+  const player = playerId ? sportCfg.players.find((p) => p.id === playerId) : null;
   // Con jugador ya ligado el pill es un link directo a tu perfil. Sin ligar
   // todavía, lleva a #/cuenta (ahí se explica que falta que el admin la ligue).
   // Chip con tu foto (o iniciales) junto al nombre — foto fija de data.js
@@ -408,8 +429,8 @@ function loggedInMarkup() {
   // afuera (mismo patrón que hydrateAvatars() en otras vistas) en cuanto
   // dispara "caimanes:auth-changed".
   const pill = player
-    ? `<a href="#/jugador/${playerId}" class="auth-btn auth-btn-in auth-btn-named" aria-label="Ir a tu perfil">
-         <span class="auth-btn-avatar" data-avatar="${playerId}">${renderAvatar(player, 28)}</span>
+    ? `<a href="${sportCfg.profileHref(playerId)}" class="auth-btn auth-btn-in auth-btn-named" aria-label="Ir a tu perfil">
+         <span class="auth-btn-avatar" data-avatar="${playerId}">${renderAvatar(sportCfg.avatarPlayer(player), 28)}</span>
          <span class="auth-btn-name">#${player.number ?? "-"} - ${player.name}</span>
        </a>`
     : `<a href="${document.getElementById("app") ? "" : "./"}#/cuenta" class="auth-btn auth-btn-in auth-btn-named" title="Tu cuenta todavía no está ligada a un jugador.">
