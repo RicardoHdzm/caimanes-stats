@@ -8,11 +8,16 @@
 //   cfg.backHref      link de "Volver a mi perfil"
 //   cfg.avatarKey     carpeta de su foto en Storage (ver js/avatars.js)
 //   cfg.afterPhotoUpload(url)  opcional, después de subir la foto
-//   cfg.saveProfile({ walkup, birthdayMonth, birthdayDay })  opcional: si
-//                     viene, se muestran canción de entrada y cumpleaños
+//   cfg.fields        qué más puede editar: ["number", "walkup", "birthday"]
+//                     (default: nada más — solo foto y contraseña)
+//   cfg.saveProfile({ number?, walkup?, birthdayMonth?, birthdayDay? })
+//                     guarda esos campos (solo los de cfg.fields)
+//   cfg.numberTakenBy(number)  opcional: nombre de quien ya trae ese número
+//                     en el equipo (o null), para avisar antes de guardar
 //
 // La posición la pone el admin, no el jugador. Foto: se sube en cuanto se
-// elige. Canción + cumpleaños: un solo "Guardar cambios". Contraseña: aparte.
+// elige. Número, canción y cumpleaños: un solo "Guardar cambios".
+// Contraseña: aparte.
 import { heading, renderAvatar, escapeHtml, isSpotifyTrackUrl } from "../ui.js";
 import { getSession, changePassword } from "../auth.js";
 import { getAvatarUrl, uploadAvatar, compressAvatar } from "../avatars.js";
@@ -24,10 +29,51 @@ const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", 
 // un tipografiado distinto por cada quien.
 const toTitleCase = (text) => text.replace(/\S+/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
 
+// Número de jersey: del 1 al 99, o "00"–"09" (con cero adelante se guarda
+// como texto, igual que en el admin). null = no es válido.
+function parseJersey(raw) {
+  const t = String(raw ?? "").trim();
+  if (/^0\d$/.test(t)) return t;
+  if (/^\d{1,2}$/.test(t) && Number(t) >= 1) return Number(t);
+  return null;
+}
+
 function showMsg(el, text, ok) {
   el.className = ok ? "auth-ok" : "auth-error";
   el.textContent = text;
   el.hidden = false;
+}
+
+const sectionTitle = (text) => `<h3 class="profile-edit-title">${text}</h3>`;
+
+function numberSection(player) {
+  return `${sectionTitle("Número")}
+      <label>Número de jersey<input type="text" name="number" inputmode="numeric" maxlength="2" required value="${escapeHtml(String(player.number ?? ""))}"></label>`;
+}
+
+function walkupSection(walkup) {
+  return `${sectionTitle("Canción de entrada")}
+      <label>Título<input type="text" name="title" maxlength="120" value="${escapeHtml(walkup.title ?? "")}"></label>
+      <label>Artista<input type="text" name="artist" maxlength="120" value="${escapeHtml(walkup.artist ?? "")}"></label>
+      <label>Link de Spotify<input type="url" name="url" maxlength="500" placeholder="https://open.spotify.com/track/…" value="${escapeHtml(walkup.url ?? "")}"></label>`;
+}
+
+function birthdaySection(player) {
+  return `${sectionTitle("Cumpleaños")}
+      <div class="bday-inputs">
+        <label>Día
+          <select name="day">
+            <option value="">—</option>
+            ${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}"${player.birthdayDay === i + 1 ? " selected" : ""}>${i + 1}</option>`).join("")}
+          </select>
+        </label>
+        <label>Mes
+          <select name="month">
+            <option value="">—</option>
+            ${MONTHS.map((m, i) => `<option value="${i + 1}"${player.birthdayMonth === i + 1 ? " selected" : ""}>${m}</option>`).join("")}
+          </select>
+        </label>
+      </div>`;
 }
 
 export function renderProfileEditor(container, cfg) {
@@ -55,7 +101,7 @@ export function renderProfileEditor(container, cfg) {
   }
 
   const avatarPlayer = cfg.avatarPlayer ?? player;
-  const walkup = player.walkup ?? {};
+  const fields = new Set(cfg.saveProfile ? (cfg.fields ?? []) : []);
   const page = document.createElement("div");
   page.className = "profile-edit-page";
   page.innerHTML = `
@@ -74,29 +120,11 @@ export function renderProfileEditor(container, cfg) {
     </section>
 
     ${
-      cfg.saveProfile
+      fields.size
         ? `<form class="leader-card profile-edit-card auth-form" id="edit-profile-form">
-      <h3 class="profile-edit-title">Canción de entrada</h3>
-      <label>Título<input type="text" name="title" maxlength="120" value="${escapeHtml(walkup.title ?? "")}"></label>
-      <label>Artista<input type="text" name="artist" maxlength="120" value="${escapeHtml(walkup.artist ?? "")}"></label>
-      <label>Link de Spotify<input type="url" name="url" maxlength="500" placeholder="https://open.spotify.com/track/…" value="${escapeHtml(walkup.url ?? "")}"></label>
-
-      <h3 class="profile-edit-title">Cumpleaños</h3>
-      <div class="bday-inputs">
-        <label>Día
-          <select name="day">
-            <option value="">—</option>
-            ${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}"${player.birthdayDay === i + 1 ? " selected" : ""}>${i + 1}</option>`).join("")}
-          </select>
-        </label>
-        <label>Mes
-          <select name="month">
-            <option value="">—</option>
-            ${MONTHS.map((m, i) => `<option value="${i + 1}"${player.birthdayMonth === i + 1 ? " selected" : ""}>${m}</option>`).join("")}
-          </select>
-        </label>
-      </div>
-
+      ${fields.has("number") ? numberSection(player) : ""}
+      ${fields.has("walkup") ? walkupSection(player.walkup ?? {}) : ""}
+      ${fields.has("birthday") ? birthdaySection(player) : ""}
       <p class="auth-error" data-msg hidden></p>
       <button type="submit" class="auth-submit profile-edit-save">Guardar cambios</button>
     </form>`
@@ -147,35 +175,55 @@ export function renderProfileEditor(container, cfg) {
     }
   });
 
-  // ---- Canción + cumpleaños ----
+  // ---- Número, canción y cumpleaños ----
   const profileForm = page.querySelector("#edit-profile-form");
   profileForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const msg = profileForm.querySelector("[data-msg]");
     const btn = profileForm.querySelector("button[type=submit]");
     const f = Object.fromEntries(new FormData(profileForm));
-    const title = toTitleCase(f.title.trim());
-    const artist = toTitleCase(f.artist.trim());
-    const url = f.url.trim();
-    const day = Number(f.day) || null;
-    const month = Number(f.month) || null;
+    const changes = {};
     msg.hidden = true;
-    if (!title && (artist || url)) return showMsg(msg, "Ponle un título a tu canción.", false);
-    if (url && !isSpotifyTrackUrl(url)) return showMsg(msg, "El link tiene que ser de una canción de Spotify (open.spotify.com/track/…).", false);
-    if (!!day !== !!month) return showMsg(msg, "Para el cumpleaños elige día y mes.", false);
+
+    if (fields.has("number")) {
+      const number = parseJersey(f.number);
+      if (number === null) return showMsg(msg, "El número va del 1 al 99 (o del 00 al 09).", false);
+      const same = String(number) === String(player.number ?? "");
+      const takenBy = same ? null : cfg.numberTakenBy?.(number);
+      if (takenBy) return showMsg(msg, `El #${number} ya lo trae ${takenBy}.`, false);
+      changes.number = number;
+    }
+    let title = "";
+    let artist = "";
+    if (fields.has("walkup")) {
+      title = toTitleCase(f.title.trim());
+      artist = toTitleCase(f.artist.trim());
+      const url = f.url.trim();
+      if (!title && (artist || url)) return showMsg(msg, "Ponle un título a tu canción.", false);
+      if (url && !isSpotifyTrackUrl(url)) return showMsg(msg, "El link tiene que ser de una canción de Spotify (open.spotify.com/track/…).", false);
+      changes.walkup = title ? { title, ...(artist ? { artist } : {}), ...(url ? { url } : {}) } : null;
+    }
+    if (fields.has("birthday")) {
+      const day = Number(f.day) || null;
+      const month = Number(f.month) || null;
+      if (!!day !== !!month) return showMsg(msg, "Para el cumpleaños elige día y mes.", false);
+      changes.birthdayMonth = month;
+      changes.birthdayDay = day;
+    }
 
     btn.disabled = true;
     try {
-      await cfg.saveProfile({
-        walkup: title ? { title, ...(artist ? { artist } : {}), ...(url ? { url } : {}) } : null,
-        birthdayMonth: month,
-        birthdayDay: day,
-      });
-      profileForm.querySelector('[name="title"]').value = title;
-      profileForm.querySelector('[name="artist"]').value = artist;
+      await cfg.saveProfile(changes);
+      if (fields.has("walkup")) {
+        profileForm.querySelector('[name="title"]').value = title;
+        profileForm.querySelector('[name="artist"]').value = artist;
+      }
       showMsg(msg, "Cambios guardados.", true);
-    } catch {
-      showMsg(msg, "No se pudo guardar — intenta de nuevo.", false);
+    } catch (err) {
+      // Los avisos de la base sobre el número (p. ej. "ya lo trae otro") sí
+      // se muestran tal cual; lo demás, mensaje genérico.
+      const text = String(err?.message ?? "");
+      showMsg(msg, /número/i.test(text) ? text : "No se pudo guardar — intenta de nuevo.", false);
     } finally {
       btn.disabled = false;
     }

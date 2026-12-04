@@ -35,7 +35,7 @@ configureAuth({
 });
 
 // #/editar-perfil del fútbol: foto (independiente de la del sóftbol,
-// avatars/fc/<id>) y contraseña. Al subir la foto se guarda en su fila de
+// avatars/fc/<id>), número y contraseña. Al subir la foto se guarda en su fila de
 // fc_players (set_my_fc_photo, ver supabase/v3.sql) para que salga en todo
 // el sitio.
 function renderFcEditarPerfil(container) {
@@ -46,6 +46,18 @@ function renderFcEditarPerfil(container) {
     avatarPlayer: player ? fcAvatarPlayer(player) : null,
     backHref: `#/jugador/${encodeURIComponent(id)}`,
     avatarKey: `fc/${id}`,
+    fields: ["number"],
+    numberTakenBy: (number) => FC_PLAYERS.find((p) => p.id !== id && String(p.number ?? "") === String(number))?.name ?? null,
+    saveProfile: async ({ number }) => {
+      const { error } = await getClient().rpc("set_my_fc_number", { num: String(number) });
+      if (error) throw error;
+      player.number = number;
+      try {
+        localStorage.removeItem("caimanes:data:futbol");
+      } catch {
+        // Sin localStorage: la próxima vez se pide igual.
+      }
+    },
     afterPhotoUpload: async (url) => {
       const { error } = await getClient().rpc("set_my_fc_photo", { url });
       if (error) throw error;

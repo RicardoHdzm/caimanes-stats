@@ -95,8 +95,8 @@ export async function deleteMvpVote(gameId) {
 
 // ---- Lo que cada jugador edita de sí mismo ----
 //
-// Posición, canción de entrada, bio y cumpleaños viven en su registro de
-// players (Supabase). set_my_player_fields (v2.sql) solo deja tocar esas
+// Número, canción de entrada y cumpleaños viven en su registro de players
+// (Supabase). set_my_player_fields (v5.sql) solo deja tocar esas
 // llaves de la fila del jugador ligado a la cuenta. Un valor null borra la
 // llave. Tras guardar, se actualiza el jugador en memoria (PLAYERS) para que
 // todo el sitio lo vea sin recargar.
@@ -116,14 +116,16 @@ async function setMyPlayerFields(fields) {
   return data;
 }
 
-// Lo que cada jugador edita de sí mismo (#/editar-perfil): canción de
-// entrada y cumpleaños, en una sola escritura. walkup null = sin canción.
-export function saveMyProfile({ walkup, birthdayMonth, birthdayDay }) {
-  return setMyPlayerFields({
-    walkup: walkup ?? null,
-    birthdayMonth: birthdayMonth || null,
-    birthdayDay: birthdayDay || null,
-  });
+// Lo que cada jugador edita de sí mismo (#/editar-perfil): número, canción
+// de entrada y cumpleaños, en una sola escritura. Solo se mandan las llaves
+// que vienen; walkup null = sin canción.
+export function saveMyProfile(changes) {
+  const fields = {};
+  if ("number" in changes) fields.number = changes.number;
+  if ("walkup" in changes) fields.walkup = changes.walkup ?? null;
+  if ("birthdayMonth" in changes) fields.birthdayMonth = changes.birthdayMonth || null;
+  if ("birthdayDay" in changes) fields.birthdayDay = changes.birthdayDay || null;
+  return setMyPlayerFields(fields);
 }
 
 // Cumpleaños de un jugador (o null si no lo puso).

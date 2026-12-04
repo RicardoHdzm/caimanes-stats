@@ -1,5 +1,5 @@
 import { initAppRefresh } from "./app-refresh.js";
-import { TEAM, SCHEDULE, PLAYERS } from "./data.js";
+import { TEAM, SCHEDULE, PLAYERS, ROSTER } from "./data.js";
 import { renderHome } from "./views/home.js";
 import { renderSportPicker } from "./views/sports.js";
 import { renderResumen } from "./views/resumen.js";
@@ -526,7 +526,11 @@ function renderEditarPerfil(container) {
     player: id ? PLAYERS.find((p) => p.id === id) : null,
     backHref: `#/jugador/${id}`,
     avatarKey: id,
+    fields: ["number", "walkup", "birthday"],
     saveProfile: saveMyProfile,
+    // El número no se puede repetir en el roster actual (la base lo vuelve
+    // a revisar, ver supabase/v5.sql).
+    numberTakenBy: (number) => ROSTER.find((p) => p.id !== id && String(p.number ?? "") === String(number))?.name ?? null,
     // La foto queda también en los datos del jugador (players.data.avatar,
     // ver supabase/v4.sql) para que salga en todas las pantallas.
     afterPhotoUpload: async (url) => {
