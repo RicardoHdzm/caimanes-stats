@@ -1,14 +1,45 @@
-import { PLAYERS, GAMES, SEASONS, CURRENT_SEASON, PLAYOFFS } from "./data.js";
+// Panel de admin (admin.html). Todo lo que se edita aquí se guarda directo en
+// Supabase (js/admin-data.js) — ya no se genera código para pegar en data.js.
+// Solo cuentas de admin (accounts.is_admin) ven el panel; de todos modos la
+// base rechaza cualquier escritura que no venga de un admin.
+import { PLAYERS, GAMES, SEASONS, CURRENT_SEASON, PLAYOFFS, SCHEDULE, INJURED, MANAGERS, DATA_READY } from "./data.js";
+import { initAuth, mountAuthControl, isAdmin } from "./auth.js";
+import { escapeHtml } from "./ui.js";
+import { saveRow, deleteRow, nextSort, saveSite, reloadSoftbol, reloadFc } from "./admin-data.js";
+import { renderDues, initDues } from "./admin-dues.js";
+import { loadAccounts, initAccounts, renderAccounts } from "./admin-accounts.js";
+import { rowsJsonEditor, siteJsonEditor } from "./admin-json.js";
 
-// ---- Navegación entre secciones (ver <nav class="admin-tabs"> en
-// admin.html) — antes todo vivía junto en una sola página larguísima. Los
-// botones son links reales (href="#pagos", etc.), así que cambiar de
-// sección es solo cambiar el hash de la URL — funciona el botón atrás del
-// navegador y se puede compartir el link directo a una sección. Corre
-// siempre (con o sin sesión de coach): #admin-protected sigue oculto por
-// separado hasta que admin-dues.js confirma la cuenta; esto solo decide
-// CUÁL de las secciones de adentro se ve una vez que ese candado se abre.
-const ADMIN_SECTION_IDS = ["pagos", "rsvp", "anuncios", "temporadas", "jugador", "juego"];
+const clone = (v) => JSON.parse(JSON.stringify(v ?? null));
+const normalizeText = (s) => (s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+
+// ---- Aviso flotante y acciones que guardan ----
+const toastEl = document.getElementById("admin-toast");
+let toastTimer = null;
+function toast(message, ok = true) {
+  toastEl.textContent = message;
+  toastEl.classList.toggle("error", !ok);
+  toastEl.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (toastEl.hidden = true), ok ? 2500 : 7000);
+}
+
+// Corre `fn` con el botón deshabilitado y avisa si salió bien o no.
+async function run(btn, okMessage, fn) {
+  if (btn) btn.disabled = true;
+  try {
+    await fn();
+    toast(okMessage, true);
+  } catch (err) {
+    console.error(err);
+    toast(err?.message || "No se pudo guardar.", false);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+// ---- Navegación entre secciones (href="#pagos", etc.) ----
+const ADMIN_SECTION_IDS = ["pagos", "juego", "jugadores", "temporadas", "calendario", "cuentas", "futbol", "datos"];
 const adminTabs = document.getElementById("admin-tabs");
 
 function showAdminSection(id) {
@@ -46,9 +77,8 @@ const BATTING_FIELDS = [
   { key: "SB", label: "SB", full: "Bases robadas", type: "number" },
 ];
 
-// Cómo lo sacaron, más allá del ponche (SO, arriba) — tabla propia (ver
-// `outs` en cada juego de js/data.js) porque no todo out es al bat: BO/RO
-// pueden pasar sin turno de por medio.
+// Cómo lo sacaron, más allá del ponche (SO, arriba) — tabla propia porque
+// no todo out es al bat: BO/RO pueden pasar sin turno de por medio.
 const OUTS_FIELDS = [
   { key: "playerId", label: "Jugador", type: "player" },
   { key: "GO", label: "GO", full: "Out por rodado", type: "number" },
@@ -88,22 +118,19 @@ const SUBSTITUTION_FIELDS = [
 
 // ---- Selector de jugador con búsqueda ----
 //
-// En vez de un <select> con los 26 nombres (lento de recorrer en cada fila),
-// cada celda de jugador es un campo de texto: se escribe parte del nombre o
+// Cada celda de jugador es un campo de texto: se escribe parte del nombre o
 // el número y aparece la lista filtrada (sin importar acentos ni
-// mayúsculas: "munoz" encuentra a Muñoz). Flechas para moverse, Enter o Tab
-// para elegir (Enter además salta a la siguiente casilla de la fila), Esc
-// para cerrar. El id elegido vive en un <input type="hidden" data-key>, así
-// que getRows/addRow siguen leyendo/escribiendo `.value` como antes.
+// mayúsculas). Flechas para moverse, Enter o Tab para elegir (Enter además
+// salta a la siguiente casilla de la fila), Esc para cerrar. El id elegido
+// vive en un <input type="hidden" data-key>.
 //
 // La lista es UNA sola, pegada al <body> con position: fixed — dentro de la
 // tabla (que tiene scroll horizontal) quedaría recortada.
-const normalizeText = (s) => (s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const playerLabel = (p) => `#${p.number ?? "-"} ${p.name}`;
-// Los del roster de la temporada actual primero; los demás después.
-const PICKER_PLAYERS = [...PLAYERS].sort(
-  (a, b) => Number(!!b.seasons?.includes(CURRENT_SEASON)) - Number(!!a.seasons?.includes(CURRENT_SEASON))
-);
+const inRoster = (p) => !!p.seasons?.includes(CURRENT_SEASON);
+// Los del roster de la temporada actual primero; los demás después. Se
+// calcula cada vez: PLAYERS cambia al guardar.
+const pickerPlayers = () => [...PLAYERS].sort((a, b) => Number(inRoster(b)) - Number(inRoster(a)));
 const PICKER_MAX = 8;
 
 function playerCellHtml(key) {
@@ -112,8 +139,8 @@ function playerCellHtml(key) {
 
 function matchingPlayers(query) {
   const tokens = normalizeText(query).replace(/#/g, "").split(/\s+/).filter(Boolean);
-  if (tokens.length === 0) return PICKER_PLAYERS;
-  return PICKER_PLAYERS.filter((p) => {
+  if (tokens.length === 0) return pickerPlayers();
+  return pickerPlayers().filter((p) => {
     const hay = normalizeText(`${p.number ?? ""} ${p.name}`);
     return tokens.every((t) => hay.split(/\s+/).some((word) => word.startsWith(t)));
   });
@@ -137,7 +164,7 @@ function renderPicker() {
         .slice(0, PICKER_MAX)
         .map(
           (p, i) =>
-            `<li data-id="${p.id}" class="${i === pickerIndex ? "active" : ""}${p.seasons?.includes(CURRENT_SEASON) ? "" : " not-roster"}">${playerLabel(p)}</li>`
+            `<li data-id="${p.id}" class="${i === pickerIndex ? "active" : ""}${inRoster(p) ? "" : " not-roster"}">${escapeHtml(playerLabel(p))}</li>`
         )
         .join("")
     : `<li class="empty">Nadie con ese nombre</li>`;
@@ -232,7 +259,10 @@ pickerList.addEventListener("mousedown", (e) => {
 });
 window.addEventListener("scroll", () => pickerInput && renderPicker(), true);
 
-function createRowsEditor(container, fields) {
+// ---- Tabla editable de filas (bateo, pitcheo, calendario...) ----
+// `requires`: la llave que una fila debe tener para contar (default: alguna
+// columna de jugador).
+function createRowsEditor(container, fields, { requires } = {}) {
   const wrap = document.createElement("div");
   wrap.className = "rows-table-wrap";
   const table = document.createElement("table");
@@ -244,6 +274,11 @@ function createRowsEditor(container, fields) {
   table.appendChild(tbody);
   wrap.appendChild(table);
   container.appendChild(wrap);
+
+  // Llaves que la fila ya traía y que la tabla no muestra (p. ej. el id de
+  // un juego del calendario): se conservan al guardar.
+  const extras = new WeakMap();
+  const counts = (values) => (requires ? !!values[requires] : fields.some((f) => f.type === "player" && values[f.key]));
 
   function addRow(values = {}) {
     const tr = document.createElement("tr");
@@ -264,11 +299,13 @@ function createRowsEditor(container, fields) {
     tr.querySelector(".remove-row-btn").addEventListener("click", () => tr.remove());
     tbody.appendChild(tr);
     for (const f of fields) {
-      if (values[f.key] === undefined) continue;
+      if (values[f.key] === undefined || values[f.key] === null) continue;
       const el = tr.querySelector(`[data-key="${f.key}"]`);
       el.value = values[f.key];
       if (f.type === "player") el.nextElementSibling.value = playerLabelById(values[f.key]);
     }
+    const extra = Object.fromEntries(Object.entries(values).filter(([k]) => !fields.some((f) => f.key === k)));
+    extras.set(tr, extra);
     return tr;
   }
 
@@ -278,25 +315,24 @@ function createRowsEditor(container, fields) {
     return [...tbody.querySelectorAll(`[data-key="${key}"]`)].map((el) => el.value).filter(Boolean);
   }
 
-  // Quita las filas que no tienen ningún jugador elegido.
+  // Quita las filas que no cuentan (sin jugador elegido).
   function removeEmptyRows() {
     for (const row of [...tbody.querySelectorAll("tr")]) {
-      const hasPlayer = fields.some((f) => f.type === "player" && row.querySelector(`[data-key="${f.key}"]`).value);
-      if (!hasPlayer) row.remove();
+      const values = Object.fromEntries(fields.map((f) => [f.key, row.querySelector(`[data-key="${f.key}"]`).value]));
+      if (!counts(values)) row.remove();
     }
   }
 
+  // Valores crudos (texto) de cada fila que cuenta, más `_extra`.
   function getRows() {
     return [...tbody.querySelectorAll("tr")]
       .map((row) => {
         const values = {};
-        for (const f of fields) {
-          const el = row.querySelector(`[data-key="${f.key}"]`);
-          values[f.key] = el.value;
-        }
+        for (const f of fields) values[f.key] = row.querySelector(`[data-key="${f.key}"]`).value;
+        values._extra = extras.get(row) ?? {};
         return values;
       })
-      .filter((v) => fields.some((f) => f.type === "player" && v[f.key]));
+      .filter(counts);
   }
 
   function clearRows() {
@@ -306,133 +342,35 @@ function createRowsEditor(container, fields) {
   return { addRow, getRows, clearRows, playerIds, removeEmptyRows };
 }
 
-function lineToCode(fields, values) {
-  const parts = fields.map((f) => {
-    const keyStr = /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(f.key) ? f.key : JSON.stringify(f.key);
-    if (f.type === "number") {
-      return `${keyStr}: ${Number(values[f.key] || 0)}`;
-    }
-    return `${keyStr}: ${JSON.stringify(values[f.key] ?? "")}`;
-  });
-  return `{ ${parts.join(", ")} }`;
-}
-
-function copyToClipboard(text) {
-  navigator.clipboard.writeText(text);
-}
-
-// ---- Temporadas por jugador ----
-//
-// No escribe nada solo (a diferencia de Estado de pago/Anuncios/RSVP, que sí
-// van a Supabase) — `seasons` vive en data.js como el resto del roster, así
-// que esto solo genera el valor para pegar a mano en cada jugador dentro de
-// PLAYERS, igual que "Agregar jugador"/"Agregar juego" abajo. Cada casilla
-// es una temporada real (pueden quedar huecos en medio — alguien se pudo
-// haber ausentado una temporada y regresado), no solo "desde cuándo": el
-// código generado es la lista completa de las marcadas, no un debut solo.
-const seasonsList = document.getElementById("seasons-admin-list");
-const seasonsOutput = document.getElementById("seasons-output");
-const seasonsCode = document.getElementById("seasons-code");
-
-function seasonsRowMarkup(player) {
-  const mine = new Set(player.seasons ?? []);
-  const checks = SEASONS.map((_season, i) => {
-    const n = i + 1;
-    return `<label class="season-check"><input type="checkbox" data-season="${n}" ${mine.has(n) ? "checked" : ""}>${n}</label>`;
-  }).join("");
-  return `
-    <div class="seasons-admin-row" data-player="${player.id}">
-      <span class="seasons-admin-name">#${player.number ?? "-"} ${player.name}</span>
-      <div class="seasons-admin-checks">${checks}</div>
-    </div>
-  `;
-}
-
-seasonsList.innerHTML = PLAYERS.map(seasonsRowMarkup).join("");
-
-// "Mismo arreglo, en el mismo orden" — compara sin que el orden de los
-// checkboxes (siempre ascendente aquí) pueda dar un falso "cambió".
-function sameSeasons(a, b) {
-  const arrA = a ?? [];
-  const arrB = b ?? [];
-  return arrA.length === arrB.length && arrA.every((v, i) => v === arrB[i]);
-}
-
-document.getElementById("generate-seasons-btn").addEventListener("click", () => {
-  // Siempre lista a todos los que tengan al menos una marcada, hayan
-  // cambiado o no, para que el resultado sea predecible — antes, cuando
-  // esto solo generaba un "debutSeason" (la más chica marcada), marcar o
-  // desmarcar cualquier otra casilla no movía ese número y esa edición no
-  // generaba nada, se sentía como que el botón no hacía caso.
-  const lines = [];
-  for (const row of seasonsList.querySelectorAll(".seasons-admin-row")) {
-    const player = PLAYERS.find((p) => p.id === row.dataset.player);
-    const checkedSeasons = [...row.querySelectorAll("input[type=checkbox]:checked")].map((cb) =>
-      Number(cb.dataset.season)
-    );
-    if (checkedSeasons.length === 0) continue; // sin ninguna marcada, no hay nada que generar
-    const changed = !sameSeasons(checkedSeasons, player.seasons) ? "  // antes: " + JSON.stringify(player.seasons ?? []) : "";
-    lines.push(`${player.id} (${player.name}): seasons: [${checkedSeasons.join(", ")}],${changed}`);
+// Una fila de la tabla → el objeto que se guarda (números como números).
+function rowToObject(fields, values) {
+  const obj = { ...(values._extra ?? {}) };
+  for (const f of fields) {
+    obj[f.key] = f.type === "number" ? Number(values[f.key] || 0) : (values[f.key] ?? "");
   }
-  seasonsCode.textContent = lines.length > 0 ? lines.join("\n") : "Marca al menos una temporada por jugador.";
-  seasonsOutput.hidden = false;
-});
-
-// ---- Agregar jugador ----
-const playerForm = document.getElementById("player-form");
-const playerOutput = document.getElementById("player-output");
-const playerCode = document.getElementById("player-code");
-
-const playerPositionSelect = document.getElementById("player-position");
-for (const pos of POSITION_OPTIONS) {
-  if (pos === "") continue;
-  const opt = document.createElement("option");
-  opt.value = pos;
-  opt.textContent = pos;
-  playerPositionSelect.appendChild(opt);
+  return obj;
 }
 
-playerForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const data = new FormData(playerForm);
-  const id = data.get("id").trim();
-  const number = data.get("number");
-  const name = data.get("name").trim();
-  const position = data.get("position").trim();
-  const photo = data.get("photo").trim();
-  const photoField = photo ? `, photo: ${JSON.stringify(photo)}` : "";
-
-  // La canción de entrada solo se escribe si al menos trae título; artista y
-  // link son opcionales dentro de ella.
-  const walkupTitle = data.get("walkupTitle").trim();
-  const walkupArtist = data.get("walkupArtist").trim();
-  const walkupUrl = data.get("walkupUrl").trim();
-  const walkupParts = [`title: ${JSON.stringify(walkupTitle)}`];
-  if (walkupArtist) walkupParts.push(`artist: ${JSON.stringify(walkupArtist)}`);
-  if (walkupUrl) walkupParts.push(`url: ${JSON.stringify(walkupUrl)}`);
-  const walkupField = walkupTitle ? `, walkup: { ${walkupParts.join(", ")} }` : "";
-
-  const code = `  { id: ${JSON.stringify(id)}, number: ${number === "" ? "null" : Number(number)}, name: ${JSON.stringify(name)}, position: ${JSON.stringify(position)}${photoField}${walkupField} },`;
-  playerCode.textContent = code;
-  playerOutput.hidden = false;
-});
-
-// ---- Agregar juego ----
+// =====================================================================
+// Juegos
+// =====================================================================
 const battingEditor = createRowsEditor(document.getElementById("batting-rows"), BATTING_FIELDS);
 const pitchingEditor = createRowsEditor(document.getElementById("pitching-rows"), PITCHING_FIELDS);
 const fieldingEditor = createRowsEditor(document.getElementById("fielding-rows"), FIELDING_FIELDS);
 const outsEditor = createRowsEditor(document.getElementById("outs-rows"), OUTS_FIELDS);
 const substitutionsEditor = createRowsEditor(document.getElementById("substitutions-rows"), SUBSTITUTION_FIELDS);
 
-for (const btn of document.querySelectorAll(".add-row-btn")) {
-  const section = btn.dataset.section;
-  const editor = {
-    batting: battingEditor,
-    pitching: pitchingEditor,
-    fielding: fieldingEditor,
-    outs: outsEditor,
-    substitutions: substitutionsEditor,
-  }[section];
+const LINE_EDITORS = [
+  ["batting", battingEditor, BATTING_FIELDS],
+  ["pitching", pitchingEditor, PITCHING_FIELDS],
+  ["fielding", fieldingEditor, FIELDING_FIELDS],
+  ["outs", outsEditor, OUTS_FIELDS],
+  ["substitutions", substitutionsEditor, SUBSTITUTION_FIELDS],
+];
+
+for (const btn of document.querySelectorAll(".add-row-btn[data-section]")) {
+  if (btn.classList.contains("copy-batting-btn")) continue;
+  const editor = Object.fromEntries(LINE_EDITORS.map(([k, ed]) => [k, ed]))[btn.dataset.section];
   btn.addEventListener("click", () => {
     const tr = editor.addRow();
     tr.querySelector(".player-search, input, select")?.focus();
@@ -447,9 +385,7 @@ for (const btn of document.querySelectorAll(".copy-batting-btn")) {
   btn.addEventListener("click", () => {
     const target = { fielding: fieldingEditor, outs: outsEditor }[btn.dataset.section];
     const batting = battingEditor.getRows();
-    let ids = batting
-      .filter((r) => btn.dataset.section !== "fielding" || r.position !== "JC")
-      .map((r) => r.playerId);
+    let ids = batting.filter((r) => btn.dataset.section !== "fielding" || r.position !== "JC").map((r) => r.playerId);
     if (btn.dataset.section === "fielding") ids = [...ids, ...pitchingEditor.getRows().map((r) => r.playerId)];
     target.removeEmptyRows();
     const already = new Set(target.playerIds());
@@ -463,277 +399,559 @@ for (const btn of document.querySelectorAll(".copy-batting-btn")) {
 }
 
 const gameForm = document.getElementById("game-form");
-const gameIdInput = document.querySelector('#game-form input[name="id"]');
+const gameField = (name) => gameForm.querySelector(`[name="${name}"]`);
+const gameSelect = document.getElementById("game-select");
+const mvpSelect = document.getElementById("game-mvp");
+const saveGameBtn = document.getElementById("save-game-btn");
+const deleteGameBtn = document.getElementById("delete-game-btn");
 
 const scoreKnownSelect = document.getElementById("score-known");
 const scoreFields = document.getElementById("score-fields");
 const resultField = document.getElementById("result-field");
-scoreKnownSelect.addEventListener("change", () => {
+function syncScoreFields() {
   const known = scoreKnownSelect.value === "yes";
   scoreFields.hidden = !known;
   resultField.hidden = known;
-});
+}
+scoreKnownSelect.addEventListener("change", syncScoreFields);
 
-// Un juego de playoffs no lleva `season` propio (lo hereda de la ronda en
-// PLAYOFFS, ver js/data.js) — a cambio pide en qué ronda va y si es la
-// final. Alternar el checkbox solo muestra/oculta esos campos; el
-// generador de código de más abajo decide qué armar según este estado.
+// Un juego de playoffs vive dentro de PLAYOFFS (temporada → ronda → juegos)
+// y no lleva `season` propio: lo hereda de la entrada. El campo Temporada se
+// queda visible en los dos casos (en playoffs dice a qué temporada va).
 const isPlayoffToggle = document.getElementById("is-playoff-toggle");
-const seasonField = document.getElementById("season-field");
 const playoffFields = document.getElementById("playoff-fields");
 isPlayoffToggle.addEventListener("change", () => {
-  const isPlayoff = isPlayoffToggle.checked;
-  seasonField.hidden = isPlayoff;
-  playoffFields.hidden = !isPlayoff;
+  playoffFields.hidden = !isPlayoffToggle.checked;
 });
 
-// El siguiente ID sale del número MÁS ALTO que ya existe, no de cuántos
-// juegos hay. Con el conteo, un juego borrado o un ID fuera de secuencia
-// hacía que se sugiriera uno ya ocupado — así fue como aparecieron los
-// huecos (g-1, g0, g1, g2, g5…) en la numeración vieja.
-// Incluye los juegos de playoffs (PLAYOFFS) además de GAMES — comparten la
-// misma secuencia global de ids para que nunca choquen entre sí (ver
-// PLAYOFFS en js/data.js).
-function allGameIds() {
-  const playoffGames = PLAYOFFS.flatMap((entry) => entry.rounds.flatMap((round) => round.games ?? []));
-  return [...GAMES, ...playoffGames].map((g) => g.id);
+// Juegos de playoffs con su ubicación (temporada y ronda).
+function playoffGames() {
+  return PLAYOFFS.flatMap((entry) =>
+    (entry.rounds ?? []).flatMap((round) =>
+      (round.games ?? []).map((game) => ({ game, season: entry.season, roundName: round.name, isFinal: !!round.isFinal }))
+    )
+  );
 }
 
+function findGame(id) {
+  const regular = GAMES.find((g) => g.id === id);
+  if (regular) return { game: regular, playoff: null };
+  const p = playoffGames().find((x) => x.game.id === id);
+  return p ? { game: p.game, playoff: p } : null;
+}
+
+function allGameIds() {
+  return [...GAMES.map((g) => g.id), ...playoffGames().map((p) => p.game.id)];
+}
+
+// El siguiente ID sale del número MÁS ALTO que ya existe (regulares y
+// playoffs comparten la secuencia), no de cuántos juegos hay.
 function nextGameId() {
   const numeros = allGameIds().map((id) => Number(String(id).replace(/^g/, ""))).filter(Number.isFinite);
   const max = numeros.length > 0 ? Math.max(...numeros) : 0;
   return `g${max + 1}`;
 }
 
-function resetGameForm() {
-  gameIdInput.value = nextGameId();
-  isPlayoffToggle.checked = false;
-  seasonField.hidden = false;
-  playoffFields.hidden = true;
-  gameForm.querySelector('[name="season"]').value = CURRENT_SEASON;
-  gameForm.querySelector('[name="roundName"]').value = "";
-  gameForm.querySelector('[name="isFinal"]').checked = false;
-  gameForm.querySelector('[name="date"]').value = "";
-  gameForm.querySelector('[name="time"]').value = "";
-  gameForm.querySelector('[name="opponent"]').value = "";
-  gameForm.querySelector('[name="weCloseBatting"]').value = "unknown";
-  scoreKnownSelect.value = "yes";
-  scoreFields.hidden = false;
-  resultField.hidden = true;
-  gameForm.querySelector('[name="scoreUs"]').value = "";
-  gameForm.querySelector('[name="scoreThem"]').value = "";
-  gameForm.querySelector('[name="replayUrl"]').value = "";
-
-  battingEditor.clearRows();
-  battingEditor.addRow();
-  pitchingEditor.clearRows();
-  pitchingEditor.addRow();
-  fieldingEditor.clearRows();
-  fieldingEditor.addRow();
-  outsEditor.clearRows();
-  outsEditor.addRow();
-  substitutionsEditor.clearRows();
-  substitutionsEditor.addRow();
+// Lista de juegos para editar: por temporada (la más reciente arriba) y,
+// dentro, del más reciente al más viejo.
+function fillGameSelect() {
+  const keep = gameSelect.value;
+  const items = [
+    ...GAMES.map((g) => ({ g, season: g.season, label: `${g.date} vs ${g.opponent}` })),
+    ...playoffGames().map((p) => ({ g: p.game, season: p.season, label: `${p.game.date} vs ${p.game.opponent} · ${p.roundName}` })),
+  ];
+  const seasons = [...new Set(items.map((i) => i.season))].sort((a, b) => b - a);
+  gameSelect.innerHTML =
+    `<option value="">— Nuevo juego —</option>` +
+    seasons
+      .map((s) => {
+        const opts = items
+          .filter((i) => i.season === s)
+          .sort((a, b) => String(b.g.date).localeCompare(String(a.g.date)))
+          .map((i) => `<option value="${escapeHtml(i.g.id)}">${escapeHtml(i.label)}</option>`)
+          .join("");
+        return `<optgroup label="Temporada ${s}">${opts}</optgroup>`;
+      })
+      .join("");
+  gameSelect.value = findGame(keep) ? keep : "";
 }
 
-function loadGameIntoForm(game) {
-  gameIdInput.value = game.id;
-  // "Editar juego existente" solo lista juegos de GAMES (temporada
-  // regular) — nunca de PLAYOFFS, así que siempre se sale del modo
-  // playoffs al cargar uno.
-  isPlayoffToggle.checked = false;
-  seasonField.hidden = false;
-  playoffFields.hidden = true;
-  gameForm.querySelector('[name="season"]').value = game.season ?? CURRENT_SEASON;
-  gameForm.querySelector('[name="date"]').value = game.date;
-  gameForm.querySelector('[name="time"]').value = game.time ?? "";
-  gameForm.querySelector('[name="opponent"]').value = game.opponent;
-  gameForm.querySelector('[name="weCloseBatting"]').value =
-    game.weCloseBatting === true ? "true" : game.weCloseBatting === false ? "false" : "unknown";
+function fillMvpSelect() {
+  const keep = mvpSelect.value;
+  mvpSelect.innerHTML =
+    `<option value="">— Por votación —</option>` +
+    pickerPlayers()
+      .map((p) => `<option value="${p.id}">${escapeHtml(playerLabel(p))}</option>`)
+      .join("");
+  mvpSelect.value = keep;
+}
 
+// Qué se está editando: null (juego nuevo) o { id, playoff: bool, original }.
+let editingGame = null;
+
+function setLines(game) {
+  for (const [key, editor] of LINE_EDITORS) {
+    editor.clearRows();
+    for (const line of game?.[key] ?? []) editor.addRow(line);
+    if (!(game?.[key] ?? []).length) editor.addRow();
+  }
+}
+
+function resetGameForm() {
+  editingGame = null;
+  gameField("id").value = nextGameId();
+  isPlayoffToggle.checked = false;
+  playoffFields.hidden = true;
+  gameField("season").value = CURRENT_SEASON;
+  gameField("roundName").value = "";
+  gameField("isFinal").checked = false;
+  // Fecha/hora/rival: el siguiente del calendario, si hay.
+  const next = [...SCHEDULE].sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
+  gameField("date").value = next?.date ?? "";
+  gameField("time").value = next?.time ?? "";
+  gameField("opponent").value = next?.opponent ?? "";
+  gameField("weCloseBatting").value = "unknown";
+  scoreKnownSelect.value = "yes";
+  syncScoreFields();
+  gameField("scoreUs").value = "";
+  gameField("scoreThem").value = "";
+  gameField("replayUrl").value = "";
+  gameField("vlogUrl").value = "";
+  mvpSelect.value = "";
+  deleteGameBtn.hidden = true;
+  setLines(null);
+}
+
+function loadGameIntoForm({ game, playoff }) {
+  editingGame = { id: game.id, playoff: !!playoff, original: clone(game) };
+  gameField("id").value = game.id;
+  isPlayoffToggle.checked = !!playoff;
+  playoffFields.hidden = !playoff;
+  gameField("season").value = playoff ? playoff.season : (game.season ?? CURRENT_SEASON);
+  gameField("roundName").value = playoff?.roundName ?? "";
+  gameField("isFinal").checked = !!playoff?.isFinal;
+  gameField("date").value = game.date ?? "";
+  gameField("time").value = game.time ?? "";
+  gameField("opponent").value = game.opponent ?? "";
+  gameField("weCloseBatting").value = game.weCloseBatting === true ? "true" : game.weCloseBatting === false ? "false" : "unknown";
   const known = game.scoreUs != null && game.scoreThem != null;
   scoreKnownSelect.value = known ? "yes" : "no";
-  scoreFields.hidden = !known;
-  resultField.hidden = known;
-  gameForm.querySelector('[name="scoreUs"]').value = known ? game.scoreUs : "";
-  gameForm.querySelector('[name="scoreThem"]').value = known ? game.scoreThem : "";
-  gameForm.querySelector('[name="result"]').value = game.result ?? "W";
-  gameForm.querySelector('[name="replayUrl"]').value = game.replayUrl ?? "";
-
-  battingEditor.clearRows();
-  for (const line of game.batting ?? []) battingEditor.addRow(line);
-  if (!(game.batting ?? []).length) battingEditor.addRow();
-
-  pitchingEditor.clearRows();
-  for (const line of game.pitching ?? []) pitchingEditor.addRow(line);
-  if (!(game.pitching ?? []).length) pitchingEditor.addRow();
-
-  fieldingEditor.clearRows();
-  for (const line of game.fielding ?? []) fieldingEditor.addRow(line);
-  if (!(game.fielding ?? []).length) fieldingEditor.addRow();
-
-  outsEditor.clearRows();
-  for (const line of game.outs ?? []) outsEditor.addRow(line);
-  if (!(game.outs ?? []).length) outsEditor.addRow();
-
-  substitutionsEditor.clearRows();
-  for (const line of game.substitutions ?? []) substitutionsEditor.addRow(line);
-  if (!(game.substitutions ?? []).length) substitutionsEditor.addRow();
+  syncScoreFields();
+  gameField("scoreUs").value = known ? game.scoreUs : "";
+  gameField("scoreThem").value = known ? game.scoreThem : "";
+  gameField("result").value = game.result ?? "W";
+  gameField("replayUrl").value = game.replayUrl ?? "";
+  gameField("vlogUrl").value = game.vlogUrl ?? "";
+  mvpSelect.value = game.mvp ?? "";
+  deleteGameBtn.hidden = false;
+  setLines(game);
 }
 
-const gameSelect = document.getElementById("game-select");
-for (const g of GAMES) {
-  const opt = document.createElement("option");
-  opt.value = g.id;
-  opt.textContent = `${g.date} vs ${g.opponent}`;
-  gameSelect.appendChild(opt);
-}
 gameSelect.addEventListener("change", () => {
-  const game = GAMES.find((g) => g.id === gameSelect.value);
-  if (game) loadGameIntoForm(game);
+  const found = findGame(gameSelect.value);
+  if (found) loadGameIntoForm(found);
   else resetGameForm();
 });
 
-resetGameForm();
+// El juego tal como se guarda. Parte del original (si se edita) para no
+// perder llaves que el formulario no muestra.
+function buildGame() {
+  const isPlayoff = isPlayoffToggle.checked;
+  const game = editingGame ? clone(editingGame.original) : {};
+  const id = gameField("id").value.trim();
+  const date = gameField("date").value;
+  const opponent = gameField("opponent").value.trim();
+  if (!/^[A-Za-z0-9_-]+$/.test(id)) throw new Error("El ID solo puede llevar letras, números, - y _ (sin espacios).");
+  if (!date) throw new Error("Falta la fecha.");
+  if (!opponent) throw new Error("Falta el rival.");
+  if (isPlayoff && !gameField("roundName").value.trim()) throw new Error("Falta el nombre de la ronda.");
 
-const gameOutput = document.getElementById("game-output");
-const gameCode = document.getElementById("game-code");
-
-// Agrega `extra` espacios al principio de cada línea de `text` — para
-// anidar el mismo bloque de juego a distinta profundidad según en dónde
-// vaya a pegarse (directo en GAMES, o dentro de rounds/games en PLAYOFFS).
-function indentBlock(text, extra) {
-  const pad = " ".repeat(extra);
-  return text
-    .split("\n")
-    .map((l) => pad + l)
-    .join("\n");
+  game.id = id;
+  if (isPlayoff) delete game.season;
+  else game.season = Number(gameField("season").value) || CURRENT_SEASON;
+  game.date = date;
+  const time = gameField("time").value;
+  if (time) game.time = time;
+  else delete game.time;
+  game.opponent = opponent;
+  const close = gameField("weCloseBatting").value;
+  game.weCloseBatting = close === "unknown" ? null : close === "true";
+  if (scoreKnownSelect.value === "yes") {
+    game.scoreUs = Number(gameField("scoreUs").value || 0);
+    game.scoreThem = Number(gameField("scoreThem").value || 0);
+    delete game.result;
+  } else {
+    game.result = gameField("result").value;
+    game.scoreUs = null;
+    game.scoreThem = null;
+  }
+  for (const [key, editor, fields] of LINE_EDITORS) {
+    game[key] = editor.getRows().map((row) => rowToObject(fields, row));
+  }
+  for (const key of ["replayUrl", "vlogUrl"]) {
+    const v = gameField(key).value.trim();
+    if (v) game[key] = v;
+    else delete game[key];
+  }
+  if (mvpSelect.value) game.mvp = mvpSelect.value;
+  else delete game.mvp;
+  return game;
 }
 
-document.getElementById("generate-game-btn").addEventListener("click", () => {
-  const data = new FormData(document.getElementById("game-form"));
-  const id = data.get("id").trim();
-  const isPlayoff = isPlayoffToggle.checked;
-  const season = Number(data.get("season")) || CURRENT_SEASON;
-  const date = data.get("date");
-  const time = data.get("time");
-  const opponent = data.get("opponent").trim();
-  const closeValue = data.get("weCloseBatting");
-  const weCloseBatting = closeValue === "unknown" ? "null" : closeValue;
-  const scoreKnown = data.get("scoreKnown") === "yes";
-
-  // Campos del juego en sí, sin indentación todavía (se anidan distinto
-  // según el caso, ver abajo). Un juego de playoffs no lleva `season`
-  // propio — lo hereda de la ronda en PLAYOFFS.
-  const fieldLines = [];
-  fieldLines.push(`id: ${JSON.stringify(id)},`);
-  if (!isPlayoff) fieldLines.push(`season: ${season},`);
-  fieldLines.push(`date: ${JSON.stringify(date)},`);
-  if (time) fieldLines.push(`time: ${JSON.stringify(time)},`);
-  fieldLines.push(`opponent: ${JSON.stringify(opponent)},`);
-  fieldLines.push(`weCloseBatting: ${weCloseBatting},`);
-  if (scoreKnown) {
-    fieldLines.push(`scoreUs: ${Number(data.get("scoreUs") || 0)},`);
-    fieldLines.push(`scoreThem: ${Number(data.get("scoreThem") || 0)},`);
-  } else {
-    fieldLines.push(`result: ${JSON.stringify(data.get("result"))}, // marcador todavía no capturado`);
-    fieldLines.push(`scoreUs: null,`);
-    fieldLines.push(`scoreThem: null,`);
+// Quita un juego de PLAYOFFS (y la ronda/temporada si quedan vacías).
+function removeFromPlayoffs(playoffs, id) {
+  for (const entry of playoffs) {
+    for (const round of entry.rounds ?? []) round.games = (round.games ?? []).filter((g) => g.id !== id);
+    entry.rounds = (entry.rounds ?? []).filter((r) => r.games.length > 0);
   }
-  fieldLines.push("batting: [");
-  for (const row of battingEditor.getRows()) fieldLines.push(`  ${lineToCode(BATTING_FIELDS, row)},`);
-  fieldLines.push("],");
-  fieldLines.push("pitching: [");
-  for (const row of pitchingEditor.getRows()) fieldLines.push(`  ${lineToCode(PITCHING_FIELDS, row)},`);
-  fieldLines.push("],");
-  fieldLines.push("fielding: [");
-  for (const row of fieldingEditor.getRows()) fieldLines.push(`  ${lineToCode(FIELDING_FIELDS, row)},`);
-  fieldLines.push("],");
-  fieldLines.push("outs: [");
-  for (const row of outsEditor.getRows()) fieldLines.push(`  ${lineToCode(OUTS_FIELDS, row)},`);
-  fieldLines.push("],");
-  fieldLines.push("substitutions: [");
-  for (const row of substitutionsEditor.getRows()) fieldLines.push(`  ${lineToCode(SUBSTITUTION_FIELDS, row)},`);
-  fieldLines.push("],");
-  const replayUrl = data.get("replayUrl").trim();
-  if (replayUrl) fieldLines.push(`replayUrl: ${JSON.stringify(replayUrl)},`);
+  return playoffs.filter((e) => e.rounds.length > 0);
+}
 
-  // "{" + campos indentados 2 + "}," — el objeto del juego, sin indentación
-  // de base todavía.
-  const gameBlock = ["{", indentBlock(fieldLines.join("\n"), 2), "},"].join("\n");
+function insertIntoPlayoffs(playoffs, season, roundName, isFinal, game) {
+  let entry = playoffs.find((e) => e.season === season);
+  if (!entry) {
+    entry = { season, rounds: [] };
+    playoffs.push(entry);
+    playoffs.sort((a, b) => a.season - b.season);
+  }
+  // Sin distinguir mayúsculas ni acentos: "CUARTOS DE FINAL" y "Cuartos de
+  // Final" son la misma ronda.
+  let round = entry.rounds.find((r) => normalizeText(r.name) === normalizeText(roundName));
+  if (!round) {
+    round = { name: roundName, opponent: game.opponent, isFinal, games: [] };
+    entry.rounds.push(round);
+  }
+  round.isFinal = isFinal;
+  round.games = [...(round.games ?? []).filter((g) => g.id !== game.id), game].sort((a, b) =>
+    String(a.date).localeCompare(String(b.date))
+  );
+  return playoffs;
+}
 
-  const lines = [];
-  if (!isPlayoff) {
-    if (gameSelect.value) {
-      lines.push(`  // Reemplaza el bloque completo del juego "${gameSelect.value}" en GAMES por esto:`);
+saveGameBtn.addEventListener("click", () =>
+  run(saveGameBtn, "Juego guardado", async () => {
+    const game = buildGame();
+    const isPlayoff = isPlayoffToggle.checked;
+    const before = editingGame;
+    if ((!before || before.id !== game.id) && allGameIds().includes(game.id)) {
+      throw new Error(`Ya existe un juego con el ID "${game.id}".`);
     }
-    lines.push(indentBlock(gameBlock, 2));
-  } else {
-    // Busca dónde ya va este juego dentro de PLAYOFFS (misma temporada +
-    // misma ronda por nombre) para generar solo lo que hace falta agregar
-    // — el juego suelto, la ronda completa, o la entrada de temporada
-    // completa — igual que "Reemplaza el bloque..." ya hace para GAMES.
-    const roundName = data.get("roundName").trim();
-    const isFinal = data.get("isFinal") === "on";
-    const seasonEntry = PLAYOFFS.find((p) => p.season === CURRENT_SEASON);
-    // Sin distinguir mayúsculas ni acentos: "CUARTOS DE FINAL" y "Cuartos de
-    // Final" son la misma ronda — antes generaba una ronda nueva duplicada y
-    // la serie se partía en dos (cada una con 1 juego).
-    const normalize = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
-    const round = seasonEntry?.rounds.find((r) => normalize(r.name) === normalize(roundName));
 
-    if (round) {
-      lines.push(`  // Agrega este juego al arreglo "games" de la ronda "${round.name}" (temporada ${CURRENT_SEASON}) en PLAYOFFS:`);
-      lines.push(indentBlock(gameBlock, 2));
-    } else if (seasonEntry) {
-      lines.push(`  // Agrega esta ronda al arreglo "rounds" de la temporada ${CURRENT_SEASON} en PLAYOFFS:`);
-      const roundLines = [
-        "{",
-        `  name: ${JSON.stringify(roundName)},`,
-        `  opponent: ${JSON.stringify(opponent)},`,
-        `  isFinal: ${isFinal},`,
-        "  games: [",
-        indentBlock(gameBlock, 4),
-        "  ],",
-        "},",
-      ].join("\n");
-      lines.push(indentBlock(roundLines, 2));
+    let playoffs = clone(PLAYOFFS) ?? [];
+    let playoffsChanged = false;
+    if (before?.playoff) {
+      playoffs = removeFromPlayoffs(playoffs, before.id);
+      playoffsChanged = true;
+    }
+    if (isPlayoff) {
+      playoffs = insertIntoPlayoffs(
+        playoffs,
+        Number(gameField("season").value) || CURRENT_SEASON,
+        gameField("roundName").value.trim(),
+        gameField("isFinal").checked,
+        game
+      );
+      playoffsChanged = true;
     } else {
-      lines.push(`  // Agrega esto como una nueva entrada en PLAYOFFS:`);
-      const entryLines = [
-        "{",
-        `  season: ${CURRENT_SEASON},`,
-        "  rounds: [",
-        indentBlock(
-          [
-            "{",
-            `  name: ${JSON.stringify(roundName)},`,
-            `  opponent: ${JSON.stringify(opponent)},`,
-            `  isFinal: ${isFinal},`,
-            "  games: [",
-            indentBlock(gameBlock, 4),
-            "  ],",
-            "},",
-          ].join("\n"),
-          4
-        ),
-        "  ],",
-        "},",
-      ].join("\n");
-      lines.push(indentBlock(entryLines, 2));
+      await saveRow("games", game.id, game);
     }
-  }
+    if (playoffsChanged) await saveSite("PLAYOFFS", playoffs);
+    if (before && !before.playoff && (isPlayoff || before.id !== game.id)) await deleteRow("games", before.id);
 
-  gameCode.textContent = lines.join("\n");
-  gameOutput.hidden = false;
+    // Un juego nuevo ya jugado sale del calendario (mismo día).
+    const played = game.scoreUs != null || game.result;
+    if (!before && played && SCHEDULE.some((s) => s.date === game.date)) {
+      await saveSite("SCHEDULE", SCHEDULE.filter((s) => s.date !== game.date));
+    }
+
+    await reloadSoftbol();
+    gameSelect.value = game.id;
+    const found = findGame(game.id);
+    if (found) loadGameIntoForm(found);
+  })
+);
+
+deleteGameBtn.addEventListener("click", () => {
+  const before = editingGame;
+  if (!before) return;
+  const g = before.original;
+  if (!confirm(`¿Borrar el juego ${g.id} (${g.date} vs ${g.opponent})? Se guarda una copia en el historial de la base.`)) return;
+  run(deleteGameBtn, "Juego borrado", async () => {
+    if (before.playoff) await saveSite("PLAYOFFS", removeFromPlayoffs(clone(PLAYOFFS), before.id));
+    else await deleteRow("games", before.id);
+    await reloadSoftbol();
+    gameSelect.value = "";
+    resetGameForm();
+  });
 });
 
-for (const btn of document.querySelectorAll(".copy-btn")) {
-  btn.addEventListener("click", () => {
-    const target = document.getElementById(btn.dataset.target);
-    copyToClipboard(target.textContent);
-    const original = btn.innerHTML;
-    btn.innerHTML = '<i class="fa-solid fa-check"></i> Copiado';
-    setTimeout(() => (btn.innerHTML = original), 1500);
-  });
+// =====================================================================
+// Jugadores
+// =====================================================================
+const playerForm = document.getElementById("player-form");
+const playerField = (name) => playerForm.querySelector(`[name="${name}"]`);
+const playerSelect = document.getElementById("player-select");
+const playerSeasonsEl = document.getElementById("player-seasons");
+const savePlayerBtn = document.getElementById("save-player-btn");
+
+const seasonChecks = (mine) =>
+  SEASONS.map((_s, i) => {
+    const n = i + 1;
+    return `<label class="season-check"><input type="checkbox" data-season="${n}" ${mine.has(n) ? "checked" : ""}>${n}</label>`;
+  }).join("");
+
+function fillPlayerSelect() {
+  const keep = playerSelect.value;
+  const roster = pickerPlayers().filter(inRoster);
+  const others = pickerPlayers().filter((p) => !inRoster(p));
+  const opts = (list) => list.map((p) => `<option value="${p.id}">${escapeHtml(playerLabel(p))}</option>`).join("");
+  playerSelect.innerHTML =
+    `<option value="">— Nuevo jugador —</option>` +
+    `<optgroup label="Roster actual">${opts(roster)}</optgroup>` +
+    (others.length ? `<optgroup label="Otros">${opts(others)}</optgroup>` : "");
+  playerSelect.value = PLAYERS.some((p) => p.id === keep) ? keep : "";
 }
+
+function nextPlayerId() {
+  const nums = PLAYERS.map((p) => Number(String(p.id).replace(/^p/, ""))).filter(Number.isFinite);
+  return `p${(nums.length ? Math.max(...nums) : 0) + 1}`;
+}
+
+function fillPlayerForm() {
+  const p = PLAYERS.find((x) => x.id === playerSelect.value);
+  playerField("id").value = p?.id ?? nextPlayerId();
+  playerField("id").readOnly = !!p;
+  playerField("number").value = p?.number ?? "";
+  playerField("name").value = p?.name ?? "";
+  playerField("position").value = p?.position ?? "";
+  playerField("photo").value = p?.photo ?? "";
+  playerField("walkupTitle").value = p?.walkup?.title ?? "";
+  playerField("walkupArtist").value = p?.walkup?.artist ?? "";
+  playerField("walkupUrl").value = p?.walkup?.url ?? "";
+  playerField("injured").checked = !!p && INJURED.includes(p.id);
+  playerField("manager").checked = !!p && MANAGERS.includes(p.id);
+  playerSeasonsEl.innerHTML = seasonChecks(new Set(p ? (p.seasons ?? []) : [CURRENT_SEASON]));
+}
+
+playerSelect.addEventListener("change", fillPlayerForm);
+
+// "00" (con cero adelante) se queda como texto; los demás números, número.
+function parseNumber(raw) {
+  const s = String(raw ?? "").trim();
+  if (s === "") return null;
+  if (/^0\d+$/.test(s)) return s;
+  if (/^\d+$/.test(s)) return Number(s);
+  return s;
+}
+
+savePlayerBtn.addEventListener("click", () =>
+  run(savePlayerBtn, "Jugador guardado", async () => {
+    const original = PLAYERS.find((x) => x.id === playerSelect.value);
+    const id = playerField("id").value.trim();
+    const name = playerField("name").value.trim();
+    if (!/^[A-Za-z0-9_-]+$/.test(id)) throw new Error("El ID solo puede llevar letras, números, - y _ (sin espacios).");
+    if (!name) throw new Error("Falta el nombre.");
+    if (!original && PLAYERS.some((p) => p.id === id)) throw new Error(`Ya existe un jugador con el ID "${id}".`);
+
+    const player = original ? clone(original) : {};
+    player.number = parseNumber(playerField("number").value);
+    player.name = name;
+    player.position = playerField("position").value.trim().toUpperCase();
+    const photo = playerField("photo").value.trim();
+    if (photo) player.photo = photo;
+    else delete player.photo;
+    const title = playerField("walkupTitle").value.trim();
+    if (title) {
+      player.walkup = { title };
+      const artist = playerField("walkupArtist").value.trim();
+      const url = playerField("walkupUrl").value.trim();
+      if (artist) player.walkup.artist = artist;
+      if (url) player.walkup.url = url;
+    } else {
+      delete player.walkup;
+    }
+    player.seasons = [...playerSeasonsEl.querySelectorAll("input:checked")].map((cb) => Number(cb.dataset.season));
+
+    await saveRow("players", id, player, original ? {} : { sort: await nextSort("players") });
+
+    const toggleIn = (list, on) => (on ? [...new Set([...list, id])] : list.filter((x) => x !== id));
+    const injured = toggleIn(INJURED, playerField("injured").checked);
+    const managers = toggleIn(MANAGERS, playerField("manager").checked);
+    if (injured.length !== INJURED.length) await saveSite("INJURED", injured);
+    if (managers.length !== MANAGERS.length) await saveSite("MANAGERS", managers);
+
+    await reloadSoftbol();
+    playerSelect.value = id;
+    fillPlayerForm();
+  })
+);
+
+// =====================================================================
+// Temporadas por jugador
+// =====================================================================
+// Cada casilla es una temporada real (pueden quedar huecos: alguien se pudo
+// haber ausentado una temporada y regresado). Se guardan solo los que
+// cambiaron.
+const seasonsList = document.getElementById("seasons-admin-list");
+const saveSeasonsBtn = document.getElementById("save-seasons-btn");
+
+function renderSeasonsList() {
+  seasonsList.innerHTML = PLAYERS.map(
+    (player) => `
+    <div class="seasons-admin-row" data-player="${player.id}">
+      <span class="seasons-admin-name">#${escapeHtml(String(player.number ?? "-"))} ${escapeHtml(player.name)}</span>
+      <div class="seasons-admin-checks">${seasonChecks(new Set(player.seasons ?? []))}</div>
+    </div>`
+  ).join("");
+}
+
+const sameSeasons = (a = [], b = []) => a.length === b.length && a.every((v, i) => v === b[i]);
+
+saveSeasonsBtn.addEventListener("click", () =>
+  run(saveSeasonsBtn, "Temporadas guardadas", async () => {
+    let changed = 0;
+    for (const row of seasonsList.querySelectorAll(".seasons-admin-row")) {
+      const player = PLAYERS.find((p) => p.id === row.dataset.player);
+      const seasons = [...row.querySelectorAll("input:checked")].map((cb) => Number(cb.dataset.season));
+      if (!player || sameSeasons(seasons, player.seasons)) continue;
+      await saveRow("players", player.id, { ...clone(player), seasons });
+      changed++;
+    }
+    if (!changed) throw new Error("No hay cambios que guardar.");
+    await reloadSoftbol();
+  })
+);
+
+// =====================================================================
+// Calendario (próximos juegos)
+// =====================================================================
+const SCHEDULE_FIELDS = [
+  { key: "date", label: "Fecha", type: "date" },
+  { key: "time", label: "Hora", full: "Opcional", type: "time" },
+  { key: "opponent", label: "Rival", type: "text" },
+];
+const scheduleEditor = createRowsEditor(document.getElementById("schedule-rows"), SCHEDULE_FIELDS, { requires: "date" });
+const saveScheduleBtn = document.getElementById("save-schedule-btn");
+
+function renderSchedule() {
+  scheduleEditor.clearRows();
+  for (const s of SCHEDULE) scheduleEditor.addRow(s);
+  if (!SCHEDULE.length) scheduleEditor.addRow();
+}
+
+document.getElementById("add-schedule-btn").addEventListener("click", () => {
+  scheduleEditor.addRow().querySelector("input")?.focus();
+});
+
+saveScheduleBtn.addEventListener("click", () =>
+  run(saveScheduleBtn, "Calendario guardado", async () => {
+    const rows = scheduleEditor.getRows();
+    let max = Math.max(0, ...SCHEDULE.map((s) => Number(String(s.id).replace(/^s/, ""))).filter(Number.isFinite));
+    const schedule = rows
+      .map((r) => {
+        const item = { id: r._extra?.id ?? `s${++max}`, date: r.date };
+        if (r.time) item.time = r.time;
+        item.opponent = r.opponent.trim() || "Por definir";
+        return item;
+      })
+      .sort((a, b) => `${a.date} ${a.time ?? ""}`.localeCompare(`${b.date} ${b.time ?? ""}`));
+    await saveSite("SCHEDULE", schedule);
+    await reloadSoftbol();
+  })
+);
+
+// =====================================================================
+// Fútbol y Datos (editores JSON, ver js/admin-json.js)
+// =====================================================================
+const fcPlayersEditor = rowsJsonEditor(document.getElementById("fc-players-editor"), {
+  table: "fc_players",
+  selectLabel: "Jugador",
+  newLabel: "— Nuevo jugador —",
+  label: (r) => `${r.data.number != null ? `#${r.data.number} ` : ""}${r.data.name ?? r.id}`,
+  template: () => ({ name: "", number: null, position: "MED", seasons: [1] }),
+  nextId: () => "",
+  reload: reloadFc,
+  run,
+});
+
+const fcMatchesEditor = rowsJsonEditor(document.getElementById("fc-matches-editor"), {
+  table: "fc_matches",
+  selectLabel: "Partido",
+  newLabel: "— Nuevo partido —",
+  label: (r) => `${r.data.date ?? "?"} vs ${r.data.opponent ?? "?"}`,
+  template: () => ({
+    date: "",
+    time: "",
+    opponent: "",
+    venue: "",
+    matchday: null,
+    goalsFor: null,
+    goalsAgainst: null,
+    goals: [],
+    cards: [],
+    lineup: [],
+  }),
+  nextId: (rows) => {
+    const nums = rows.map((r) => Number(String(r.id).replace(/^\D+/, ""))).filter(Number.isFinite);
+    const prefix = rows[0]?.id.match(/^\D+/)?.[0] ?? "m";
+    return `${prefix}${(nums.length ? Math.max(...nums) : 0) + 1}`;
+  },
+  reload: reloadFc,
+  run,
+});
+
+const siteEditor = siteJsonEditor(document.getElementById("site-data-editor"), {
+  reload: (key) => (key.startsWith("FC_") ? reloadFc() : reloadSoftbol()),
+  run,
+});
+
+// =====================================================================
+// Pintar todo lo que sale de los datos (al abrir y cada vez que cambian)
+// =====================================================================
+function renderFromData() {
+  renderDues();
+  fillGameSelect();
+  fillMvpSelect();
+  fillPlayerSelect();
+  if (!document.activeElement?.closest("#player-form")) fillPlayerForm();
+  renderSeasonsList();
+  renderSchedule();
+  renderAccounts();
+}
+
+initDues({ run });
+initAccounts({ run });
+renderFromData();
+resetGameForm();
+window.addEventListener("caimanes:data-changed", renderFromData);
+
+// ---- Candado: solo admins ----
+const gate = document.getElementById("admin-gate");
+const protectedEl = document.getElementById("admin-protected");
+let listsLoaded = false;
+
+async function loadRemoteLists() {
+  try {
+    await Promise.all([loadAccounts(), fcPlayersEditor.load(), fcMatchesEditor.load(), siteEditor.load()]);
+    listsLoaded = true;
+  } catch (err) {
+    console.error(err);
+    toast(`No se pudieron cargar las cuentas/datos: ${err.message}`, false);
+  }
+}
+
+function renderGate() {
+  const ok = isAdmin();
+  protectedEl.hidden = !ok;
+  gate.hidden = ok;
+  if (!DATA_READY) {
+    gate.hidden = false;
+    gate.textContent = "No se pudieron cargar los datos de la base. Revisa tu conexión y recarga la página.";
+  }
+  if (ok && !listsLoaded) loadRemoteLists();
+}
+
+mountAuthControl(document.getElementById("auth-slot"), { loginVariant: "inline" });
+window.addEventListener("caimanes:auth-changed", renderGate);
+renderGate();
+initAuth();

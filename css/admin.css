@@ -256,40 +256,6 @@
   padding: 6px 8px;
 }
 
-.code-output {
-  margin-top: 16px;
-}
-
-.code-output pre {
-  background: var(--surface-alt);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 14px;
-  overflow-x: auto;
-  font-size: 0.82rem;
-  line-height: 1.5;
-}
-
-.copy-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  background: var(--surface-alt);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 8px 16px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.copy-btn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
 /* ---- estado de pago (admin.html, solo cuenta del coach) ---- */
 
 .dues-admin-list {
@@ -312,10 +278,8 @@
   transition: border-color 0.15s, background-color 0.15s;
 }
 
-/* Marcado = ya pagó — mismo verde de "asiste" en el checklist de lineup,
-   para que "esta fila está en regla" se lea igual en toda la herramienta.
-   Ya no es editable (ver js/admin-dues.js) — solo lectura del estado
-   actual, que ahora vive en DUES_PAID (js/data.js). */
+/* Verde = ya pagó, amarillo = abonando, rojo = pendiente. Se edita aquí
+   mismo (ver js/admin-dues.js). */
 .dues-admin-row.paid {
   border-color: var(--win);
   background: rgba(63, 181, 111, 0.1);
@@ -440,82 +404,6 @@
   cursor: pointer;
 }
 
-/* ---- "Próximo juego" en admin.html: quién confirmó / no / no responde ---- */
-
-.rsvp-admin-game {
-  margin-top: 12px;
-}
-
-.rsvp-admin-game h3 {
-  margin: 0 0 12px;
-  font-size: 0.95rem;
-}
-
-.rsvp-admin-cols {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 16px;
-}
-
-.rsvp-admin-col h4 {
-  margin: 0 0 8px;
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--muted);
-}
-
-.rsvp-admin-chip {
-  display: inline-block;
-  padding: 4px 10px;
-  margin: 0 6px 6px 0;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface-alt);
-  font-size: 0.78rem;
-}
-
-/* ---- Anuncios (admin.html) ---- */
-
-.announcements-admin-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.announcement-admin-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface-alt);
-}
-
-.announcement-admin-row p {
-  margin: 0;
-  font-size: 0.85rem;
-  overflow-wrap: anywhere;
-}
-
-.announcement-admin-row .announcement-date {
-  display: block;
-  margin-bottom: 4px;
-}
-
-.announcement-admin-likes {
-  display: block;
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-
-.announcement-admin-likes i {
-  color: var(--accent-text);
-}
 
 /* ---- checklist de asistentes (lineup/) ---- */
 
@@ -852,8 +740,7 @@
   transform: translateY(-1px);
 }
 
-.admin-page .add-row-btn,
-.admin-page .copy-btn {
+.admin-page .add-row-btn {
   border: 1px solid var(--border);
   border-radius: var(--radius-btn);
   background: var(--surface-alt);
@@ -861,8 +748,7 @@
   transition: border-color 0.15s, color 0.15s;
 }
 
-.admin-page .add-row-btn:hover,
-.admin-page .copy-btn:hover {
+.admin-page .add-row-btn:hover {
   filter: none;
   border-color: var(--accent);
   color: var(--accent-text);
@@ -894,17 +780,11 @@
   background: var(--zebra);
 }
 
-/* Código generado */
-.admin-page .code-output pre {
-  border-radius: 12px;
-  background: var(--bg);
-  border-left: 3px solid var(--accent);
-}
 
-/* Listas (pagos, temporadas, anuncios, RSVP) */
+/* Listas (pagos, temporadas, cuentas) */
 .admin-page .dues-admin-row,
 .admin-page .seasons-admin-row,
-.admin-page .announcement-admin-row {
+.admin-page .account-admin-row {
   border-radius: 12px;
   background: var(--surface-alt);
 }
@@ -921,18 +801,6 @@
 .admin-page .dues-admin-row.partial {
   border-color: color-mix(in srgb, var(--partial) 55%, var(--border));
   background: color-mix(in srgb, var(--partial) 10%, var(--surface));
-}
-
-.admin-page .rsvp-admin-chip {
-  border-radius: 8px;
-  padding: 5px 10px;
-  font-weight: 700;
-}
-
-.admin-page .rsvp-admin-col h4 {
-  font-family: var(--font-display);
-  font-size: 0.95rem;
-  color: var(--text);
 }
 
 /* `hidden` tiene que ganarle a los display de arriba (label flex, los
@@ -1025,4 +893,179 @@
 .admin-page .admin-grid select {
   width: 100%;
   min-height: 40px;
+}
+
+/* ---- Guardar directo en la base (admin.js) ---- */
+.admin-save-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.admin-page .generate-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+  transform: none;
+}
+
+.admin-page .danger-btn {
+  background: var(--surface-alt);
+  color: var(--loss);
+  border: 1px solid color-mix(in srgb, var(--loss) 55%, var(--border));
+  box-shadow: none;
+}
+
+/* Aviso flotante de "Guardado" / error. */
+.admin-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 1000;
+  transform: translateX(-50%);
+  max-width: min(520px, calc(100vw - 32px));
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--win) 22%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--win) 60%, var(--border));
+  color: var(--text);
+  font-weight: 700;
+  box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.6);
+}
+
+.admin-toast.error {
+  background: color-mix(in srgb, var(--loss) 20%, var(--surface));
+  border-color: color-mix(in srgb, var(--loss) 60%, var(--border));
+}
+
+/* Pagos editables: estado + cantidad (si va abonando). Columnas más
+   anchas que la lista de solo lectura para que quepan los dos controles. */
+.dues-admin-list:has(.dues-admin-row--edit) {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.dues-admin-edit {
+  flex-shrink: 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.dues-admin-edit select,
+.dues-admin-edit input {
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.dues-admin-edit input {
+  width: 90px;
+}
+
+/* Cuentas: quién es, su jugador y si es admin. */
+.accounts-admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.accounts-admin-note {
+  margin: 0 0 4px;
+  color: var(--partial);
+  font-weight: 700;
+}
+
+.account-admin-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 240px) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+}
+
+.admin-page .account-admin-row.pending {
+  border-color: color-mix(in srgb, var(--partial) 60%, var(--border));
+}
+
+.account-admin-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.account-admin-who span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.account-admin-row select {
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.account-admin-flag {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .account-admin-row {
+    grid-template-columns: 1fr auto;
+  }
+  .account-admin-who {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Editores JSON (fútbol, datos). */
+.json-editor {
+  width: 100%;
+  min-height: 260px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  resize: vertical;
+  tab-size: 2;
+}
+
+.json-editor:disabled {
+  opacity: 0.5;
+}
+
+.admin-page .json-id-label input {
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.admin-page .json-id-label input:read-only {
+  opacity: 0.7;
 }

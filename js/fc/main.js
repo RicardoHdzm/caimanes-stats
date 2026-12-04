@@ -194,6 +194,14 @@ window.addEventListener("hashchange", () => {
   window.scrollTo(0, 0);
 });
 
+// Llegó una versión nueva de los datos (se abrió con la copia guardada y la
+// base traía cambios, ver js/remote-data.js): se repinta sin animación.
+window.addEventListener("caimanes:data-changed", () => {
+  buildTicker();
+  booted = false;
+  render();
+});
+
 initAppRefresh();
 
 if ("serviceWorker" in navigator) {

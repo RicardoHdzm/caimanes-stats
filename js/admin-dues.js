@@ -1,34 +1,34 @@
-// Controla el acceso a admin.html completo (no solo el estado de pago) —
-// solo la cuenta del coach puede ver/usar los formularios de adentro. Es un
-// candado de UI, no de seguridad real: admin.js nunca escribe en Supabase
-// (solo genera texto para pegar a mano en data.js) — y el estado de pago
-// (ver abajo) tampoco escribe nada, ya no depende de Supabase en absoluto.
-import { ROSTER, DUES_FEE, GAME_COST, LEAGUE_FEE, PAYMENT_ACCOUNT, TEAM, CURRENT_SEASON } from "./data.js";
-import { initAuth, mountAuthControl, isCoach } from "./auth.js";
+// admin.html → Pagos: estado de pago de la temporada actual (DUES_PAID en
+// site_data), editable y se guarda directo en la base. Valores por jugador:
+// true (pagado), false (pendiente) o la cantidad que lleva abonada.
+import { ROSTER, DUES_FEE, GAME_COST, LEAGUE_FEE, PAYMENT_ACCOUNT, TEAM, CURRENT_SEASON, DUES_PAID } from "./data.js";
 import { getDuesDetail } from "./db.js";
 import { currentSeasonGames } from "./stats.js";
 import { duesFlyer, openFlyer, shareButton } from "./flyers.js";
-import { ordinalTemporada } from "./ui.js";
-import { SUPABASE_CONFIGURED } from "./supabase-config.js";
+import { ordinalTemporada, escapeHtml } from "./ui.js";
+import { saveSite, reloadSoftbol } from "./admin-data.js";
 
-const gate = document.getElementById("admin-gate");
-const protectedEl = document.getElementById("admin-protected");
 const listEl = document.getElementById("dues-admin-list");
 const summaryEl = document.getElementById("dues-admin-summary");
 const shareEl = document.getElementById("dues-admin-share");
+const saveBtn = document.getElementById("save-dues-btn");
 
 const money = (n) => `$${n.toLocaleString("es-MX")}`;
 
-// Solo lectura: el estado de pago ya no vive en Supabase (ver DUES_PAID en
-// js/data.js y getDuesMap en js/db.js), así que aquí no hay nada que
-// guardar — un checkbox editable sería mentira (se vería marcado/desmarcado
-// pero no pasaría nada al recargar). Esta lista es nomás para confirmar de
-// un vistazo el estado actual antes de tocar el código.
-function rowMarkup(player, { status: paid, amount }) {
+function rowMarkup(player, { status, raw }) {
+  const kind = status === "saldo" ? "saldo" : status ? "paid" : "pending";
+  const amount = typeof raw === "number" ? raw : "";
   return `
-    <div class="dues-admin-row${paid === "saldo" ? " partial" : paid ? " paid" : ""}">
-      <span>#${player.number ?? "-"} ${player.name}</span>
-      <span class="dues-admin-status">${paid === "saldo" ? "Abonando" : paid ? "Pagado" : "Pendiente"}<span class="dues-admin-amount">${amount === null ? "¿?" : money(amount)}</span></span>
+    <div class="dues-admin-row dues-admin-row--edit${kind === "saldo" ? " partial" : kind === "paid" ? " paid" : ""}" data-player="${player.id}">
+      <span>#${escapeHtml(String(player.number ?? "-"))} ${escapeHtml(player.name)}</span>
+      <span class="dues-admin-edit">
+        <select data-dues-kind aria-label="Estado de ${escapeHtml(player.name)}">
+          <option value="paid"${kind === "paid" ? " selected" : ""}>Pagado</option>
+          <option value="saldo"${kind === "saldo" ? " selected" : ""}>Abonando</option>
+          <option value="pending"${kind === "pending" ? " selected" : ""}>Pendiente</option>
+        </select>
+        <input type="number" min="0" step="50" data-dues-amount value="${amount}" placeholder="$" aria-label="Cantidad abonada" ${kind === "saldo" ? "" : "hidden"}>
+      </span>
     </div>
   `;
 }
@@ -46,13 +46,13 @@ function duesTotals(detail) {
 
 function summaryMarkup(detail) {
   const { total, unknown, played, spent, left } = duesTotals(detail);
-  const more = Math.floor(Math.max(left, 0) / GAME_COST);
+  const more = GAME_COST ? Math.floor(Math.max(left, 0) / GAME_COST) : 0;
   const stat = (label, value, note = "") =>
     `<div class="dues-admin-stat"><span>${label}</span><strong>${value}</strong>${note ? `<small>${note}</small>` : ""}</div>`;
   return [
     stat("Recaudado", money(total), unknown ? `sin contar ${unknown} abono${unknown === 1 ? "" : "s"} sin cantidad` : `de ${money(ROSTER.length * DUES_FEE)}`),
     stat("Inscripción liga", money(LEAGUE_FEE)),
-    stat("Juegos pagados", `${played} de ${TEAM.gamesInSeason}`, `${money(spent)} (${money(GAME_COST)} por juego)`),
+    stat("Juegos pagados", `${played} de ${TEAM.gamesInSeason ?? "?"}`, `${money(spent)} (${money(GAME_COST)} por juego)`),
     stat(
       "Restante",
       left < 0 ? `−${money(-left)}` : money(left),
@@ -61,21 +61,45 @@ function summaryMarkup(detail) {
   ].join("");
 }
 
-async function render() {
-  // Con Supabase pausado no hay forma de iniciar sesión, así que el candado
-  // se levanta (ver SUPABASE_PAUSED en js/supabase-config.js).
-  if (SUPABASE_CONFIGURED && !isCoach()) {
-    protectedEl.hidden = true;
-    gate.hidden = false;
-    return;
-  }
-  gate.hidden = true;
-  protectedEl.hidden = false;
-
+export function renderDues() {
   const detail = getDuesDetail(ROSTER.map((p) => p.id));
   summaryEl.innerHTML = summaryMarkup(detail);
   listEl.innerHTML = ROSTER.map((p) => rowMarkup(p, detail.get(p.id))).join("");
   if (!shareEl.hasChildNodes()) shareEl.append(shareButton(openDuesFlyer, "Imagen para el grupo"));
+}
+
+listEl.addEventListener("change", (e) => {
+  const select = e.target.closest("[data-dues-kind]");
+  if (!select) return;
+  const row = select.closest(".dues-admin-row");
+  const amount = row.querySelector("[data-dues-amount]");
+  amount.hidden = select.value !== "saldo";
+  if (!amount.hidden) amount.focus();
+  row.classList.toggle("paid", select.value === "paid");
+  row.classList.toggle("partial", select.value === "saldo");
+});
+
+// Lo que se guarda: la temporada actual completa (todos los del roster,
+// explícitos) sin tocar las demás temporadas.
+function collectSeason() {
+  const season = {};
+  for (const row of listEl.querySelectorAll(".dues-admin-row")) {
+    const kind = row.querySelector("[data-dues-kind]").value;
+    const amount = Number(row.querySelector("[data-dues-amount]").value) || 0;
+    season[row.dataset.player] = kind === "paid" ? true : kind === "pending" ? false : amount > 0 ? amount : false;
+  }
+  return season;
+}
+
+export function initDues({ run }) {
+  saveBtn.addEventListener("click", () =>
+    run(saveBtn, "Pagos guardados", async () => {
+      const all = JSON.parse(JSON.stringify(DUES_PAID));
+      all[String(CURRENT_SEASON)] = collectSeason();
+      await saveSite("DUES_PAID", all);
+      await reloadSoftbol();
+    })
+  );
 }
 
 // Imagen tipo anuncio para el grupo de WhatsApp (js/flyers.js): totales +
@@ -98,12 +122,3 @@ function openDuesFlyer() {
     `Estado de pago · ${ordinalTemporada(CURRENT_SEASON)} Temporada\n\n${a.bank}\nNombre: ${a.name}\nCuenta CLABE: ${a.clabe}`
   );
 }
-
-// { loginVariant: "inline" }: admin.html no tiene la pantalla de
-// bienvenida de js/splash.js (esa es solo de la app normal) — aquí el
-// login sigue viviendo en el header, es la única forma de entrar (ver
-// loggedOutMarkup en js/auth.js).
-mountAuthControl(document.getElementById("auth-slot"), { loginVariant: "inline" });
-window.addEventListener("caimanes:auth-changed", render);
-render();
-initAuth();

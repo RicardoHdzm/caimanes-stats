@@ -14,7 +14,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
-<title>Admin (local) — Caimanes de Villas</title>
+<title>Admin — Caimanes de Villas</title>
 <link rel="icon" type="image/png" href="assets/logo.png" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 <link rel="stylesheet" href="css/styles.css" />
@@ -29,7 +29,7 @@
   </a>
   <div class="site-header-actions">
     <a href="index.html" class="lu-back"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span>Volver al sitio</span></a>
-    <!-- Para reconocer la cuenta del coach (ver js/admin-dues.js). -->
+    <!-- Login en el mismo lugar (ver js/admin.js). -->
     <div id="auth-slot" class="auth-slot"></div>
   </div>
 </header>
@@ -37,196 +37,210 @@
 <main id="admin-app" class="admin-main">
   <h2 class="page-title">Panel <span class="page-title-accent">admin</span> <i class="page-title-slashes" aria-hidden="true">///</i></h2>
 
-  <!-- Toda la herramienta (no solo el estado de pago) es solo para la
-       cuenta del coach — ver js/admin-dues.js, que decide cuál de los dos
-       bloques de abajo mostrar según isCoach(). admin.js sigue armando los
-       formularios de adentro igual, estén visibles o no; ocultarlos con
-       `hidden` no rompe nada de su lógica. -->
-  <p class="subtitle" id="admin-gate">
-    Esta herramienta es solo para la cuenta del coach. Inicia sesión arriba a la derecha.
-  </p>
+  <!-- Todo el panel es solo para cuentas de admin (accounts.is_admin). js/admin.js
+       decide cuál de los dos bloques mostrar. Todo lo que se guarda aquí va
+       directo a Supabase (js/admin-data.js); la base rechaza cualquier
+       escritura que no venga de un admin. -->
+  <p class="subtitle" id="admin-gate">Esta herramienta es solo para administradores. Inicia sesión arriba a la derecha.</p>
 
   <div id="admin-protected" hidden>
-    <!-- Un botón por sección — antes estaba todo junto en una sola página
-         larguísima. Enlaces reales (href="#id"), no botones con JS: el
-         cambio de sección es solo la URL (#pagos, #rsvp, ...) y un
-         hashchange en js/admin.js decide cuál mostrar — así funciona el
-         botón atrás del navegador y se puede mandar el link directo a una
-         sección. admin-section--active la resalta (ver css/admin.css). -->
+    <!-- Un link por sección (href="#id"): el cambio de sección es solo la URL
+         y un hashchange en js/admin.js decide cuál mostrar. -->
     <nav class="admin-tabs" id="admin-tabs">
-      <a href="#pagos" data-tab="pagos"><i class="fa-solid fa-sack-dollar"></i> Estado de pago</a>
-      <a href="#rsvp" data-tab="rsvp"><i class="fa-solid fa-calendar-check"></i> Próximo juego</a>
-      <a href="#anuncios" data-tab="anuncios"><i class="fa-solid fa-bullhorn"></i> Anuncios</a>
+      <a href="#pagos" data-tab="pagos"><i class="fa-solid fa-sack-dollar"></i> Pagos</a>
+      <a href="#juego" data-tab="juego"><i class="fa-solid fa-baseball-bat-ball"></i> Juegos</a>
+      <a href="#jugadores" data-tab="jugadores"><i class="fa-solid fa-user-pen"></i> Jugadores</a>
       <a href="#temporadas" data-tab="temporadas"><i class="fa-solid fa-calendar-days"></i> Temporadas</a>
-      <a href="#jugador" data-tab="jugador"><i class="fa-solid fa-user-plus"></i> Agregar jugador</a>
-      <a href="#juego" data-tab="juego"><i class="fa-solid fa-baseball-bat-ball"></i> Agregar / editar juego</a>
+      <a href="#calendario" data-tab="calendario"><i class="fa-solid fa-calendar-plus"></i> Calendario</a>
+      <a href="#cuentas" data-tab="cuentas"><i class="fa-solid fa-user-check"></i> Cuentas</a>
+      <a href="#futbol" data-tab="futbol"><i class="fa-solid fa-futbol"></i> Fútbol</a>
+      <a href="#datos" data-tab="datos"><i class="fa-solid fa-database"></i> Datos</a>
     </nav>
+
+    <!-- Aviso flotante de "Guardado" / error (ver toast() en js/admin.js). -->
+    <div class="admin-toast" id="admin-toast" role="status" aria-live="polite" hidden></div>
 
     <section class="admin-section" id="admin-section-pagos">
       <h2>Estado de pago</h2>
-      <p class="subtitle">Se edita en <code>DUES_PAID</code>, en js/data.js: <code>true</code> pagado, <code>false</code> pendiente, o la cantidad que lleva (ej. <code>500</code>).</p>
       <div class="dues-admin-summary" id="dues-admin-summary"></div>
       <div class="dues-admin-share" id="dues-admin-share"></div>
       <div class="dues-admin-list" id="dues-admin-list"></div>
+      <button type="button" id="save-dues-btn" class="generate-btn save-btn"><i class="fa-solid fa-floppy-disk"></i> Guardar pagos</button>
     </section>
 
-    <section class="admin-section" id="admin-section-rsvp" hidden>
-      <h2>Próximo juego</h2>
-      <p class="subtitle">Quién ya confirmó asistencia, quién dijo que no, y quién todavía no responde.</p>
-      <div id="admin-rsvp-content"></div>
-    </section>
-
-    <section class="admin-section" id="admin-section-anuncios" hidden>
-      <h2>Anuncios</h2>
-      <p class="subtitle">Se ven en Resumen para todos, con o sin cuenta — se guardan al momento.</p>
-      <form id="announcement-form" class="admin-form" style="align-items: start;">
-        <label style="flex: 1 1 200px;">Título (opcional)<input type="text" name="title" maxlength="120" placeholder="Uniforme del sábado"></label>
-        <label style="flex: 2 1 260px;">Texto<textarea name="body" rows="2" maxlength="1000" required placeholder="Recuerden traer uniforme blanco el sábado"></textarea></label>
-        <button type="submit"><i class="fa-solid fa-bullhorn"></i> Publicar</button>
+    <section class="admin-section" id="admin-section-juego" hidden>
+      <h2>Agregar / editar juego</h2>
+      <!-- Arriba: qué juego se edita y si es de playoffs. Abajo, el formulario
+           en dos bloques (datos del juego / marcador). Estilos: .admin-game-*
+           al final de css/admin.css. -->
+      <div class="admin-game-top">
+        <label class="game-select-label">Juego
+          <select id="game-select">
+            <option value="">— Nuevo juego —</option>
+          </select>
+        </label>
+        <label class="playoff-toggle-label">
+          <input type="checkbox" id="is-playoff-toggle" name="isPlayoff" /> ¿Es un juego de playoffs?
+        </label>
+      </div>
+      <form id="game-form" class="admin-form admin-game-form">
+        <fieldset class="admin-fieldset">
+          <legend>Datos del juego</legend>
+          <div class="admin-grid">
+            <label>ID (único)<input type="text" name="id" required /></label>
+            <label id="season-field">Temporada<input type="number" name="season" min="1" required /></label>
+            <div id="playoff-fields" hidden>
+              <label>Ronda<input type="text" name="roundName" placeholder="Cuartos de final" /></label>
+              <label class="playoff-final-label"><input type="checkbox" name="isFinal" /> ¿Es la final?</label>
+            </div>
+            <label>Fecha<input type="date" name="date" required /></label>
+            <label>Hora (opcional)<input type="time" name="time" /></label>
+            <label class="admin-span-2">Rival<input type="text" name="opponent" required /></label>
+          </div>
+        </fieldset>
+        <fieldset class="admin-fieldset">
+          <legend>Marcador</legend>
+          <div class="admin-grid">
+            <label>Bateamos en la
+              <select name="weCloseBatting">
+                <option value="unknown">No sé todavía</option>
+                <option value="true">Baja (cerramos)</option>
+                <option value="false">Alta (abrimos)</option>
+              </select>
+            </label>
+            <label>¿Ya hay marcador?
+              <select name="scoreKnown" id="score-known">
+                <option value="yes">Sí</option>
+                <option value="no">No todavía</option>
+              </select>
+            </label>
+            <div id="score-fields">
+              <label>Carreras nosotros<input type="number" name="scoreUs" min="0" /></label>
+              <label>Carreras rival<input type="number" name="scoreThem" min="0" /></label>
+            </div>
+            <div id="result-field" hidden>
+              <label>Resultado
+                <select name="result">
+                  <option value="W">Victoria</option>
+                  <option value="L">Derrota</option>
+                  <option value="T">Empate</option>
+                </select>
+              </label>
+            </div>
+            <label>MVP (opcional)
+              <select name="mvp" id="game-mvp">
+                <option value="">— Por votación —</option>
+              </select>
+            </label>
+            <label class="admin-span-2">Link del replay (opcional)<input type="url" name="replayUrl" placeholder="https://..." /></label>
+            <label class="admin-span-2">Link del vlog (opcional)<input type="url" name="vlogUrl" placeholder="https://..." /></label>
+          </div>
+        </fieldset>
       </form>
-      <div id="announcements-admin-list" class="announcements-admin-list"></div>
+
+      <h3>Bateo / line-up</h3>
+      <div id="batting-rows"></div>
+      <button type="button" class="add-row-btn" data-section="batting"><i class="fa-solid fa-plus"></i> Agregar jugador al bateo</button>
+
+      <h3>Pitcheo</h3>
+      <div id="pitching-rows"></div>
+      <button type="button" class="add-row-btn" data-section="pitching"><i class="fa-solid fa-plus"></i> Agregar pitcher</button>
+
+      <h3>Fildeo</h3>
+      <div id="fielding-rows"></div>
+      <button type="button" class="add-row-btn" data-section="fielding"><i class="fa-solid fa-plus"></i> Agregar jugador al fildeo</button>
+      <button type="button" class="add-row-btn copy-batting-btn" data-section="fielding"><i class="fa-solid fa-users"></i> Copiar jugadores del bateo</button>
+
+      <h3>Outs (cómo lo sacaron, más allá del ponche)</h3>
+      <div id="outs-rows"></div>
+      <button type="button" class="add-row-btn" data-section="outs"><i class="fa-solid fa-plus"></i> Agregar out</button>
+      <button type="button" class="add-row-btn copy-batting-btn" data-section="outs"><i class="fa-solid fa-users"></i> Copiar jugadores del bateo</button>
+
+      <h3>Cambios de jugador (entra a batear o a jugar campo por otro)</h3>
+      <div id="substitutions-rows"></div>
+      <button type="button" class="add-row-btn" data-section="substitutions"><i class="fa-solid fa-plus"></i> Agregar cambio</button>
+
+      <div class="admin-save-row">
+        <button type="button" id="save-game-btn" class="generate-btn save-btn"><i class="fa-solid fa-floppy-disk"></i> Guardar juego</button>
+        <button type="button" id="delete-game-btn" class="generate-btn danger-btn" hidden><i class="fa-solid fa-trash"></i> Borrar juego</button>
+      </div>
+    </section>
+
+    <section class="admin-section" id="admin-section-jugadores" hidden>
+      <h2>Jugadores</h2>
+      <div class="admin-game-top">
+        <label class="game-select-label">Jugador
+          <select id="player-select">
+            <option value="">— Nuevo jugador —</option>
+          </select>
+        </label>
+      </div>
+      <form id="player-form" class="admin-form admin-game-form">
+        <fieldset class="admin-fieldset">
+          <legend>Datos</legend>
+          <div class="admin-grid">
+            <label>ID (único)<input type="text" name="id" required pattern="[A-Za-z0-9_\-]+" /></label>
+            <label>Número<input type="text" name="number" inputmode="numeric" maxlength="3" placeholder="00" /></label>
+            <label class="admin-span-2">Nombre<input type="text" name="name" required /></label>
+            <label>Posición<input type="text" name="position" placeholder="SS/LF/CF" /></label>
+            <label class="admin-span-2">Foto (ruta o URL, opcional)<input type="text" name="photo" placeholder="assets/players/p1.png" /></label>
+            <label class="playoff-final-label"><input type="checkbox" name="injured" /> Lesionado</label>
+            <label class="playoff-final-label"><input type="checkbox" name="manager" /> Manager</label>
+          </div>
+        </fieldset>
+        <fieldset class="admin-fieldset">
+          <legend>Canción de entrada</legend>
+          <div class="admin-grid">
+            <label>Título<input type="text" name="walkupTitle" placeholder="Enter Sandman" /></label>
+            <label>Artista<input type="text" name="walkupArtist" placeholder="Metallica" /></label>
+            <label class="admin-span-2">Link<input type="text" name="walkupUrl" placeholder="https://open.spotify.com/track/..." /></label>
+          </div>
+        </fieldset>
+        <fieldset class="admin-fieldset">
+          <legend>Temporadas</legend>
+          <div class="seasons-admin-checks" id="player-seasons"></div>
+        </fieldset>
+      </form>
+      <div class="admin-save-row">
+        <button type="button" id="save-player-btn" class="generate-btn save-btn"><i class="fa-solid fa-floppy-disk"></i> Guardar jugador</button>
+      </div>
     </section>
 
     <section class="admin-section" id="admin-section-temporadas" hidden>
       <h2>Temporadas por jugador</h2>
-      <p class="subtitle">
-        Marca en qué temporadas ha estado cada jugador — pueden quedar huecos si se ausentó alguna y regresó.
-        Esto no se guarda solo, genera el valor de <code>seasons</code> para actualizar a mano en cada jugador
-        dentro de <code>PLAYERS</code> (js/data.js).
-      </p>
       <div id="seasons-admin-list" class="seasons-admin-list"></div>
-      <button type="button" id="generate-seasons-btn" class="generate-btn"><i class="fa-solid fa-code"></i> Generar código</button>
-      <div class="code-output" id="seasons-output" hidden>
-        <pre><code id="seasons-code"></code></pre>
-        <button type="button" class="copy-btn" data-target="seasons-code"><i class="fa-solid fa-copy"></i> Copiar</button>
+      <button type="button" id="save-seasons-btn" class="generate-btn save-btn"><i class="fa-solid fa-floppy-disk"></i> Guardar temporadas</button>
+    </section>
+
+    <section class="admin-section" id="admin-section-calendario" hidden>
+      <h2>Próximos juegos</h2>
+      <div id="schedule-rows"></div>
+      <button type="button" class="add-row-btn" id="add-schedule-btn"><i class="fa-solid fa-plus"></i> Agregar juego al calendario</button>
+      <div class="admin-save-row">
+        <button type="button" id="save-schedule-btn" class="generate-btn save-btn"><i class="fa-solid fa-floppy-disk"></i> Guardar calendario</button>
       </div>
     </section>
 
-    <section class="admin-section" id="admin-section-jugador" hidden>
-      <h2>Agregar jugador</h2>
-    <p class="subtitle">Llena el formulario y copia el código en <code>PLAYERS</code> dentro de <code>js/data.js</code>.</p>
-    <form id="player-form" class="admin-form">
-      <label>ID (único)<input type="text" name="id" required /></label>
-      <label>Número<input type="number" name="number" /></label>
-      <label>Nombre<input type="text" name="name" required /></label>
-      <label>Posición
-        <select name="position" id="player-position">
-          <option value="">—</option>
-        </select>
-      </label>
-      <label>Foto (ruta o URL, opcional)<input type="text" name="photo" placeholder="img/players/p1.jpg" /></label>
-      <label>Canción de entrada — título (opcional)<input type="text" name="walkupTitle" placeholder="Enter Sandman" /></label>
-      <label>Canción de entrada — artista (opcional)<input type="text" name="walkupArtist" placeholder="Metallica" /></label>
-      <label>Canción de entrada — link (opcional)<input type="text" name="walkupUrl" placeholder="https://open.spotify.com/track/..." /></label>
-      <button type="submit"><i class="fa-solid fa-code"></i> Generar código</button>
-    </form>
-    <div class="code-output" id="player-output" hidden>
-      <pre><code id="player-code"></code></pre>
-      <button type="button" class="copy-btn" data-target="player-code"><i class="fa-solid fa-copy"></i> Copiar</button>
-    </div>
-  </section>
+    <section class="admin-section" id="admin-section-cuentas" hidden>
+      <h2>Cuentas</h2>
+      <div id="accounts-admin-list" class="accounts-admin-list"></div>
+    </section>
 
-  <section class="admin-section" id="admin-section-juego" hidden>
-    <h2>Agregar / editar juego</h2>
-    <p class="subtitle">Llena los datos del juego y las líneas de bateo/pitcheo/fildeo, luego copia el código en <code>GAMES</code> dentro de <code>js/data.js</code>. Para editar uno que ya existe, selecciónalo abajo: se rellena el formulario y el código generado reemplaza ese bloque completo.</p>
-    <!-- Arriba: qué juego se edita y si es de playoffs. Abajo, el formulario
-         en dos bloques (datos del juego / marcador), cada uno en su
-         cuadrícula con etiquetas cortas para que los campos queden
-         alineados. Estilos: .admin-game-* al final de css/admin.css. -->
-    <div class="admin-game-top">
-      <label class="game-select-label">Editar juego existente
-        <select id="game-select">
-          <option value="">— Nuevo juego —</option>
-        </select>
-      </label>
-      <label class="playoff-toggle-label">
-        <input type="checkbox" id="is-playoff-toggle" name="isPlayoff" /> ¿Es un juego de playoffs?
-      </label>
-    </div>
-    <form id="game-form" class="admin-form admin-game-form">
-      <fieldset class="admin-fieldset">
-        <legend>Datos del juego</legend>
-        <div class="admin-grid">
-          <label>ID (único)<input type="text" name="id" required /></label>
-          <label id="season-field">Temporada<input type="number" name="season" min="1" required /></label>
-          <div id="playoff-fields" hidden>
-            <label>Ronda<input type="text" name="roundName" placeholder="Cuartos de final" /></label>
-            <label class="playoff-final-label"><input type="checkbox" name="isFinal" /> ¿Es la final?</label>
-          </div>
-          <label>Fecha<input type="date" name="date" required /></label>
-          <label>Hora (opcional)<input type="time" name="time" /></label>
-          <label class="admin-span-2">Rival<input type="text" name="opponent" required /></label>
-        </div>
-      </fieldset>
-      <fieldset class="admin-fieldset">
-        <legend>Marcador</legend>
-        <div class="admin-grid">
-          <label>Bateamos en la
-            <select name="weCloseBatting">
-              <option value="unknown">No sé todavía</option>
-              <option value="true">Baja (cerramos)</option>
-              <option value="false">Alta (abrimos)</option>
-            </select>
-          </label>
-          <label>¿Ya hay marcador?
-            <select name="scoreKnown" id="score-known">
-              <option value="yes">Sí</option>
-              <option value="no">No todavía</option>
-            </select>
-          </label>
-          <div id="score-fields">
-            <label>Carreras nosotros<input type="number" name="scoreUs" min="0" /></label>
-            <label>Carreras rival<input type="number" name="scoreThem" min="0" /></label>
-          </div>
-          <div id="result-field" hidden>
-            <label>Resultado
-              <select name="result">
-                <option value="W">Victoria</option>
-                <option value="L">Derrota</option>
-                <option value="T">Empate</option>
-              </select>
-            </label>
-          </div>
-          <label class="admin-span-2">Link del replay (opcional)<input type="url" name="replayUrl" placeholder="https://..." /></label>
-        </div>
-      </fieldset>
-    </form>
+    <section class="admin-section" id="admin-section-futbol" hidden>
+      <h2>Fútbol</h2>
+      <h3>Jugadores</h3>
+      <div id="fc-players-editor"></div>
+      <h3>Partidos</h3>
+      <div id="fc-matches-editor"></div>
+    </section>
 
-    <h3>Bateo / line-up</h3>
-    <div id="batting-rows"></div>
-    <button type="button" class="add-row-btn" data-section="batting"><i class="fa-solid fa-plus"></i> Agregar jugador al bateo</button>
-
-    <h3>Pitcheo</h3>
-    <div id="pitching-rows"></div>
-    <button type="button" class="add-row-btn" data-section="pitching"><i class="fa-solid fa-plus"></i> Agregar pitcher</button>
-
-    <h3>Fildeo</h3>
-    <div id="fielding-rows"></div>
-    <button type="button" class="add-row-btn" data-section="fielding"><i class="fa-solid fa-plus"></i> Agregar jugador al fildeo</button>
-    <button type="button" class="add-row-btn copy-batting-btn" data-section="fielding"><i class="fa-solid fa-users"></i> Copiar jugadores del bateo</button>
-
-    <h3>Outs (cómo lo sacaron, más allá del ponche)</h3>
-    <div id="outs-rows"></div>
-    <button type="button" class="add-row-btn" data-section="outs"><i class="fa-solid fa-plus"></i> Agregar out</button>
-    <button type="button" class="add-row-btn copy-batting-btn" data-section="outs"><i class="fa-solid fa-users"></i> Copiar jugadores del bateo</button>
-
-    <h3>Cambios de jugador (entra a batear o a jugar campo por otro)</h3>
-    <div id="substitutions-rows"></div>
-    <button type="button" class="add-row-btn" data-section="substitutions"><i class="fa-solid fa-plus"></i> Agregar cambio</button>
-
-    <button type="button" id="generate-game-btn" class="generate-btn"><i class="fa-solid fa-code"></i> Generar código del juego</button>
-
-    <div class="code-output" id="game-output" hidden>
-      <pre><code id="game-code"></code></pre>
-      <button type="button" class="copy-btn" data-target="game-code"><i class="fa-solid fa-copy"></i> Copiar</button>
-    </div>
+    <section class="admin-section" id="admin-section-datos" hidden>
+      <h2>Datos</h2>
+      <div id="site-data-editor"></div>
     </section>
   </div>
 </main>
 
-<script type="module" src="js/admin-dues.js"></script>
-<script type="module" src="js/admin-rsvp.js"></script>
-<script type="module" src="js/admin-announcements.js"></script>
 <script type="module" src="js/admin.js"></script>
 </body>
 </html>
