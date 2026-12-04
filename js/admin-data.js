@@ -72,6 +72,12 @@ export async function listAccounts() {
   );
 }
 
+// Borra la cuenta por completo (usuario de Auth + su fila de accounts), ver
+// supabase/v8.sql. El jugador ligado no se toca.
+export async function deleteAccount(userId) {
+  return check(await client().rpc("admin_delete_account", { uid: userId }));
+}
+
 export async function updateAccount(userId, fields) {
   return check(await client().from("accounts").update(fields).eq("user_id", userId).select("user_id"));
 }

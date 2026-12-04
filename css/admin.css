@@ -983,7 +983,7 @@
 
 .account-admin-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(160px, 240px) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 240px) auto 36px;
   gap: 12px;
   align-items: center;
   padding: 10px 14px;
@@ -1026,9 +1026,33 @@
   white-space: nowrap;
 }
 
+/* Eliminar cuenta: discreto hasta pasar el mouse (es irreversible). */
+.account-admin-delete {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.account-admin-delete:hover,
+.account-admin-delete:focus-visible {
+  color: var(--loss, #e8375c);
+  border-color: var(--loss, #e8375c);
+  background: color-mix(in srgb, var(--loss, #e8375c) 10%, transparent);
+}
+
+.account-admin-delete:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
 @media (max-width: 560px) {
   .account-admin-row {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: 1fr auto 36px;
   }
   .account-admin-who {
     grid-column: 1 / -1;

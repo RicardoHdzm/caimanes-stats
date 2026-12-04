@@ -9,7 +9,11 @@
 // deporte (por si alguien juega los dos).
 import { escapeHtml } from "./ui.js";
 import { getSession, refreshAccount } from "./auth.js";
-import { listAccounts, updateAccount } from "./admin-data.js";
+import { listAccounts, updateAccount, deleteAccount } from "./admin-data.js";
+
+// Las dos listas (sóftbol y fútbol) muestran las mismas cuentas: si una
+// cambia algo (borrar), la otra se vuelve a cargar.
+const accountsBus = new EventTarget();
 
 const dateLabel = (iso) => new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
 
@@ -46,6 +50,11 @@ export function createAccountsSection({ listEl, sport, field, players, run }) {
         </div>
         <select data-account-player aria-label="Jugador de ${escapeHtml(account.display_name || account.email)}">${playerOptions(account)}</select>
         <label class="account-admin-flag"><input type="checkbox" data-account-admin${account.is_admin ? " checked" : ""}${me ? ' disabled title="No puedes quitarte el admin a ti mismo"' : ""}> Admin</label>
+        ${
+          me
+            ? ""
+            : `<button type="button" class="account-admin-delete" data-account-delete title="Eliminar cuenta" aria-label="Eliminar la cuenta de ${escapeHtml(account.display_name || account.email)}"><i class="fa-solid fa-trash-can"></i></button>`
+        }
       </div>
     `;
   }
@@ -74,6 +83,30 @@ export function createAccountsSection({ listEl, sport, field, players, run }) {
     accounts = await listAccounts();
     render();
   }
+
+  listEl.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-account-delete]");
+    if (!btn) return;
+    const row = btn.closest(".account-admin-row");
+    const account = accounts.find((a) => a.user_id === row.dataset.user);
+    if (!account) return;
+    const who = account.display_name ? `${account.display_name} (${account.email})` : account.email;
+    if (!confirm(`¿Eliminar la cuenta de ${who}?
+
+Ya no podrá iniciar sesión con ese correo (puede volver a registrarse). Su jugador, stats y foto NO se borran. No se puede deshacer.`)) return;
+    run(btn, "Cuenta eliminada", async () => {
+      try {
+        await deleteAccount(account.user_id);
+      } finally {
+        await load();
+        accountsBus.dispatchEvent(new CustomEvent("changed", { detail: sport }));
+      }
+    });
+  });
+
+  accountsBus.addEventListener("changed", (e) => {
+    if (e.detail !== sport) load().catch(() => {});
+  });
 
   listEl.addEventListener("change", (e) => {
     const row = e.target.closest(".account-admin-row");
