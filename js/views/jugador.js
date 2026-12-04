@@ -801,6 +801,7 @@ export function renderJugadorDetalle(container, playerId) {
               : ""
           }
         </div>
+        <div id="profile-edit-slot" class="profile-edit-slot"></div>
       </div>
       <div class="profile-hero-info">
         <div class="profile-hero-kicker">
@@ -817,7 +818,6 @@ export function renderJugadorDetalle(container, playerId) {
           <div class="profile-attendance-bar"><div class="profile-attendance-fill" style="width:${attendancePct}%"></div></div>
         </div>
         <div id="mvp-chip-slot"></div>
-        <div id="profile-edit-slot"></div>
       </div>
     </div>
     <div class="profile-keystats" id="profile-keystats" hidden></div>

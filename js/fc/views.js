@@ -548,6 +548,11 @@ export function renderFcJugador(container, id) {
         <div class="profile-avatar-wrap">
           <span>${avatar(p, FC_PROFILE_AVATAR_SIZE)}</span>
         </div>
+        ${
+          getCurrentPlayerId() === p.id
+            ? `<div class="profile-edit-slot"><a href="#/editar-perfil" class="walkup-edit-btn"><i class="fa-solid fa-pen"></i> Editar perfil</a></div>`
+            : ""
+        }
       </div>
       <div class="profile-hero-info">
         <div class="profile-hero-kicker">
@@ -565,11 +570,6 @@ export function renderFcJugador(container, id) {
           </div>
           <div class="profile-attendance-bar"><div class="profile-attendance-fill" style="width:${pct}%"></div></div>
         </div>
-        ${
-          getCurrentPlayerId() === p.id
-            ? `<div><a href="#/editar-perfil" class="walkup-edit-btn"><i class="fa-solid fa-pen"></i> Editar perfil</a></div>`
-            : ""
-        }
       </div>
     </div>
     <div class="profile-keystats">

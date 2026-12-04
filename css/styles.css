@@ -1501,6 +1501,27 @@ main h3::before {
   flex-shrink: 0;
 }
 
+/* "Editar perfil" y "Compartir mi perfil" (solo en tu propio perfil):
+   debajo de la foto, uno sobre otro y del mismo ancho. */
+.profile-edit-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  align-self: stretch;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.profile-edit-slot:empty {
+  display: none;
+}
+
+.profile-edit-slot .walkup-edit-btn {
+  justify-content: center;
+  margin-top: 0;
+  white-space: nowrap;
+}
+
 /* Anillo rojo + glow alrededor de la foto — el "gap" antes del anillo es el
    borde color --surface, así se ve como un aro separado de la foto en vez
    de un borde pegado directo a la imagen. position:relative es para anclar
