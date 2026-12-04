@@ -28,24 +28,18 @@ import {
 import { renderTrendChart } from "../charts.js";
 import { getCurrentPlayerId, changePassword } from "../auth.js";
 import {
-  getWalkupOverride,
   setWalkup,
-  cachedPositionOverride,
   setPosition,
-  cachedProfile,
+  playerProfile,
   setProfile,
   getDuesForPlayer,
   getAvatarUrl,
   uploadAvatar,
-  getAnnouncements,
-  getAnnouncementLikes,
-  getComments,
   getMvpVotes,
 } from "../db.js";
 import { DEFENSE_POSITIONS } from "../lineup.js";
 import { renderLockedComparison } from "./comparar.js";
 import { openFlyer, shareButton, playerStatsFlyer, playerGameFlyer } from "../flyers.js";
-import { wireRsvp } from "./resumen.js";
 import { mvpCandidateIds, isLatestGame } from "./juego.js";
 
 // Tamaño del avatar grande del perfil (ver renderJugadorDetalle) — una sola
@@ -116,15 +110,13 @@ function renderDebut(seasons) {
 //                             Butterhands) — `negative: true` en addPodium.
 //   threshold     (cian)   — cruzaste una marca fija (no depende de ser el #1)
 //   participation (morado) — asistencia y versatilidad de posiciones
-//   social        (rosa)   — interactuar con el sitio: like a un
-//                             anuncio, comentar, votar MVP, o personalizar
-//                             tu perfil (foto, walkup song) — no es sobre
-//                             jugar, por eso no comparte color con
-//                             participation. Los dos últimos (foto/walkup)
-//                             dependen de Storage/Supabase, así que no
-//                             salen de aquí: los agrega addAchievementMedal()
-//                             más abajo, en cuanto getAvatarUrl()/
-//                             getWalkupOverride() contestan.
+//   social        (rosa)   — interactuar con el sitio: votar MVP o
+//                             personalizar tu perfil (foto, walkup song,
+//                             cumpleaños) — no es sobre jugar, por eso no
+//                             comparte color con participation. La foto
+//                             depende de Storage, así que no sale de aquí:
+//                             la agrega addAchievementMedal() más abajo, en
+//                             cuanto getAvatarUrl() contesta.
 //   dues-paid     (verde)  — ya pagó la inscripción de la temporada
 //   dues-partial  (amarillo) — abonó, pero le queda saldo pendiente
 //   dues-unpaid   (rojo)   — todavía no la paga — ambos junto al badge
@@ -173,7 +165,7 @@ export function sortedAchievementsHtml(chips) {
 // de ahí para no crear un import circular (medallas.js ya importa
 // renderAchievements de este archivo). Si se agrega o quita una medalla del
 // catálogo, hay que actualizar este número a mano también.
-const TOTAL_MEDALS = 51;
+const TOTAL_MEDALS = 49;
 
 function MEDALLERO_HEADER(count) {
   // El span envolvente mantiene "Medallero" y el conteo en el mismo
@@ -794,7 +786,7 @@ export function renderJugadorDetalle(container, playerId) {
   // Posición del perfil ya precargada (ver preloadOverrides) o la de
   // data.js — se lee SÍNCRONO para que el hero salga con la correcta desde
   // el primer render, sin swap (a petición expresa).
-  let currentPosition = cachedPositionOverride(player.id) ?? player.position ?? "";
+  let currentPosition = player.position ?? "";
   // Lo que se MUESTRA son las más jugadas esta temporada (ver
   // displayPositions en js/stats.js); currentPosition (la registrada) se
   // sigue usando para el editor de posiciones y como respaldo.
@@ -806,7 +798,7 @@ export function renderJugadorDetalle(container, playerId) {
   // Bio + cumpleaños del perfil social (player_profiles), ya precargados
   // (ver preloadProfiles) — se leen SÍNCRONO, sin swap. `profile` puede ser
   // null (nadie lo ha llenado); `.bio` string vacío, mes/día null.
-  const profile = cachedProfile(player.id);
+  const profile = playerProfile(player);
   // TEAM.gamesInSeason (no games.length): es el total de la temporada, no
   // solo los que ya se han capturado — así la barra de verdad avanza hacia
   // "toda la temporada", en vez de mostrar 100% apenas jugó todos los
@@ -1055,42 +1047,6 @@ export function renderJugadorDetalle(container, playerId) {
     });
   }
 
-  // ---- "Superfan": le dio like a algún anuncio ----
-  //
-  // Lectura pública (anuncios y likes), corre con o sin sesión. No hay una
-  // consulta directa "¿este jugador le dio like a algo?", así que se arma
-  // con las mismas dos funciones que ya usa Resumen para los anuncios: se
-  // piden todos (sin límite chico) y se busca su player_id entre los likes.
-  getAnnouncements(1000).then(async (items) => {
-    if (items.length === 0) return;
-    const likes = await getAnnouncementLikes(items.map((a) => a.id));
-    if (!likes.some((l) => l.player_id === player.id)) return;
-    addAchievementMedal({
-      icon: "fa-solid fa-heart",
-      label: "Superfan",
-      kind: "social",
-      desc: "Le dio like a algún anuncio del equipo.",
-    });
-  });
-
-  // ---- "Let's chat": comentó en al menos 5 juegos de la temporada ----
-  //
-  // Lectura pública. Un comentario por jugador por juego (constraint en
-  // supabase/schema.sql), así que basta con contar en cuántos juegos
-  // distintos aparece su player_id, no cuántos comentarios en total.
-  if (games.length > 0) {
-    Promise.all(games.map((g) => getComments("game", g.id))).then((perGame) => {
-      const gamesCommented = perGame.filter((comments) => comments.some((c) => c.player_id === player.id)).length;
-      if (gamesCommented < 5) return;
-      addAchievementMedal({
-        icon: "fa-solid fa-comment",
-        label: "Let's chat",
-        kind: "social",
-        desc: `Comentó en ${gamesCommented} juegos de la temporada.`,
-      });
-    });
-  }
-
   // ---- "Voter": votó por el MVP en al menos la mitad de los juegos ----
   //
   // Lectura pública. No exige que haya jugado en cada juego para votar (esa
@@ -1130,26 +1086,6 @@ export function renderJugadorDetalle(container, playerId) {
       });
       if (starboyChip) addAchievementMedal(starboyChip);
     });
-  }
-
-  // ---- Tu resumen: solo en tu propio perfil ----
-  //
-  // Lo único que este perfil no muestra ya en otro lado es tu RSVP al
-  // próximo juego (la inscripción ya tiene su badge arriba a la derecha).
-  // Mismos botones Sí/No que la tarjeta "Próximo juego" de Resumen
-  // (wireRsvp, importado de ahí) — así se puede cambiar la asistencia sin
-  // salir del perfil.
-  if (isOwnProfile && SCHEDULE.length > 0) {
-    const g = SCHEDULE[0];
-    const summaryEl = document.createElement("div");
-    summaryEl.className = "leader-card player-standalone-card";
-    summaryEl.innerHTML = `
-      <h3><i class="fa-solid fa-clipboard-list"></i>Tu resumen</h3>
-      <p>Próximo juego: ${g.date} vs ${g.opponent}</p>
-      <div class="rsvp-actions"></div>
-    `;
-    paneSeason.appendChild(summaryEl);
-    wireRsvp(summaryEl, g.id);
   }
 
   // ---- Medalla de inscripción (Rich kid/Moroso): visible para todos ----
@@ -1207,17 +1143,14 @@ export function renderJugadorDetalle(container, playerId) {
 
   let currentWalkup = player.walkup ?? null;
   const walkupDisplay = hero.querySelector("#walkup-display");
-  getWalkupOverride(player.id).then((override) => {
-    if (!override) return;
-    currentWalkup = override;
-    walkupDisplay.innerHTML = renderWalkup(override);
+  if (currentWalkup?.title) {
     addAchievementMedal({
       icon: "fa-solid fa-music",
       label: "Greatests Hits",
       kind: "social",
-      desc: "Personalizó su canción de entrada.",
+      desc: "Tiene canción de entrada.",
     });
-  });
+  }
 
   // ---- Editar perfil: un solo botón, un solo panel ----
   //
