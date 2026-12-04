@@ -132,41 +132,5 @@ export function playerProfile(player) {
   return { birthdayMonth: player.birthdayMonth, birthdayDay: player.birthdayDay };
 }
 
-// ---- Foto de perfil personalizada (Storage, bucket "avatars") ----
-//
-// Cada foto es un archivo en Storage, "{playerId}/avatar" (se sobreescribe al
-// cambiarla). Lectura pública; subirla exige sesión y ser ese jugador
-// (políticas en supabase/schema.sql). getPublicUrl() no avisa si el archivo
-// existe, así que se comprueba con list() primero (null = "no tiene foto":
-// fallback a la foto del sitio / iniciales y medalla "Selfie!").
-// Cache en memoria por sesión; un error de red no se cachea.
-const avatarUrlCache = new Map();
-
-export async function getAvatarUrl(playerId) {
-  if (avatarUrlCache.has(playerId)) return avatarUrlCache.get(playerId);
-  const client = getClient();
-  if (!client) return null;
-  const { data, error } = await runQuery(() => client.storage.from("avatars").list(playerId, { search: "avatar" }));
-  if (error) return null;
-  if (!data || data.length === 0) {
-    avatarUrlCache.set(playerId, null);
-    return null;
-  }
-  const publicUrl = client.storage.from("avatars").getPublicUrl(`${playerId}/avatar`).data.publicUrl;
-  // "?v=" con la fecha real de modificación: misma foto = misma URL (el
-  // navegador la cachea); foto nueva = URL nueva.
-  const version = data[0]?.updated_at ? new Date(data[0].updated_at).getTime() : null;
-  const url = version ? `${publicUrl}?v=${version}` : publicUrl;
-  avatarUrlCache.set(playerId, url);
-  return url;
-}
-
-export async function uploadAvatar(playerId, file) {
-  const client = getClient();
-  if (!client) throw new Error("No hay conexión con la base de datos.");
-  const { error } = await runQuery(() =>
-    client.storage.from("avatars").upload(`${playerId}/avatar`, file, { upsert: true, contentType: file.type })
-  );
-  if (error) throw error;
-  avatarUrlCache.delete(playerId);
-}
+// ---- Foto de perfil personalizada: ver js/avatars.js ----
+export { getAvatarUrl, uploadAvatar } from "./avatars.js";
