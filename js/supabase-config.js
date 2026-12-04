@@ -22,5 +22,5 @@ export const SUPABASE_ANON_KEY =
 // ocultan las secciones de solo-cuenta) y admin.html se abre sin pedir
 // sesión — su candado es solo de UI y no hay con qué iniciarla. Al
 // reactivar el proyecto, regrésalo a false.
-export const SUPABASE_PAUSED = true;
+export const SUPABASE_PAUSED = false;
 export const SUPABASE_CONFIGURED = !SUPABASE_PAUSED && !SUPABASE_URL.includes("TU-PROYECTO");
