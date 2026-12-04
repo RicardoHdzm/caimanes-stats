@@ -484,8 +484,7 @@ body::before,
      "apps" (ver #more-tile-instagram/#more-tile-theme en js/main.js) — el
      header se queda solo con el logo, y estos dos ya no ocupan esquina
      propia ahí. */
-  .social-link,
-  .theme-switch {
+  .social-link {
     display: none;
   }
 }
@@ -4755,6 +4754,10 @@ button.mvp-vote-card:active {
   width: min(320px, 82vw);
 }
 
+.splash-login-form[hidden] {
+  display: none;
+}
+
 .splash-login-form label {
   display: flex;
   flex-direction: column;
@@ -6695,12 +6698,24 @@ a.home-sponsor-card:hover {
   background: var(--surface);
 }
 
-/* El interruptor de tema venía posicionado en la esquina del header viejo. */
-.site-header .theme-switch {
-  position: relative;
+/* Interruptor de tema: fijo en la esquina inferior izquierda, en todas las
+   pantallas (a petición expresa; antes vivía en el header). Debajo del
+   menú ☰ (z-index 200) y del minireproductor (150). */
+.theme-switch {
+  position: fixed;
   top: auto;
-  left: auto;
-  flex-shrink: 0;
+  left: calc(16px + env(safe-area-inset-left, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 140;
+  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.55);
+}
+
+/* En celular el minireproductor va a lo ancho abajo: el interruptor se
+   esconde mientras suena (sigue en el menú ☰). */
+@media (max-width: 899px) {
+  body.mini-player-open .theme-switch {
+    display: none;
+  }
 }
 
 @media (min-width: 1100px) {
@@ -6710,8 +6725,7 @@ a.home-sponsor-card:hover {
 }
 
 @media (max-width: 1099px) {
-  .site-header .site-nav,
-  .site-header .theme-switch {
+  .site-header .site-nav {
     display: none;
   }
 }
