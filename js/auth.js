@@ -18,6 +18,17 @@ let session = null;
 let account = null;
 let playerId = null;
 
+// ¿Se llegó desde el link de "restablecer contraseña" del correo? Supabase
+// regresa con "#access_token=...&type=recovery" (o "#error=...&error_code=
+// otp_expired" si el link ya expiró o ya se usó). Se lee AQUÍ, al cargar el
+// módulo, porque el cliente de Supabase consume y borra ese hash al
+// arrancar, y su evento "PASSWORD_RECOVERY" sale antes de que initAuth()
+// alcance a suscribirse — por eso antes el link solo te dejaba en la
+// portada con sesión iniciada, sin pedir la contraseña nueva.
+const arrivalHash = new URLSearchParams(location.hash.replace(/^#/, ""));
+const arrivedForRecovery = arrivalHash.get("type") === "recovery";
+const arrivalError = arrivalHash.get("error_code") || arrivalHash.get("error");
+
 // ¿La cuenta es de admin? (accounts.is_admin). Solo decide qué controles
 // mostrar — la seguridad real la impone Supabase con RLS (is_admin()).
 export function isAdmin() {
@@ -120,6 +131,14 @@ export async function initAuth() {
   }
   notifyChange();
   announceReady();
+
+  // Link de recuperación: pide la contraseña nueva (js/recovery.js). Si el
+  // link ya no servía, lo avisa en la misma pantalla.
+  if (arrivedForRecovery && session) {
+    window.dispatchEvent(new CustomEvent("caimanes:password-recovery"));
+  } else if (arrivalError && /otp|expired|access_denied/.test(arrivalError)) {
+    window.dispatchEvent(new CustomEvent("caimanes:password-recovery", { detail: { expired: true } }));
+  }
 
   supabase.auth.onAuthStateChange(async (event, newSession) => {
     session = newSession;
@@ -224,7 +243,7 @@ export async function signUp(name, email, password) {
 // funcionar — es una config aparte, no algo que el código pueda forzar.
 export async function resetPassword(email) {
   if (!supabase) throw new Error("Supabase no está configurado todavía.");
-  const redirectTo = new URL("./", location.href).href;
+  const redirectTo = `${location.origin}/`;
   const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
   if (error) throw error;
 }

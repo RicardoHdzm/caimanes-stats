@@ -90,9 +90,7 @@
   <!-- Restablecer contraseña ("¿Olvidaste tu contraseña?" — ver
        resetPassword en js/auth.js). Oculto por default: Supabase manda de
        vuelta aquí con un token de recuperación en la URL, y js/recovery.js
-       lo destapa solo cuando de verdad hace falta. Sin video (mismo fondo
-       de respaldo del video del hero) — esta
-       pantalla es rara, no necesita el mismo espectáculo. -->
+       lo destapa solo cuando hace falta (o avisa si el link ya expiró). -->
   <div id="recovery-gate" class="splash-gate" hidden>
     <div class="splash-overlay"></div>
     <div class="splash-content">
@@ -103,6 +101,10 @@
         <p class="splash-login-error" id="recovery-error" hidden></p>
         <button type="submit" class="splash-btn splash-btn--accent">Guardar contraseña</button>
       </form>
+      <div id="recovery-expired" class="splash-login-form" hidden>
+        <p class="splash-login-error">Este link ya expiró o ya se usó. Pide uno nuevo desde Iniciar sesión → ¿Olvidaste tu contraseña?</p>
+        <button type="button" class="splash-btn splash-btn--accent">Ir a iniciar sesión</button>
+      </div>
     </div>
   </div>
 
@@ -164,14 +166,6 @@
       <!-- Vacío a propósito: js/auth.js lo llena (botón de cuenta) y lo deja
            vacío si Supabase no está configurado. -->
       <div id="auth-slot" class="auth-slot"></div>
-      <!-- Solo escritorio (en celular vive en el menú ☰): el interruptor de
-           tema sol/eclipse/luna (ver js/theme.js). -->
-      <button type="button" id="theme-toggle" class="theme-switch" aria-label="Tema: Eclipse — clic para cambiar">
-        <span class="theme-switch-thumb"></span>
-        <i class="fa-solid fa-sun theme-switch-icon theme-switch-icon--sun"></i>
-        <i class="fa-solid fa-circle-half-stroke theme-switch-icon theme-switch-icon--eclipse"></i>
-        <i class="fa-solid fa-moon theme-switch-icon theme-switch-icon--moon"></i>
-      </button>
       <!-- Solo en modo app (ver js/app-refresh.js). -->
       <button type="button" class="menu-toggle app-refresh" id="app-refresh" aria-label="Actualizar" title="Actualizar" hidden>
         <i class="fa-solid fa-rotate-right"></i>
@@ -181,6 +175,14 @@
       </button>
     </div>
   </header>
+  <!-- Interruptor de tema sol/eclipse/luna (ver js/theme.js): fijo en la
+       esquina inferior izquierda, fuera del header. -->
+  <button type="button" id="theme-toggle" class="theme-switch" aria-label="Tema: Eclipse — clic para cambiar">
+    <span class="theme-switch-thumb"></span>
+    <i class="fa-solid fa-sun theme-switch-icon theme-switch-icon--sun"></i>
+    <i class="fa-solid fa-circle-half-stroke theme-switch-icon theme-switch-icon--eclipse"></i>
+    <i class="fa-solid fa-moon theme-switch-icon theme-switch-icon--moon"></i>
+  </button>
 
   <main id="app"></main>
 
