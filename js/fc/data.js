@@ -1,47 +1,43 @@
 // =====================================================================
-// CAIMANES FC — fútbol. Todo lo que muestra fc.html sale de aquí, igual
-// que js/data.js para el softbol. Para capturar: llenar las listas de
-// abajo (los ejemplos comentados muestran el formato) y subir el cambio.
+// CAIMANES FC — fútbol. YA NO SE EDITA AQUÍ: los datos viven en Supabase
+// (tablas fc_players, fc_matches y las llaves FC_* de site_data, ver
+// supabase/v2.sql) y se editan desde admin.html → Fútbol. Este módulo los
+// carga al abrir fc.html (ver js/remote-data.js) con los nombres de siempre.
+//
+// ---- Formato ----
+// FC_TEAM: { name, sport, city, league, season, logo, logoWhite, instagram }
+// FC_POSITIONS: { POR: "Portero", DEF: "Defensa", MED: "Medio", DEL: "Delantero" }
+// FC_PLAYERS: { id (sin espacios, sale en la URL), name, number, position
+//   (POR/DEF/MED/DEL), photo, softbolId? (su id del sóftbol: medalla
+//   "Two-Way"), captain?, seasons? }. Sin `photo` se le asigna solo el
+//   siguiente personaje libre de FREE_CHARACTERS (abajo).
+// FC_MATCHES: { id, date, time, opponent, venue, matchday, goalsFor,
+//   goalsAgainst (null los dos = próximo), goals: [{ player, assist?, minute? }]
+//   (player "og" = autogol del rival), cards: [{ player, type: "yellow"|"red" }],
+//   lineup: [ids], mvp? }
+// FC_SPONSORS: [{ name, logo, url? }]
+// FC_STANDINGS: { updated, teams: [{ pos, team, PJ, PG, PE, PP, GF, GC, PTS, us? }] }
 // =====================================================================
+import { loadSnapshot, refill } from "../remote-data.js";
 
-export const FC_TEAM = {
-  name: "Caimanes FC",
-  sport: "Fútbol",
-  city: "Culiacán",
-  // Nombre de la liga y del torneo actual, ej. "Liga Valle Alto" / "Apertura 2026".
-  league: "",
-  season: "",
-  // Escudo del equipo, el archivo tal cual. Si se reemplaza por otro con el
-  // mismo nombre, subir el "?v=" — si no, los navegadores siguen mostrando
-  // el viejo que tienen guardado. Con null se usaría el escudo provisional
-  // en CSS (ver fcLogoHtml en js/fc/ui.js).
-  logo: "assets/logo-futbol.png?v=3",
-  // Escudo todo en blanco para el header (como la cabeza blanca del caimán en
-  // el header del softbol): copia recortada de assets/logos/fc-blanco.png.
-  // "?v=2": subir el número si se reemplaza el archivo con el mismo nombre.
-  logoWhite: "assets/logos/caimanes-fc-white.png?v=3",
-  instagram: "https://www.instagram.com/caimanes.team/",
-};
-
-// Posiciones de fútbol.
-export const FC_POSITIONS = {
-  POR: "Portero",
-  DEF: "Defensa",
-  MED: "Medio",
-  DEL: "Delantero",
-};
+export const FC_TEAM = {};
+export const FC_POSITIONS = {};
+export const FC_PLAYERS = [];
+export const FC_MATCHES = [];
+export const FC_SPONSORS = [];
+export const FC_STANDINGS = { updated: null, teams: [] };
+export let FC_DATA_READY = false;
 
 // Fotos de perfil del fútbol: personajes de Blue Lock, recortados en
-// cuadrado en assets/players/fc/personajes/<personaje>.jpg (los 41 del sitio
-// oficial). Son distintas a las del sóftbol a propósito, aunque el jugador
-// juegue los dos deportes.
-const fcPhoto = (character) => `assets/players/fc/personajes/${character}.jpg`;
+// cuadrado en assets/players/fc/personajes/<personaje>.jpg. Son distintas a
+// las del sóftbol a propósito, aunque el jugador juegue los dos deportes.
+export const fcPhoto = (character) => `assets/players/fc/personajes/${character}.jpg`;
 
 // Personajes libres para los jugadores que se vayan agregando, en un orden al
-// azar ya fijo: quien entre con `photo: null` toma solo el siguiente libre
-// (ver el final de este bloque). Fuera de la lista: ego-jinpachi y
-// teieri-anri (no son jugadores; quedan por si hay entrenador o mánager).
-const FREE_CHARACTERS = [
+// azar ya fijo: quien no tenga `photo` toma solo el siguiente libre. Fuera de
+// la lista: ego-jinpachi y teieri-anri (no son jugadores; quedan por si hay
+// entrenador o mánager).
+export const FREE_CHARACTERS = [
   "adam-blake",
   "itoshi-rin",
   "yukimiya-kenyu",
@@ -72,70 +68,25 @@ const FREE_CHARACTERS = [
   "julien-loki",
 ];
 
-// Plantilla. `id` único y sin espacios (sale en la URL del perfil).
-// `photo`: su personaje (fcPhoto("…")); con null se le asigna solo el
-// siguiente de FREE_CHARACTERS. `number` y `position` (POR/DEF/MED/DEL) se
-// llenan cuando estén definidos. Los que también juegan sóftbol llevan
-// `softbolId` (su id en js/data.js; les da la medalla "Two-Way").
-// Opcionales: `captain: true` (medalla "Captain") y `seasons` (cuántas
-// temporadas lleva en el equipo).
-export const FC_PLAYERS = [
-  { id: "carlos-borboa", name: "Carlos Borboa", number: null, position: null, photo: fcPhoto("niko-ikki"), softbolId: "p4" },
-  { id: "fernando-olivas", name: "Fernando Olivas", number: null, position: null, photo: fcPhoto("kunigami-rensuke"), softbolId: "p25" },
-  { id: "omar-ramirez", name: "Omar Ramirez", number: null, position: null, photo: fcPhoto("igarashi-gurimu"), softbolId: "p3" },
-  { id: "edwyn-pompa", name: "Edwyn Pompa", number: null, position: null, photo: fcPhoto("leonardo-luna"), softbolId: "p6" },
-  { id: "luis-pompa", name: "Luis Pompa", number: null, position: null, photo: fcPhoto("iemon-okuhito"), softbolId: "p13" },
-  { id: "ruben-perez", name: "Ruben Perez", number: null, position: null, photo: fcPhoto("raichi-jingo"), softbolId: "p16" },
-  { id: "teddy-sainz", name: "Teddy Sainz", number: null, position: null, photo: fcPhoto("oliver-aiku"), softbolId: "p17" },
-  { id: "luis-galaviz", name: "Luis Galaviz", number: null, position: null, photo: fcPhoto("naruhaya-asahi") },
-  { id: "luis-nunez", name: "Luis Nuñez", number: null, position: null, photo: fcPhoto("kuon-wataru") },
-  { id: "alberto-buelna", name: "Alberto Buelna", number: null, position: null, photo: fcPhoto("mikage-reo") },
-  { id: "miguel-vega", name: "Miguel Vega", number: null, position: null, photo: fcPhoto("karasu-tabito") },
-  // { id: "juan-perez", name: "Juan Pérez", number: 10, position: "DEL", photo: null },
-];
+function apply(snap) {
+  const site = snap?.site ?? {};
+  refill(FC_TEAM, site.FC_TEAM);
+  refill(FC_POSITIONS, site.FC_POSITIONS);
+  refill(FC_PLAYERS, snap?.players);
+  refill(FC_MATCHES, snap?.matches);
+  refill(FC_SPONSORS, site.FC_SPONSORS);
+  refill(FC_STANDINGS, site.FC_STANDINGS ?? { updated: null, teams: [] });
+  FC_STANDINGS.teams ??= [];
 
-// Jugadores nuevos sin foto: el siguiente personaje libre, sin repetir.
-{
+  // Jugadores sin foto: el siguiente personaje libre, sin repetir.
   const taken = new Set(FC_PLAYERS.map((p) => p.photo).filter(Boolean));
   const free = FREE_CHARACTERS.map(fcPhoto).filter((f) => !taken.has(f));
   for (const p of FC_PLAYERS) if (!p.photo && free.length) p.photo = free.shift();
 }
 
-// Partidos: los ya jugados y los próximos en la misma lista. Uno próximo
-// lleva goalsFor/goalsAgainst en null.
-//   goals:   un renglón por gol nuestro → { player, assist?, minute? }
-//            (player: "og" si fue autogol del rival).
-//   cards:   { player, type: "yellow" | "red" }
-//   lineup:  ids de quienes jugaron (cuenta para partidos jugados).
-//   mvp:     id del jugador del partido (opcional).
-export const FC_MATCHES = [
-  // {
-  //   id: "2026-11-20-rival",
-  //   date: "2026-11-20",
-  //   time: "20:00",
-  //   opponent: "Rival FC",
-  //   venue: "Cancha 2",
-  //   matchday: 1,
-  //   goalsFor: 3,
-  //   goalsAgainst: 1,
-  //   goals: [{ player: "juan-perez", assist: "pedro-lopez", minute: 12 }],
-  //   cards: [{ player: "pedro-lopez", type: "yellow" }],
-  //   lineup: ["juan-perez", "pedro-lopez"],
-  //   mvp: "juan-perez",
-  // },
-];
+export function applyFcSnapshot(snap) {
+  apply(snap);
+  FC_DATA_READY = true;
+}
 
-// Patrocinadores (mismo formato que SPONSORS en js/data.js). `url` es
-// opcional: sin él, la tarjeta se ve pero no es clicable.
-export const FC_SPONSORS = [
-  { name: "JRHM.STUDIO", logo: "assets/sponsors/sponsor00.png", url: "https://jrhm.studio/" },
-  { name: "Jersey Hub", logo: "assets/sponsors/sponsor002.png", url: "https://www.instagram.com/jerseyhub.cln/" },
-];
-
-// Tabla de la liga como la publica la liga. `us: true` marca nuestro renglón.
-export const FC_STANDINGS = {
-  updated: null, // "2026-11-20"
-  teams: [
-    // { pos: 1, team: "Caimanes FC", PJ: 5, PG: 4, PE: 1, PP: 0, GF: 18, GC: 6, PTS: 13, us: true },
-  ],
-};
+FC_DATA_READY = await loadSnapshot("fc_snapshot", "caimanes:data:futbol", apply);
