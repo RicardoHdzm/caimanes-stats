@@ -10526,6 +10526,33 @@ html.theme-fading *::after {
   background: var(--bg);
 }
 
+/* Capas del hero en orden explícito: fondo (video / cancha) abajo, el velo
+   azul marino encima y el contenido arriba. Con z-index:auto el orden
+   dependía solo del HTML, y Safari (sobre todo en iPhone) a veces dibuja el
+   <video> por encima de lo que va después de él hasta que algo lo obliga a
+   redibujar — el hero arrancaba sin el velo azul y "se activaba" al hacer
+   scroll. isolation: las capas se quedan dentro del hero. */
+.home-hero {
+  isolation: isolate;
+}
+
+.home-hero > .fc-pitch,
+.home-hero > .home-hero-video {
+  z-index: 0;
+}
+
+.home-hero > .home-hero-bg {
+  z-index: 1;
+  /* Capa propia, como la del video: así Safari la compone encima. */
+  transform: translateZ(0);
+}
+
+.home-hero > .home-hero-content,
+.home-hero > .home-next,
+.home-hero > .home-gameday {
+  z-index: 2;
+}
+
 html[data-boot] #app:empty {
   min-height: 100vh;
   background: #0a0e18;
