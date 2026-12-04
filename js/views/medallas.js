@@ -21,16 +21,7 @@ import { PLAYERS } from "../data.js";
 import { heading, escapeHtml } from "../ui.js";
 import { getCurrentPlayerId } from "../auth.js";
 import { rankAmong, seasonStatGames } from "../stats.js";
-import {
-  getAvatarUrl,
-  getWalkupOverride,
-  getDuesForPlayer,
-  getAnnouncements,
-  getAnnouncementLikes,
-  getComments,
-  getMvpVotes,
-  cachedProfile,
-} from "../db.js";
+import { getAvatarUrl, getDuesForPlayer, getMvpVotes, playerProfile } from "../db.js";
 import { renderAchievements, mvpCountsFromVotes } from "./jugador.js";
 
 // `async: true` marca las que no salen de renderAchievements() (dependen de
@@ -87,11 +78,9 @@ const CATALOG = [
   { kind: "participation", icon: "fa-solid fa-up-down", name: "Sub", how: "Entró o salió de cambio en al menos 2 juegos de la temporada.", match: (l) => l === "Sub" },
   { kind: "participation", icon: "fa-solid fa-wheelchair", name: "Fragile", how: "Se lesionó durante la temporada.", match: (l) => l === "Fragile" },
   // ---- Social ----
-  { kind: "social", icon: "fa-solid fa-heart", name: "Superfan", how: "Le dio like a algún anuncio del equipo.", match: (l) => l === "Superfan", async: true },
-  { kind: "social", icon: "fa-solid fa-comment", name: "Let's chat", how: "Comentó en al menos 5 juegos de la temporada.", match: (l) => l === "Let's chat", async: true },
   { kind: "social", icon: "fa-solid fa-thumbs-up", name: "Voter", how: "Votó por el MVP en al menos la mitad de los juegos de la temporada.", match: (l) => l === "Voter", async: true },
   { kind: "social", icon: "fa-solid fa-camera", name: "Selfie!", how: "Subió una foto de perfil personalizada.", match: (l) => l === "Selfie!", async: true },
-  { kind: "social", icon: "fa-solid fa-music", name: "Greatests Hits", how: "Personalizó su canción de entrada (walkup song).", match: (l) => l === "Greatests Hits", async: true },
+  { kind: "social", icon: "fa-solid fa-music", name: "Greatests Hits", how: "Tiene canción de entrada (walkup song).", match: (l) => l === "Greatests Hits", async: true },
   { kind: "social", icon: "fa-solid fa-cake-candles", name: "HBD", how: "Registró su cumpleaños (día y mes) en el perfil.", match: (l) => l === "HBD", async: true },
   // ---- Estado de inscripción ----
   { kind: "dues-paid", icon: "fa-solid fa-sack-dollar", name: "Rich kid", how: "Ya pagó la inscripción de la temporada.", match: (l) => l === "Rich kid", async: true },
@@ -107,13 +96,13 @@ const CATALOG = [
 async function getAsyncLabels(player) {
   const labels = [];
 
-  const [avatarUrl, walkup] = await Promise.all([getAvatarUrl(player.id), getWalkupOverride(player.id)]);
+  const avatarUrl = await getAvatarUrl(player.id);
   if (avatarUrl) labels.push("Selfie!");
-  if (walkup) labels.push("Greatests Hits");
+  if (player.walkup?.title) labels.push("Greatests Hits");
 
   // player_profiles ya viene precargado (ver preloadProfiles) — se lee
   // síncrono, o los dos campos o ninguno.
-  const prof = cachedProfile(player.id);
+  const prof = playerProfile(player);
   if (prof?.birthdayMonth && prof?.birthdayDay) labels.push("HBD");
 
   // Inscripción — pública, igual que en el Roster y el perfil.
@@ -122,19 +111,9 @@ async function getAsyncLabels(player) {
   if (paid === "saldo") labels.push("A plazos");
   if (paid === false) labels.push("Moroso");
 
-  const announcements = await getAnnouncements(1000);
-  if (announcements.length > 0) {
-    const likes = await getAnnouncementLikes(announcements.map((a) => a.id));
-    if (likes.some((l) => l.player_id === player.id)) labels.push("Superfan");
-  }
-
   // Temporada actual, regular + playoffs — ver seasonStatGames en js/stats.js.
   const games = seasonStatGames();
   if (games.length > 0) {
-    const perGameComments = await Promise.all(games.map((g) => getComments("game", g.id)));
-    const gamesCommented = perGameComments.filter((comments) => comments.some((c) => c.player_id === player.id)).length;
-    if (gamesCommented >= 5) labels.push("Let's chat");
-
     const perGameVotes = await Promise.all(games.map((g) => getMvpVotes(g.id)));
     const minVotes = Math.ceil(games.length / 2);
     const gamesVoted = perGameVotes.filter((votes) => votes.some((v) => v.voter_player_id === player.id)).length;

@@ -15,7 +15,7 @@ import {
 } from "../stats.js";
 import { heading, escapeHtml, renderAvatar, ordinalTemporada, formatGameTime } from "../ui.js";
 import { getCurrentPlayerId } from "../auth.js";
-import { getRsvps, setRsvp, getAvatarUrl } from "../db.js";
+import { getAvatarUrl } from "../db.js";
 import { SUPABASE_CONFIGURED } from "../supabase-config.js";
 import { leadersFlyer, openFlyer, shareButton } from "../flyers.js";
 
@@ -158,63 +158,9 @@ export function teamLeaderCardHtml({ icon, title, list, valueOf, detailOf, note 
   `;
 }
 
-// Botones Sí/No (solo con cuenta vinculada a un jugador) dentro de la
-// tarjeta de "Próximo juego" — sin lista de quién ya confirmó, eso vive
-// en admin.html (ver js/admin-rsvp.js), no aquí. Se llama una vez por
-// tarjeta — en la práctica SCHEDULE casi siempre trae 0 o 1 juego.
-export function wireRsvp(cardEl, gameId) {
-  const actionsEl = cardEl.querySelector(".rsvp-actions");
-
-  function renderActions(myStatus) {
-    // Sin Supabase (pausado, ver SUPABASE_PAUSED) no hay cuentas: ni
-    // botones ni el aviso de "Inicia sesión", que no se podría cumplir.
-    if (!SUPABASE_CONFIGURED) {
-      actionsEl.innerHTML = "";
-      return;
-    }
-    if (!getCurrentPlayerId()) {
-      actionsEl.innerHTML = `<p class="auth-hint">Inicia sesión para confirmar tu asistencia.</p>`;
-      return;
-    }
-    actionsEl.innerHTML = `
-      <button type="button" class="rsvp-btn rsvp-yes${myStatus === "yes" ? " active" : ""}" data-status="yes">
-        <i class="fa-solid fa-check"></i> Voy
-      </button>
-      <button type="button" class="rsvp-btn rsvp-no${myStatus === "no" ? " active" : ""}" data-status="no">
-        <i class="fa-solid fa-xmark"></i> No voy
-      </button>
-    `;
-    for (const btn of actionsEl.querySelectorAll(".rsvp-btn")) {
-      btn.addEventListener("click", async () => {
-        for (const b of actionsEl.querySelectorAll(".rsvp-btn")) b.disabled = true;
-        try {
-          await setRsvp(gameId, btn.dataset.status);
-          await refresh();
-        } catch {
-          // Silencioso a propósito: un error de red no debe romper la
-          // tarjeta, el jugador simplemente puede volver a intentar.
-        } finally {
-          for (const b of actionsEl.querySelectorAll(".rsvp-btn")) b.disabled = false;
-        }
-      });
-    }
-  }
-
-  async function refresh() {
-    const rows = await getRsvps(gameId);
-    const mine = rows.find((r) => r.player_id === getCurrentPlayerId());
-    renderActions(mine?.status ?? null);
-  }
-
-  refresh();
-}
-
 export function renderResumen(container) {
   heading(container, "Resumen de temporada");
 
-  // Los anuncios del equipo ya NO viven aquí — se movieron al muro de Inicio
-  // (ver js/views/feed.js). Esta pestaña ("Resumen") quedó solo con las
-  // stats.
   renderSeasonCards(container, {
     games: currentSeasonGames(),
     statGames: seasonStatGames(),
@@ -266,11 +212,9 @@ export function renderSeasonCards(container, { games, statGames, leaguePosition,
     next.innerHTML = heroCardInnerHtml(
       "fa-calendar-day",
       "Próximo juego",
-      `<p><span class="leader-hero-value leader-hero-value--text">vs</span> ${g.opponent}</p><p class="next-game-info">${formatGameDate(g.date)}${g.time ? ` — ${formatGameTime(g.time)}` : ""}</p>`,
-      `<div class="rsvp-actions"></div>`
+      `<p><span class="leader-hero-value leader-hero-value--text">vs</span> ${g.opponent}</p><p class="next-game-info">${formatGameDate(g.date)}${g.time ? ` — ${formatGameTime(g.time)}` : ""}</p>`
     );
     bottomRow.appendChild(next);
-    wireRsvp(next, g.id);
   }
 
   const streak = currentStreak(games);
