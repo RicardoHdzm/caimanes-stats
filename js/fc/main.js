@@ -18,7 +18,8 @@ import {
 } from "./views.js";
 import { escapeHtml, formatGameTime } from "../ui.js";
 import { initTheme } from "../theme.js";
-import { initAuth, configureAuth, mountAuthControl, getCurrentPlayerId, getClient, hasStoredSession } from "../auth.js";
+import { initAuth, configureAuth, mountAuthControl, getCurrentPlayerId, getClient, hasStoredSession, isAdmin } from "../auth.js";
+import { adminSavePlayerFields } from "../player-admin.js";
 import { renderCuenta } from "../views/cuenta.js";
 import { renderProfileEditor } from "../views/editar-perfil.js";
 import { SUPABASE_CONFIGURED } from "../supabase-config.js";
@@ -38,9 +39,44 @@ configureAuth({
 // avatars/fc/<id>), número y contraseña. Al subir la foto se guarda en su fila de
 // fc_players (set_my_fc_photo, ver supabase/v3.sql) para que salga en todo
 // el sitio.
-function renderFcEditarPerfil(container) {
-  const id = getCurrentPlayerId();
+// #/editar-perfil/<id>: un admin editando a otro jugador (foto y número).
+function renderFcEditarPerfil(container, otherId) {
+  const myId = getCurrentPlayerId();
+  const editingOther = !!otherId && otherId !== myId;
+  if (editingOther && !isAdmin()) {
+    renderProfileEditor(container, { player: null });
+    return;
+  }
+  const id = editingOther ? otherId : myId;
   const player = id ? FC_PLAYERS.find((p) => p.id === id) : null;
+  if (editingOther) {
+    const clearCache = () => {
+      try {
+        localStorage.removeItem("caimanes:data:futbol");
+      } catch {
+        // Sin localStorage: la próxima vez se pide igual.
+      }
+    };
+    renderProfileEditor(container, {
+      player,
+      editingOther: true,
+      avatarPlayer: player ? fcAvatarPlayer(player) : null,
+      backHref: `#/jugador/${encodeURIComponent(id)}`,
+      avatarKey: `fc/${id}`,
+      fields: ["number"],
+      numberTakenBy: (number) => FC_PLAYERS.find((p) => p.id !== id && String(p.number ?? "") === String(number))?.name ?? null,
+      saveProfile: async ({ number }) => {
+        await adminSavePlayerFields("fc_players", id, { number });
+        player.number = number;
+        clearCache();
+      },
+      afterPhotoUpload: async (url) => {
+        player.photo = url;
+        clearCache();
+      },
+    });
+    return;
+  }
   renderProfileEditor(container, {
     player,
     avatarPlayer: player ? fcAvatarPlayer(player) : null,
@@ -59,8 +95,9 @@ function renderFcEditarPerfil(container) {
       }
     },
     afterPhotoUpload: async (url) => {
-      const { error } = await getClient().rpc("set_my_fc_photo", { url });
-      if (error) throw error;
+      // Si falla no pasa nada: la base arma el link desde Storage en cada
+      // carga (supabase/v6.sql).
+      await getClient().rpc("set_my_fc_photo", { url }); // { error } se ignora
       player.photo = url;
       try {
         localStorage.removeItem("caimanes:data:futbol");
@@ -100,6 +137,7 @@ function currentRoute() {
   if (!first) return { tab: "home", render: routes.home };
   if (first === "partidos" && second) return { tab: "partidos", render: (c) => renderFcPartido(c, second) };
   if (first === "jugador" && second) return { tab: "plantilla", render: (c) => renderFcJugador(c, second) };
+  if (first === "editar-perfil") return { tab: second ? "plantilla" : "cuenta", render: (c) => renderFcEditarPerfil(c, second) };
   // Guía de medallas; el id (opcional) es el perfil desde el que se llegó.
   if (first === "medallas") return { tab: "plantilla", render: (c) => renderFcMedallas(c, second) };
   if (routes[first]) return { tab: first, render: routes[first] };

@@ -26,7 +26,7 @@ import {
   ordinalTemporada,
 } from "../ui.js";
 import { renderTrendChart } from "../charts.js";
-import { getCurrentPlayerId } from "../auth.js";
+import { getCurrentPlayerId, isAdmin } from "../auth.js";
 import { playerProfile, getDuesForPlayer, getAvatarUrl, getMvpVotes } from "../db.js";
 import { DEFENSE_POSITIONS } from "../lineup.js";
 import { renderLockedComparison } from "./comparar.js";
@@ -1133,6 +1133,12 @@ export function renderJugadorDetalle(container, playerId) {
         // Sin Web Share ni Clipboard disponible no hay mucho más que hacer.
       }
     });
+  } else if (isAdmin()) {
+    // Un admin viendo el perfil de otro: puede editarlo (#/editar-perfil/<id>).
+    hero.querySelector("#profile-edit-slot").innerHTML = `
+      <a href="#/editar-perfil/${player.id}" class="walkup-edit-btn">
+        <i class="fa-solid fa-pen"></i> Editar perfil
+      </a>`;
   }
 
   const battingList = battingTotals(games);

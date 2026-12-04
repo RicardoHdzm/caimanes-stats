@@ -6,6 +6,8 @@
 //   cfg.player        jugador ligado a la cuenta (null = sin ligar / sin sesión)
 //   cfg.avatarPlayer  lo que se le pasa a renderAvatar (default: player)
 //   cfg.backHref      link de "Volver a mi perfil"
+//   cfg.editingOther  true = un admin editando a otro jugador: sin la
+//                     tarjeta de contraseña y "Volver al perfil de …"
 //   cfg.avatarKey     carpeta de su foto en Storage (ver js/avatars.js)
 //   cfg.afterPhotoUpload(url)  opcional, después de subir la foto
 //   cfg.fields        qué más puede editar: ["number", "walkup", "birthday"]
@@ -97,7 +99,7 @@ export function renderProfileEditor(container, cfg) {
     const back = document.createElement("a");
     back.href = cfg.backHref;
     back.className = "back-link back-link--spaced";
-    back.innerHTML = '<i class="fa-solid fa-arrow-left"></i> Volver a mi perfil';
+    back.innerHTML = `<i class="fa-solid fa-arrow-left"></i> ${cfg.editingOther ? `Volver al perfil de ${escapeHtml(player.name)}` : "Volver a mi perfil"}`;
     container.appendChild(back);
   }
   heading(container, "Editar perfil");
@@ -145,13 +147,17 @@ export function renderProfileEditor(container, cfg) {
         : ""
     }
 
-    <form class="leader-card profile-edit-card auth-form" id="edit-password-form">
+    ${
+      cfg.editingOther
+        ? ""
+        : `<form class="leader-card profile-edit-card auth-form" id="edit-password-form">
       <h3 class="profile-edit-title">Contraseña</h3>
       <label>Nueva contraseña<input type="password" name="password" minlength="6" required autocomplete="new-password"></label>
       <label>Confirmar contraseña<input type="password" name="password2" minlength="6" required autocomplete="new-password"></label>
       <p class="auth-error" data-msg hidden></p>
       <button type="submit" class="auth-submit profile-edit-save">Cambiar contraseña</button>
-    </form>
+    </form>`
+    }
   `;
   container.appendChild(page);
 
@@ -279,7 +285,7 @@ export function renderProfileEditor(container, cfg) {
       // Los avisos de la base sobre el número (p. ej. "ya lo trae otro") sí
       // se muestran tal cual; lo demás, mensaje genérico.
       const text = String(err?.message ?? "");
-      showMsg(msg, /número/i.test(text) ? text : "No se pudo guardar — intenta de nuevo.", false);
+      showMsg(msg, /número|permiso/i.test(text) ? text : "No se pudo guardar — intenta de nuevo.", false);
     } finally {
       btn.disabled = false;
     }
@@ -287,7 +293,7 @@ export function renderProfileEditor(container, cfg) {
 
   // ---- Contraseña ----
   const passwordForm = page.querySelector("#edit-password-form");
-  passwordForm.addEventListener("submit", async (e) => {
+  passwordForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const msg = passwordForm.querySelector("[data-msg]");
     const btn = passwordForm.querySelector("button[type=submit]");

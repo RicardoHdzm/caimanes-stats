@@ -23,6 +23,7 @@ import { renderCuenta } from "./views/cuenta.js";
 import { renderProfileEditor } from "./views/editar-perfil.js";
 import { initAuth, configureAuth, getClient, mountAuthControl, getCurrentPlayerId, getSession, isAdmin, signOut, hasStoredSession } from "./auth.js";
 import { getAvatarUrl, saveMyProfile } from "./db.js";
+import { adminSavePlayerFields } from "./player-admin.js";
 import { SUPABASE_CONFIGURED } from "./supabase-config.js";
 import { ordinalTemporada, escapeHtml, formatGameTime } from "./ui.js";
 import { allStatGames, gameResult } from "./stats.js";
@@ -228,7 +229,8 @@ function currentRoute() {
   // El muro ("Feed", #/inicio) ya no existe: el link viejo abre la portada.
   // Editar tu perfil resalta "Mi Perfil".
   if (first === "editar-perfil") {
-    return { tab: "mi-perfil", render: routes["editar-perfil"] };
+    // #/editar-perfil/<id>: un admin editando a otro jugador.
+    return { tab: second ? "roster" : "mi-perfil", render: (c) => renderEditarPerfil(c, second) };
   }
   if (first === "inicio") {
     return { tab: "softbol", render: routes.softbol };
@@ -518,12 +520,51 @@ initSportSwitch();
 initRecovery();
 mountAuthControl(document.getElementById("auth-slot"));
 
-// #/editar-perfil del sóftbol (ver js/views/editar-perfil.js): foto, canción
-// de entrada, cumpleaños y contraseña.
-function renderEditarPerfil(container) {
-  const id = getCurrentPlayerId();
+// #/editar-perfil del sóftbol (ver js/views/editar-perfil.js): foto, número,
+// canción de entrada, cumpleaños y contraseña. #/editar-perfil/<id>: un
+// admin editando a otro jugador (lo mismo menos la contraseña; guarda con
+// js/player-admin.js y sube la foto a la carpeta de ese jugador).
+function renderEditarPerfil(container, otherId) {
+  const myId = getCurrentPlayerId();
+  const editingOther = !!otherId && otherId !== myId;
+  if (editingOther && !isAdmin()) {
+    renderProfileEditor(container, { player: null });
+    return;
+  }
+  const id = editingOther ? otherId : myId;
+  const player = id ? PLAYERS.find((p) => p.id === id) : null;
+  const clearCache = () => {
+    try {
+      localStorage.removeItem("caimanes:data:softbol");
+    } catch {
+      // Sin localStorage: la próxima vez se pide igual.
+    }
+  };
+  if (editingOther) {
+    renderProfileEditor(container, {
+      player,
+      editingOther: true,
+      backHref: `#/jugador/${id}`,
+      avatarKey: id,
+      fields: ["number", "walkup", "birthday"],
+      numberTakenBy: (number) => ROSTER.find((p) => p.id !== id && String(p.number ?? "") === String(number))?.name ?? null,
+      saveProfile: async (changes) => {
+        await adminSavePlayerFields("players", id, changes);
+        for (const [k, v] of Object.entries(changes)) {
+          if (v === null) delete player[k];
+          else player[k] = v;
+        }
+        clearCache();
+      },
+      afterPhotoUpload: async (url) => {
+        player.avatar = url;
+        clearCache();
+      },
+    });
+    return;
+  }
   renderProfileEditor(container, {
-    player: id ? PLAYERS.find((p) => p.id === id) : null,
+    player,
     backHref: `#/jugador/${id}`,
     avatarKey: id,
     fields: ["number", "walkup", "birthday"],
@@ -531,11 +572,11 @@ function renderEditarPerfil(container) {
     // El número no se puede repetir en el roster actual (la base lo vuelve
     // a revisar, ver supabase/v5.sql).
     numberTakenBy: (number) => ROSTER.find((p) => p.id !== id && String(p.number ?? "") === String(number))?.name ?? null,
-    // La foto queda también en los datos del jugador (players.data.avatar,
-    // ver supabase/v4.sql) para que salga en todas las pantallas.
+    // La base ya arma el link de la foto desde Storage en cada carga
+    // (supabase/v6.sql); esto solo la deja guardada también en sus datos.
+    // Si falla no pasa nada: la foto ya se subió.
     afterPhotoUpload: async (url) => {
-      const { error } = await getClient().rpc("set_my_photo", { url });
-      if (error) throw error;
+      await getClient().rpc("set_my_photo", { url }); // { error } se ignora
       const player = PLAYERS.find((p) => p.id === id);
       if (player) player.avatar = url;
       try {
