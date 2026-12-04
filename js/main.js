@@ -2,7 +2,6 @@ import { initAppRefresh } from "./app-refresh.js";
 import { TEAM, SCHEDULE } from "./data.js";
 import { renderHome } from "./views/home.js";
 import { renderSportPicker } from "./views/sports.js";
-import { renderFeed } from "./views/feed.js";
 import { renderResumen } from "./views/resumen.js";
 import { renderRoster } from "./views/roster.js";
 import { renderEstadisticas } from "./views/estadisticas.js";
@@ -20,14 +19,14 @@ import { renderPowerRanking } from "./views/powerranking.js";
 import { renderJuegoDetalle } from "./views/juego.js";
 import { renderJugadorDetalle } from "./views/jugador.js";
 import { renderMedallasGuide } from "./views/medallas.js";
-import { initAuth, mountAuthControl, getCurrentPlayerId, getSession, isCoach, signOut, leaveToSplash } from "./auth.js";
+import { renderCuenta } from "./views/cuenta.js";
+import { initAuth, mountAuthControl, getCurrentPlayerId, getSession, isAdmin, signOut, hasStoredSession } from "./auth.js";
 import { getAvatarUrl } from "./db.js";
 import { SUPABASE_CONFIGURED } from "./supabase-config.js";
 import { ordinalTemporada, escapeHtml, formatGameTime } from "./ui.js";
 import { allStatGames, gameResult } from "./stats.js";
 import { initTheme } from "./theme.js";
 import { initSportSwitch } from "./sport-switch.js";
-import { initSplash } from "./splash.js";
 import { initRecovery } from "./recovery.js";
 
 const routes = {
@@ -38,7 +37,7 @@ const routes = {
   // currentRoute y cleanUrl).
   home: renderSportPicker,
   softbol: renderHome,
-  inicio: renderFeed,
+  cuenta: renderCuenta,
   resumen: renderResumen,
   roster: renderRoster,
   estadisticas: renderEstadisticas,
@@ -56,11 +55,10 @@ const routes = {
 
 // Barra de pestañas de abajo (solo celular — ver @media en styles.css). La
 // nav de arriba sigue intacta y es la real en escritorio; esta es aparte y
-// se queda solo con lo esencial de un vistazo rápido — Inicio, Perfil,
-// Roster — el resto (Juegos y Standing incluidos) vive detrás de "Menú",
-// a petición expresa (antes Juegos/Standing también estaban aquí abajo).
+// se queda solo con lo esencial de un vistazo rápido — Resumen, Perfil,
+// Roster — el resto vive detrás de "Menú".
 const BOTTOM_TABS = [
-  { tab: "inicio", route: "#/inicio", label: "Feed", icon: "fa-house" },
+  { tab: "resumen", route: "#/resumen", label: "Resumen", icon: "fa-chart-line" },
   { tab: "roster", route: "#/roster", label: "Roster", icon: "fa-users" },
 ];
 
@@ -72,7 +70,6 @@ const MORE_TABS = [
   { tab: "standing", route: "#/standing", label: "Standing", icon: "fa-ranking-star" },
   { tab: "playoffs", route: "#/playoffs", label: "Playoffs", icon: "fa-trophy" },
   { tab: "alineacion", route: "#/alineacion", label: "Alineación", icon: "fa-clipboard-list" },
-  { tab: "resumen", route: "#/resumen", label: "Resumen", icon: "fa-chart-line" },
   { tab: "estadisticas", route: "#/estadisticas", label: "Estadísticas", icon: "fa-chart-simple" },
   { tab: "temporadas", route: "#/temporadas", label: "Historial", icon: "fa-clock-rotate-left" },
   { tab: "records", route: "#/records", label: "Récords", icon: "fa-crown" },
@@ -83,13 +80,12 @@ const MORE_TABS = [
 ];
 
 // El menú ☰ (pantalla completa) es el mapa completo del sitio: arriba
-// Inicio/Feed/Mi Perfil sueltos y abajo las secciones agrupadas por tema,
+// Inicio/Mi Perfil sueltos y abajo las secciones agrupadas por tema,
 // los mismos grupos que los desplegables de la nav de escritorio (ver
 // .nav-group en index.html), a petición expresa.
 const ALL_TABS = new Map([...BOTTOM_TABS, ...MORE_TABS].map((t) => [t.tab, t]));
 const APPS_TOP = [
   { tab: "softbol", route: "#/softbol", label: "Inicio", icon: "fa-house" },
-  ALL_TABS.get("inicio"),
   { tab: "mi-perfil", route: "#", label: "Mi Perfil", icon: "fa-id-card" },
 ];
 const NAV_GROUPS = [
@@ -116,8 +112,12 @@ const miPerfilLink = document.getElementById("nav-mi-perfil");
 const bottomTabs = document.getElementById("bottom-tabs");
 const moreSheet = document.getElementById("more-sheet");
 
-document.getElementById("season-label").textContent =
-  `${TEAM.league} ${ordinalTemporada(TEAM.seasonsInLeague)} Temporada - ${ordinalTemporada(TEAM.seasonsTotal)} Temporada`;
+function paintSeasonLabel() {
+  document.getElementById("season-label").textContent = TEAM.league
+    ? `${TEAM.league} ${ordinalTemporada(TEAM.seasonsInLeague)} Temporada - ${ordinalTemporada(TEAM.seasonsTotal)} Temporada`
+    : "";
+}
+paintSeasonLabel();
 
 document.getElementById("footer-year").textContent = new Date().getFullYear();
 
@@ -219,23 +219,16 @@ function currentRoute() {
   // Ruta que no existe (#/algo-raro): página propia en vez de caer callada
   // en la portada. Solo con "#/" — otros hashes (p. ej. los de Supabase al
   // recuperar contraseña) siguen como antes.
+  // El muro ("Feed", #/inicio) ya no existe: el link viejo abre la portada.
+  if (first === "inicio") {
+    return { tab: "softbol", render: routes.softbol };
+  }
   if (location.hash.startsWith("#/") && first && !routes[first]) {
     return { tab: null, render: renderNotFound };
   }
   // caimanes.team/softbol sin hash: la portada del softbol, no el selector.
   const bare = location.hash === "" || location.hash === "#";
   const tab = routes[first] ? first : bare && onSoftbolPath() ? "softbol" : "home";
-
-  // El Feed (js/views/feed.js) es exclusivo de cuentas con sesión, a
-  // petición expresa. Sin sesión, su link no aparece (ver
-  // render) y el invitado cae en el Resumen de stats, que es su portada
-  // (tab "resumen" para que resalte). getSession() puede tardar en
-  // resolver: el primer render() sin sesión cae al Resumen, y el re-render
-  // por "caimanes:auth-changed" ya muestra el Feed real cuando la sesión
-  // resuelve.
-  if (tab === "inicio" && !getSession()) {
-    return { tab: "softbol", render: routes.softbol };
-  }
 
   return { tab, render: routes[tab] };
 }
@@ -252,19 +245,7 @@ function buildBottomTabs() {
     a.innerHTML = `<i class="fa-solid ${t.icon}"></i><span>${t.label}</span>`;
     bottomTabs.appendChild(a);
 
-    // El Feed es exclusivo de cuentas con sesión; sin sesión, la primera
-    // pestaña de la barra es "Resumen" (las stats) — se arma aquí también,
-    // oculta, y render() muestra una u otra según la sesión.
-    if (t.tab === "inicio") {
-      const resumen = document.createElement("a");
-      resumen.href = "#/resumen";
-      resumen.className = "bottom-tab";
-      resumen.id = "bottom-tab-resumen";
-      resumen.dataset.tab = "resumen";
-      resumen.hidden = true;
-      resumen.innerHTML = `<i class="fa-solid fa-chart-line"></i><span>Resumen</span>`;
-      bottomTabs.appendChild(resumen);
-
+    if (t.tab === "resumen") {
       // Mi Perfil va justo después — mismo lugar que en la nav de escritorio
       // (ver #nav-mi-perfil en index.html). Empieza oculta: render() le pone
       // el href y la muestra en cuanto hay sesión iniciada.
@@ -332,7 +313,7 @@ function buildBottomTabs() {
         <span class="more-app-icon"><i class="fa-solid fa-user-gear"></i></span>
         <span>Admin</span>
       </a>
-      <a href="#" id="more-tile-login">
+      <a href="#/cuenta" id="more-tile-login" data-tab="cuenta">
         <span class="more-app-icon"><i class="fa-solid fa-right-to-bracket"></i></span>
         <span>Iniciar sesión</span>
       </a>
@@ -344,13 +325,6 @@ function buildBottomTabs() {
   `;
   moreSheet.querySelector("#more-sheet-close-btn").addEventListener("click", () => toggleMoreSheet(false));
 
-  // "Iniciar sesión" del menú te regresa a la pantalla de bienvenida (ver
-  // js/splash.js) — mismo mecanismo (y mismo velo de salida) que el link
-  // del header, ver leaveToSplash() en js/auth.js.
-  moreSheet.querySelector("#more-tile-login").addEventListener("click", (e) => {
-    e.preventDefault();
-    leaveToSplash();
-  });
   // Cierra el menú de inmediato en vez de esperar a que signOut() (async)
   // dispare el re-render por "caimanes:auth-changed" — mismo trato que el
   // botón de cerrar sesión del header (ver wireAuthControl en js/auth.js).
@@ -472,28 +446,7 @@ function render() {
   const adminTile = moreSheet.querySelector("#more-tile-admin");
   if (loginTile) loginTile.hidden = !SUPABASE_CONFIGURED || !!session;
   if (logoutTile) logoutTile.hidden = !session;
-  if (adminTile) adminTile.hidden = !session || !isCoach();
-
-  // Feed: pestaña exclusiva de cuentas con sesión (a petición expresa) —
-  // sus links se esconden sin sesión (nav de escritorio, barra de abajo y
-  // grid de "Más"). currentRoute() ya manda al Resumen si se llega por URL
-  // directa. La Playlist ya es pública.
-  for (const el of [
-    tabs?.querySelector('[data-route="inicio"]'),
-    bottomTabs.querySelector('[data-tab="inicio"]'),
-    moreSheet.querySelector('[data-tab="inicio"]'),
-  ]) {
-    if (el) el.hidden = !session;
-  }
-
-  // Sin sesión, la primera pestaña de la barra de abajo es "Resumen" en vez
-  // del Feed (que es la portada del invitado). En la nav de escritorio y el
-  // grid de "Más", "Resumen" se muestra siempre.
-  const resumenBottom = bottomTabs.querySelector("#bottom-tab-resumen");
-  if (resumenBottom) resumenBottom.hidden = !!session;
-  for (const el of [tabs?.querySelector('[data-route="resumen"]'), moreSheet.querySelector('[data-tab="resumen"]')]) {
-    if (el) el.hidden = false;
-  }
+  if (adminTile) adminTile.hidden = !session || !isAdmin();
 
   const route = currentRoute();
   toggleMoreSheet(false);
@@ -510,16 +463,9 @@ function render() {
   }
   if (tabs?.contains(document.activeElement)) document.activeElement.blur();
 
-  // "resumen" está en MORE_TABS (cuenta para "Menú") PERO también tiene su
-  // propia pestaña en la barra cuando no hay sesión (ver buildBottomTabs) —
-  // en ese caso resalta esa, no "Menú".
-  const resumenIsOwnBottomTab = resumenBottom && !resumenBottom.hidden;
   for (const el of bottomTabs.querySelectorAll("[data-tab]")) {
     const t = el.dataset.tab;
-    const active =
-      t === "more"
-        ? MORE_TAB_IDS.has(route.tab) && !(route.tab === "resumen" && resumenIsOwnBottomTab)
-        : t === route.tab;
+    const active = t === "more" ? MORE_TAB_IDS.has(route.tab) : t === route.tab;
     el.classList.toggle("active", active);
   }
   for (const link of moreSheet.querySelectorAll("a")) {
@@ -558,10 +504,8 @@ initSportSwitch();
 initRecovery();
 mountAuthControl(document.getElementById("auth-slot"));
 
-// La app NO se pinta hasta que la pantalla de bienvenida (js/splash.js)
-// llama a startApp() — antes de eso #app queda vacío, la bienvenida es una
-// pantalla independiente, no un overlay sobre el sitio ya pintado. Los
-// listeners de abajo que repintan no hacen nada hasta entonces.
+// La app se pinta con startApp() (ver el final del archivo). Los listeners
+// de abajo que repintan no hacen nada antes de eso.
 let appStarted = false;
 function startApp() {
   if (appStarted) return;
@@ -590,6 +534,15 @@ window.addEventListener("popstate", onNavigate);
 // se resuelve el player_id) — la vista actual se repinta con el estado
 // nuevo, mismo tratamiento que un cambio de hash.
 window.addEventListener("caimanes:auth-changed", () => {
+  if (appStarted) render();
+});
+
+// Llegó una versión nueva de los datos (se abrió con la copia guardada y la
+// base traía cambios, ver js/remote-data.js): se repinta todo con lo nuevo,
+// sin mover el scroll.
+window.addEventListener("caimanes:data-changed", () => {
+  paintSeasonLabel();
+  buildTicker();
   if (appStarted) render();
 });
 
@@ -651,13 +604,24 @@ document.addEventListener("visibilitychange", () => {
 });
 
 // initAuth() resuelve la sesión de forma async (import del cliente de
-// Supabase por CDN + getSession + RPC) y avisa por "caimanes:auth-ready"
-// cuando termina. initSplash() espera ese aviso (con un tope de tiempo)
-// antes de llamar startApp(), así la app arranca ya con la sesión resuelta
-// en vez de aparecer a medio poblar. Se lanzan en este orden pero corren en
-// paralelo.
+// Supabase por CDN + getSession + cuenta) y avisa por "caimanes:auth-ready".
+// Un invitado (sin sesión guardada en este navegador) no espera nada: la app
+// se pinta de inmediato. Con sesión guardada se espera ese aviso (con tope)
+// para no pintar primero "como invitado" y luego cambiar.
 initAuth();
-initSplash(startApp);
+if (SUPABASE_CONFIGURED && hasStoredSession()) {
+  const timer = setTimeout(startApp, 2500);
+  window.addEventListener(
+    "caimanes:auth-ready",
+    () => {
+      clearTimeout(timer);
+      startApp();
+    },
+    { once: true }
+  );
+} else {
+  startApp();
+}
 
 // Service worker: deja abrir la página sin señal (en el campo casi nunca hay
 // datos). Si falla el registro la app sigue funcionando normal, solo pierde

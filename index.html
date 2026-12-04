@@ -84,17 +84,14 @@
     <span class="sport-loader-bar"><i></i></span>
     <span class="sport-loader-text">Cargando</span>
   </div>
-  <!-- Ya no hay pantalla de bienvenida ("Entrar"), a petición expresa: el
-       sitio abre directo en la portada. js/splash.js sigue ahí y, al no
-       encontrar #splash-gate, arranca la app de inmediato. Si algún día se
-       reactiva Supabase y se quiere volver a tener login, hay que regresar
-       el <div id="splash-gate"> (está en el historial de git). -->
+  <!-- Sin pantalla de bienvenida: el sitio abre directo en la portada. El
+       login vive en #/cuenta (js/views/cuenta.js). -->
 
   <!-- Restablecer contraseña ("¿Olvidaste tu contraseña?" — ver
        resetPassword en js/auth.js). Oculto por default: Supabase manda de
        vuelta aquí con un token de recuperación en la URL, y js/recovery.js
        lo destapa solo cuando de verdad hace falta. Sin video (mismo fondo
-       de respaldo que #splash-gate cuando el video no cargó) — esta
+       de respaldo del video del hero) — esta
        pantalla es rara, no necesita el mismo espectáculo. -->
   <div id="recovery-gate" class="splash-gate" hidden>
     <div class="splash-overlay"></div>
@@ -123,7 +120,6 @@
     </a>
     <nav class="tabs site-nav" id="tabs" aria-label="Secciones">
       <a href="#/softbol" data-route="softbol">Inicio</a>
-      <a href="#/inicio" data-route="inicio">Feed</a>
       <a href="#" data-route="mi-perfil" id="nav-mi-perfil" hidden>Mi Perfil</a>
       <!-- Agrupadas por tema en menús desplegables (a petición expresa):
            cada grupo abre su lista al pasar el mouse o al darle clic. El

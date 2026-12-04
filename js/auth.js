@@ -1,67 +1,65 @@
 // Autenticación de jugadores con Supabase. Todo lo que tiene que ver con
 // "¿quién soy y con qué sesión?" vive aquí — el resto del código nunca habla
-// con Supabase directo, solo importa lo que expone este módulo (mismo
-// criterio que ya separa js/stats.js de js/ui.js). js/db.js hace lo mismo
-// para las consultas de datos (RSVP, votos, walkup, pagos, comentarios).
+// con Supabase directo, solo importa lo que expone este módulo. js/db.js y
+// js/admin-data.js hacen lo mismo para las consultas de datos.
 //
-// No hay auto-registro: las cuentas las da de alta el coach a mano desde el
-// panel de Supabase (correo + contraseña temporal). Un jugador solo puede
-// iniciar sesión y, ya adentro, cambiar su contraseña.
+// Registro abierto: cada jugador crea su cuenta (nombre, correo, contraseña)
+// en #/cuenta (js/views/cuenta.js). La base le crea su fila en `accounts`
+// sin jugador ligado; el admin la liga a su jugador en admin.html → Cuentas.
+// Hasta entonces la cuenta existe pero no puede votar ni editar un perfil.
 import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_CONFIGURED } from "./supabase-config.js";
 import { PLAYERS } from "./data.js";
 import { renderAvatar } from "./ui.js";
 
 let supabase = null;
 let session = null;
-let playerId = null; // se resuelve aparte (rpc a Supabase), no viene en la sesión
+// Fila de `accounts` de la sesión actual: { player_id, is_admin,
+// display_name, email } — no viene en la sesión, se pide aparte.
+let account = null;
+let playerId = null;
 
-// Estado por default para css/styles.css (html[data-session="in"] da el look
-// "red social"): "out" desde ya, para que un invitado nunca alcance a ver
-// ese look aunque Supabase tarde en responder o ni cargue (initAuth() puede
-// rendirse en silencio sin señal, ver abajo). notifyChange() lo actualiza a
-// "in" en cuanto de verdad haya sesión.
-document.documentElement.dataset.session = "out";
+// ¿La cuenta es de admin? (accounts.is_admin). Solo decide qué controles
+// mostrar — la seguridad real la impone Supabase con RLS (is_admin()).
+export function isAdmin() {
+  return !!account?.is_admin;
+}
+// Nombre viejo, por compatibilidad.
+export const isCoach = isAdmin;
 
-// Único correo con permiso de editar player_dues (estado de pago) — debe
-// coincidir EXACTO con el que usa la política "dues_write_coach_only" en
-// supabase/schema.sql. Si algún día cambia quién administra el sitio, hay
-// que actualizar los dos lugares.
-const COACH_EMAIL = "jrhm95@gmail.com";
-
-// Solo decide si mostrar controles de edición (ej. la columna de pagos en
-// Roster) — no es la seguridad real, esa la impone Supabase con RLS
-// comparando el mismo correo del lado del servidor.
-export function isCoach() {
-  return session?.user?.email === COACH_EMAIL;
+export function getAccount() {
+  return account;
 }
 
 // Le avisa a js/main.js que algo cambió, para que vuelva a pintar la vista
-// actual con el estado nuevo — mismo patrón que ya usa el router con
-// "hashchange" (ver js/main.js). También repinta el propio botón del
-// header aquí (no en cada llamador): así ningún caso — la sesión inicial
-// recuperada al abrir la página, un login, un logout — se olvida de
-// refrescarlo.
-//
-// `document.documentElement.dataset.session` ("in"/"out") es el mismo
-// truco que ya usa el tema (ver document.documentElement.dataset.theme en
-// js/theme.js): un solo interruptor en el <html> que css/styles.css lee
-// con `html[data-session="in"] ...` para dar un look más "red social" a
-// quien tiene sesión iniciada, sin que cada vista tenga que preguntar
-// getSession() por su cuenta — a petición expresa, ese look nunca debe
-// filtrarse a un invitado.
+// actual con el estado nuevo. También repinta el botón del header.
 function notifyChange() {
-  document.documentElement.dataset.session = session ? "in" : "out";
   renderAuthControl();
   window.dispatchEvent(new CustomEvent("caimanes:auth-changed"));
 }
 
 async function resolvePlayerId() {
   if (!session) {
+    account = null;
     playerId = null;
     return;
   }
-  const { data, error } = await supabase.rpc("current_player_id");
-  playerId = error ? null : data ?? null;
+  const { data, error } = await supabase
+    .from("accounts")
+    .select("player_id, is_admin, display_name, email")
+    .eq("user_id", session.user.id)
+    .maybeSingle();
+  // Un error de red deja lo que ya se sabía (no "desliga" a nadie por un hipo).
+  if (error) return;
+  account = data ?? null;
+  playerId = account?.player_id ?? null;
+}
+
+// Vuelve a leer la cuenta (p. ej. en #/cuenta, para ver si el admin ya la ligó).
+export async function refreshAccount() {
+  if (!supabase || !session) return;
+  const before = JSON.stringify(account);
+  await resolvePlayerId();
+  if (JSON.stringify(account) !== before) notifyChange();
 }
 
 // Carga el cliente de Supabase por CDN y resuelve la sesión guardada — la
@@ -74,6 +72,16 @@ async function bootAuth() {
   const { data } = await supabase.auth.getSession();
   session = data.session;
   await resolvePlayerId();
+}
+
+// ¿Hay una sesión guardada en este navegador? (sin cargar el cliente). Sirve
+// para no hacer esperar a un invitado mientras se resuelve la sesión.
+export function hasStoredSession() {
+  try {
+    return Object.keys(localStorage).some((k) => k.startsWith("sb-") && k.endsWith("-auth-token"));
+  } catch {
+    return false;
+  }
 }
 
 // Se llama una sola vez desde js/main.js al arrancar la app. Si Supabase
@@ -91,8 +99,8 @@ async function bootAuth() {
 export async function initAuth() {
   // "caimanes:auth-ready" = la sesión ya se resolvió lo que se iba a
   // resolver (haya sesión, no haya, o haya fallado la red / no esté
-  // configurado Supabase). Se dispara SIEMPRE, una sola vez — js/splash.js
-  // lo espera para no revelar la app a medio cargar (ver enterApp()).
+  // configurado Supabase). Se dispara SIEMPRE, una sola vez — js/main.js
+  // lo espera (con tope) antes del primer render si hay sesión guardada.
   const announceReady = () => window.dispatchEvent(new CustomEvent("caimanes:auth-ready"));
 
   if (!SUPABASE_CONFIGURED) {
@@ -185,12 +193,28 @@ export function getClient() {
 }
 
 export async function signIn(email, password) {
-  if (!supabase) throw new Error("Supabase no está configurado todavía.");
+  if (!supabase) throw new Error("No hay conexión con la base de datos.");
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
 }
 
-// "¿Olvidaste tu contraseña?" (ver js/splash.js y el formulario inline de
+// Crear cuenta. `name` se guarda en los metadatos del usuario y el trigger
+// de la base lo copia a accounts.display_name (para que el admin sepa quién
+// es al ligarla). Regresa true si ya quedó con sesión iniciada; false si
+// Supabase pide confirmar el correo primero.
+export async function signUp(name, email, password) {
+  if (!supabase) throw new Error("No hay conexión con la base de datos.");
+  const emailRedirectTo = new URL("./#/cuenta", location.href).href;
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { name }, emailRedirectTo },
+  });
+  if (error) throw error;
+  return !!data.session;
+}
+
+// "¿Olvidaste tu contraseña?" (ver js/views/cuenta.js y el formulario inline de
 // admin.html) — manda el correo de recuperación de Supabase. `redirectTo`
 // siempre apunta a la raíz del sitio (nunca a admin.html, aunque se pida
 // desde ahí): ahí es donde vive #recovery-gate (ver js/recovery.js), que
@@ -205,7 +229,7 @@ export async function resetPassword(email) {
   if (error) throw error;
 }
 
-// Un solo mensaje de error para los dos formularios de login (splash.js y
+// Un solo mensaje de error para los formularios de login (js/views/cuenta.js y
 // el inline de admin.html) — antes siempre decía "correo o contraseña
 // incorrectos" pasara lo que pasara, hasta si era un hipo de red o
 // Supabase frenando por demasiados intentos seguidos (nos pasó de verdad
@@ -214,20 +238,19 @@ export async function resetPassword(email) {
 // es que ni siquiera hubo respuesta (sin señal, CORS, etc.).
 export function loginErrorMessage(error) {
   const status = error?.status;
+  const msg = String(error?.message ?? "").toLowerCase();
   if (status === 429) return "Demasiados intentos seguidos — espera un momento y vuelve a intentar.";
   if (!status) return "No se pudo conectar — revisa tu señal e intenta de nuevo.";
+  if (msg.includes("email not confirmed")) return "Todavía no confirmas tu correo — revisa tu bandeja (y spam).";
+  if (msg.includes("already registered") || msg.includes("already been registered")) return "Ese correo ya tiene cuenta — inicia sesión.";
+  if (msg.includes("password should be")) return "La contraseña debe tener al menos 6 caracteres.";
+  if (msg.includes("signups not allowed") || msg.includes("signup is disabled")) return "El registro está desactivado por ahora.";
+  if (msg.includes("invalid email") || msg.includes("unable to validate email")) return "Ese correo no es válido.";
   return "Correo o contraseña incorrectos.";
 }
 
-// Salida de la app hacia la pantalla de bienvenida — la usan "Cerrar
-// sesión" (signOut, abajo) y "Iniciar sesión" (que también te regresa a la
-// bienvenida a loguearte ahí). Un velo cubre todo con un fundido rápido
-// ANTES de la recarga, para que no se sienta un corte seco. Se recarga (en
-// vez de solo re-renderizar) porque #splash-gate es un elemento estático de
-// index.html que splash.js ya quitó del DOM al entrar — hace falta una
-// carga fresca para que vuelva a estar ahí. Mismo storage key que usa
-// initSplash() para saber si ya se entró esta sesión; quitarlo hace que
-// vuelva a aparecer.
+// Velo que cubre todo con un fundido rápido antes de recargar (cerrar
+// sesión), para que no se sienta un corte seco.
 function showPageVeil() {
   const veil = document.createElement("div");
   veil.className = "page-veil";
@@ -235,28 +258,11 @@ function showPageVeil() {
   requestAnimationFrame(() => veil.classList.add("page-veil--on"));
 }
 
-// "Iniciar sesión" (te regresa a la bienvenida a loguearte ahí) — no hay
-// sesión que cerrar, solo se quita la marca de "ya entré esta sesión" y se
-// recarga. El velo es solo para que no se sienta un corte seco.
-export function leaveToSplash() {
-  try {
-    sessionStorage.removeItem("caimanes-entered");
-  } catch {
-    // Sin sessionStorage no hay nada que limpiar; igual recarga.
-  }
-  showPageVeil();
-  // El fundido dura 0.28s (ver .page-veil en css/styles.css); se recarga un
-  // pelín después para que se alcance a ver completo. Mismo motivo que en
-  // signOut() para usar reload() y quitar el hash antes: `location.href =
-  // "./"` no recarga si ya estás en la raíz sin hash.
-  setTimeout(() => {
-    try {
-      history.replaceState(null, "", location.pathname + location.search);
-    } catch {
-      // history bloqueado — reload() recarga igual.
-    }
-    location.reload();
-  }, 320);
+// "Iniciar sesión": la página #/cuenta (js/views/cuenta.js). Desde admin.html
+// (otra página) se va al sitio.
+export function goToLogin() {
+  if (document.getElementById("app")) location.hash = "#/cuenta";
+  else location.href = "./#/cuenta";
 }
 
 export async function signOut() {
@@ -277,12 +283,6 @@ export async function signOut() {
   } catch {
     // Sin localStorage no hay token que borrar.
   }
-  try {
-    sessionStorage.removeItem("caimanes-entered");
-  } catch {
-    // Ver leaveToSplash().
-  }
-
   // Best-effort: avísale al servidor sin esperar la respuesta (ya no
   // bloquea nada).
   try {
@@ -293,7 +293,7 @@ export async function signOut() {
 
   // location.reload() (no `location.href = "./"`): si ya estás en la raíz
   // sin hash, asignar "./" NO recarga en varios navegadores — y sin recarga
-  // el #splash-gate (que splash.js ya quitó del DOM al entrar) no vuelve, y
+  // el sitio seguiría pintado con la sesión vieja y
   // te quedas en la app como si nada hubiera pasado. reload() siempre
   // recarga. Se quita el hash antes para caer en Inicio, no en la pestaña
   // donde estabas. Con un respiro para que el velo alcance a subir.
@@ -334,16 +334,14 @@ export async function changePassword(newPassword) {
 // js/main.js.
 
 let containerEl = null;
-// "splash" (default, js/main.js): sin sesión, el link de abajo te regresa
-// a la pantalla de bienvenida (ver js/splash.js) para loguearte ahí — la
-// app normal no tiene su propio formulario. "inline" (admin.html, vía
-// js/admin-dues.js): esa página no tiene pantalla de bienvenida, así que
-// aquí sí hace falta el formulario completo, en el mismo lugar.
-let loginVariant = "splash";
+// "link" (default, js/main.js): sin sesión, un link a #/cuenta. "inline"
+// (admin.html): esa página no tiene router, así que lleva el formulario
+// completo en el mismo lugar.
+let loginVariant = "link";
 
 // Se llama una vez desde js/main.js/js/admin-dues.js al arrancar, y de
 // nuevo cada vez que cambia la sesión (ver onAuthStateChange arriba).
-export function mountAuthControl(el, { loginVariant: variant = "splash" } = {}) {
+export function mountAuthControl(el, { loginVariant: variant = "link" } = {}) {
   containerEl = el;
   loginVariant = variant;
   renderAuthControl();
@@ -359,13 +357,6 @@ export function renderAuthControl() {
   wireAuthControl();
 }
 
-// Sin sesión: en la app normal (variant "splash") el login ya no tiene su
-// propio formulario aquí — este link nomás te regresa a la pantalla de
-// bienvenida (ver js/splash.js, "Soy jugador"), que es donde de verdad se
-// hace. admin.html (variant "inline", ver mountAuthControl) sí necesita el
-// formulario completo en el mismo lugar — es una página aparte, sin esa
-// pantalla de bienvenida, y sin router de rutas (solo de secciones), así
-// que un link a "otra página" nunca hubiera funcionado ahí.
 function loggedOutMarkup() {
   if (loginVariant === "inline") {
     return `
@@ -379,7 +370,7 @@ function loggedOutMarkup() {
     `;
   }
   return `
-    <a href="#" class="auth-btn auth-btn-named" id="splash-login-link" aria-label="Iniciar sesión">
+    <a href="#/cuenta" class="auth-btn auth-btn-named" id="auth-login-link" aria-label="Iniciar sesión">
       <i class="fa-solid fa-right-to-bracket"></i>
       <span class="auth-btn-name">Iniciar sesión</span>
     </a>
@@ -388,10 +379,8 @@ function loggedOutMarkup() {
 
 function loggedInMarkup() {
   const player = playerId ? PLAYERS.find((p) => p.id === playerId) : null;
-  // Con jugador ya identificado el pill es un link directo a tu perfil. Sin
-  // vincular todavía (falta la fila en player_whitelist) no hay a qué
-  // perfil mandarte, así que se queda como una etiqueta fija — el `title`
-  // explica por qué en vez del texto que antes vivía en el panel.
+  // Con jugador ya ligado el pill es un link directo a tu perfil. Sin ligar
+  // todavía, lleva a #/cuenta (ahí se explica que falta que el admin la ligue).
   // Chip con tu foto (o iniciales) junto al nombre — foto fija de data.js
   // nomás, sin la personalizada de Storage: js/auth.js no puede importar
   // getAvatarUrl() de js/db.js (import circular, db.js ya importa de
@@ -404,16 +393,16 @@ function loggedInMarkup() {
          <span class="auth-btn-avatar" data-avatar="${playerId}">${renderAvatar(player, 28)}</span>
          <span class="auth-btn-name">#${player.number ?? "-"} - ${player.name}</span>
        </a>`
-    : `<span class="auth-btn auth-btn-in auth-btn-named" title="Tu cuenta todavía no está vinculada a un jugador — pídeselo al coach.">
-         <i class="fa-solid fa-user-check"></i>
-         <span class="auth-btn-name">Mi cuenta</span>
-       </span>`;
+    : `<a href="${document.getElementById("app") ? "" : "./"}#/cuenta" class="auth-btn auth-btn-in auth-btn-named" title="Tu cuenta todavía no está ligada a un jugador.">
+         <i class="fa-solid fa-user-clock"></i>
+         <span class="auth-btn-name">${escapeName(account?.display_name) || "Mi cuenta"}</span>
+       </a>`;
 
   return `
     <div class="auth-controls">
       ${pill}
       ${
-        isCoach()
+        isAdmin()
           ? `<a href="admin.html" class="auth-btn auth-btn-icon" id="auth-admin-btn" aria-label="Ir al Admin">
                <i class="fa-solid fa-user-gear"></i>
              </a>`
@@ -429,16 +418,7 @@ function loggedInMarkup() {
 function wireAuthControl() {
   containerEl.querySelector("#auth-signout-btn")?.addEventListener("click", () => signOut());
 
-  // "Iniciar sesión" de la app normal (variant "splash", ver
-  // loggedOutMarkup) — te regresa a la pantalla de bienvenida a loguearte
-  // ahí (mismo velo de salida que signOut, ver leaveToSplash arriba).
-  containerEl.querySelector("#splash-login-link")?.addEventListener("click", (e) => {
-    e.preventDefault();
-    leaveToSplash();
-  });
-
-  // Formulario inline de admin.html (ver loggedOutMarkup) — no existe en
-  // la app normal (variant "splash").
+  // Formulario inline de admin.html (ver loggedOutMarkup).
   const loginForm = containerEl.querySelector("#auth-login-form");
   if (loginForm) {
     const errorEl = containerEl.querySelector("#auth-login-error");
@@ -481,4 +461,8 @@ function wireAuthControl() {
       }
     });
   }
+}
+
+function escapeName(str) {
+  return String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
