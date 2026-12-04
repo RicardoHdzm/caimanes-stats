@@ -979,6 +979,23 @@ export const GAMES = [
     replayUrl: "https://www.facebook.com/100044345960156/videos/1829674711577814",
     vlogUrl: "https://www.youtube.com/watch?v=FOXE2CqWP1U",
   },
+  {
+    id: "g16",
+    season: 9,
+    date: "2026-12-03",
+    time: "19:00",
+    opponent: "Gallos",
+    weCloseBatting: null,
+    scoreUs: 14,
+    scoreThem: 8,
+    // Falta el box score (bateo, pitcheo, fildeo, outs y cambios): por ahora
+    // solo el marcador. Se captura en admin.html.
+    batting: [],
+    pitching: [],
+    fielding: [],
+    outs: [],
+    substitutions: [],
+  },
 ];
 
 // Juegos de PLAYOFFS — solo temporadas que llegaron a esta fase tienen
@@ -1147,7 +1164,7 @@ export const SCHEDULE = [
   // { id: "s1", date: "2026-10-27", time: "19:00", opponent: "Blockreto" }, // ya se jugó: es g13 en GAMES
   // { id: "s3", date: "2026-11-07", time: "17:00", opponent: "Gallos" }, // ya se jugó: es g14 en GAMES
   // { id: "s4", date: "2026-11-13", time: "19:00", opponent: "Santara" }, // ya se jugó: es g15 en GAMES
-  { id: "s5", date: "2026-12-03", time: "19:00", opponent: "Gallos" }, // era SD Padres; se cambió a Gallos (segunda vez en la temporada)
+  // { id: "s5", date: "2026-12-03", time: "19:00", opponent: "Gallos" }, // ya se jugó: es g16 en GAMES (era SD Padres; se cambió a Gallos)
 ];
 
 // Tabla de posiciones de la liga. Se copia tal cual la publica la liga: NO se
