@@ -3,7 +3,6 @@ import { playerName, gameResult, playoffStatus, gameMvp, gameHasMvp, battingTota
 import { heading, renderSortableTable, renderGlossary, coloredStat, renderPositionBadge, renderAvatar, escapeHtml, formatGameTime, ordinalTemporada } from "../ui.js";
 import { getCurrentPlayerId } from "../auth.js";
 import { getMvpVotes, setMvpVote, deleteMvpVote, getAvatarUrl } from "../db.js";
-import { renderComments } from "./comments.js";
 import { youtubeId } from "./vlogs.js";
 import { resultFlyer, openFlyer, shareButton } from "../flyers.js";
 
@@ -158,12 +157,18 @@ function rankParticipants(game, participantIds) {
 // aunque su tarjeta ya ni se muestre (fue justo lo que pasó en g9: un voto
 // por Javier Urquiza sobrevivió a que su noche dejara de ser top 6).
 export function mvpCandidateIds(game) {
-  const participantIds = new Set([
+  return new Set(rankParticipants(game, gameParticipantIds(game)));
+}
+
+// Quiénes jugaron (bateo, pitcheo o fildeo) — los únicos que pueden votar
+// por el MVP de ese juego (la base lo exige con played_in, ver
+// supabase/v2.sql). Un voto viejo de alguien que no jugó no cuenta.
+export function gameParticipantIds(game) {
+  return new Set([
     ...(game.batting ?? []).map((l) => l.playerId),
     ...(game.pitching ?? []).map((l) => l.playerId),
     ...(game.fielding ?? []).map((l) => l.playerId),
   ]);
-  return new Set(rankParticipants(game, participantIds));
 }
 
 // `mvpBadgeSlot` es el badge de "MVP: nombre" debajo de "Ver replay" (ver
@@ -287,7 +292,9 @@ function renderMvpVote(container, game, participantIds, mvpBadgeSlot, isLatest) 
     // Un voto por alguien que ya no está en la boleta (juego editado después
     // de votado — ver mvpCandidateIds) no debe contar ni para el líder ni
     // para el conteo de nadie: se descarta aquí, no solo al no dibujarlo.
-    const rows = (await getMvpVotes(gameId)).filter((r) => candidateIdSet.has(r.voted_player_id));
+    const rows = (await getMvpVotes(gameId)).filter(
+      (r) => candidateIdSet.has(r.voted_player_id) && participantIds.has(r.voter_player_id)
+    );
     const counts = new Map();
     for (const r of rows) counts.set(r.voted_player_id, (counts.get(r.voted_player_id) ?? 0) + 1);
     const myId = getCurrentPlayerId();
@@ -781,5 +788,4 @@ export function renderJuegoDetalle(container, gameId) {
     )
     .join("");
 
-  renderComments(container, { contextType: "game", contextId: game.id });
 }

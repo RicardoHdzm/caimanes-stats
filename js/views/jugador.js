@@ -40,7 +40,7 @@ import {
 import { DEFENSE_POSITIONS } from "../lineup.js";
 import { renderLockedComparison } from "./comparar.js";
 import { openFlyer, shareButton, playerStatsFlyer, playerGameFlyer } from "../flyers.js";
-import { mvpCandidateIds, isLatestGame } from "./juego.js";
+import { mvpCandidateIds, gameParticipantIds, isLatestGame } from "./juego.js";
 
 // Tamaño del avatar grande del perfil (ver renderJugadorDetalle) — una sola
 // constante para los 3 lugares que lo pintan (inicial, y las dos veces que
@@ -275,9 +275,11 @@ export function mvpCountsFromVotes(perGameVotes, games = GAMES) {
     }
     if (game && isLatestGame(game)) return;
     const candidateIds = game ? mvpCandidateIds(game) : null;
+    const voters = game ? gameParticipantIds(game) : null;
     const tally = new Map();
     for (const v of votes) {
       if (candidateIds && !candidateIds.has(v.voted_player_id)) continue;
+      if (voters && !voters.has(v.voter_player_id)) continue;
       tally.set(v.voted_player_id, (tally.get(v.voted_player_id) ?? 0) + 1);
     }
     const sorted = [...tally.entries()].sort((a, b) => b[1] - a[1]);
