@@ -2,7 +2,7 @@ import { ROSTER, TEAM, CURRENT_SEASON } from "../data.js";
 import { gamesPlayedByPlayer, currentSeasonGames, displayPositions, seasonStatGames, battingTotals, pitchingTotals } from "../stats.js";
 import { heading, renderAvatar, renderGlossary, escapeHtml, ordinalTemporada } from "../ui.js";
 import { getCurrentPlayerId } from "../auth.js";
-import { getDuesMap, cachedPositionOverrides } from "../db.js";
+import { getDuesMap } from "../db.js";
 import { hydrateAvatars } from "./resumen.js";
 
 // Apariciones mínimas para tener derecho a jugar playoffs en esta liga.
@@ -96,14 +96,10 @@ export function renderRoster(container) {
   heading(container, "Roster");
 
   const played = gamesPlayedByPlayer(currentSeasonGames());
-  // Posiciones personalizadas ya precargadas (durante la pantalla de
-  // bienvenida, ver preloadOverrides): se leen SÍNCRONO aquí para que las
-  // tarjetas salgan con las del perfil desde el primer render, sin swap. Sin
-  // precarga (o sin señal), el Map viene vacío y se usa la de data.js.
-  // Lo que se MUESTRA (y filtra) son las más jugadas esta temporada (ver
-  // displayPositions en js/stats.js); la registrada solo desempata y sirve
-  // de respaldo mientras no haya juegos.
-  const positionOverrides = cachedPositionOverrides();
+  // Lo que se MUESTRA (y filtra) son las posiciones más jugadas esta
+  // temporada (ver displayPositions en js/stats.js); la registrada (la que
+  // cada jugador eligió en su perfil) solo desempata y sirve de respaldo
+  // mientras no haya juegos.
   // Números de la temporada para la parte de atrás de las tarjetas.
   const statGames = seasonStatGames();
   const batById = new Map(battingTotals(statGames).map((r) => [r.playerId, r]));
@@ -111,7 +107,7 @@ export function renderRoster(container) {
   // Por número; los que todavía no tienen van al final.
   const rows = ROSTER.map((p) => ({
     ...p,
-    position: displayPositions(p.id, positionOverrides.get(p.id) ?? p.position, { withDH: true }),
+    position: displayPositions(p.id, p.position, { withDH: true }),
     gamesPlayed: played.get(p.id) ?? 0,
   })).sort((a, b) => (a.number || Infinity) - (b.number || Infinity));
 

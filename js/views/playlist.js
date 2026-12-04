@@ -1,13 +1,11 @@
 // Playlist del equipo: todas las canciones de entrada (walk-up songs) en un
 // solo lugar. Pública (antes era solo con sesión; sin Supabase ya no hay
 // cuentas) — mismo dato que la canción de cada quien en su perfil (ver
-// js/views/jugador.js), aquí nomás juntado. Progresivo, como el resto del
-// sitio: primero pinta con lo fijo de data.js, y si llegan personalizadas
-// de Supabase (getAllWalkupOverrides) se repinta con esas. Solo salen las
-// canciones reales (ver hasRealWalkup en js/ui.js).
+// js/views/jugador.js), aquí nomás juntado. Solo salen las canciones
+// reales (ver hasRealWalkup en js/ui.js).
 import { ROSTER } from "../data.js";
 import { heading, renderAvatar, escapeHtml, safeWalkupUrl, hasRealWalkup } from "../ui.js";
-import { getAllWalkupOverrides, getAvatarUrl } from "../db.js";
+import { getAvatarUrl } from "../db.js";
 import { playTrack, currentTrackId, loadSpotifyApi } from "../miniplayer.js";
 
 // Con link válido, el play abre el minireproductor (ver js/miniplayer.js;
@@ -148,11 +146,6 @@ export function renderPlaylist(container) {
   });
 
   draw(new Map());
-
-  getAllWalkupOverrides().then((overrides) => {
-    if (overrides.size === 0) return;
-    draw(overrides);
-  });
 
   // Listo para escribir en computadora; en celular no, para que no salte el
   // teclado apenas se abre la página.

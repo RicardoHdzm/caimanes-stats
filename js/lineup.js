@@ -6,7 +6,6 @@ import { battingTotals, pitchingTotals, fieldingTotals, playerName, seasonStatGa
 import { renderSortableTable, renderPositionBadge } from "./ui.js";
 import { getCurrentPlayerId } from "./auth.js";
 import { SCHEDULE, ROSTER, CURRENT_SEASON } from "./data.js";
-import { cachedPositionOverrides } from "./db.js";
 import { lineupFlyer, openFlyer, shareButton } from "./flyers.js";
 
 export const DEFENSE_POSITIONS = ["P", "C", "1B", "2B", "3B", "SS", "LF", "CF", "RF"];
@@ -343,10 +342,8 @@ export function lineupStatsById(roster) {
   );
 }
 
-// El roster completo como lo usa la pestaña Alineación. Posiciones
-// personalizadas (ver "Editar mis posiciones" en el perfil): ya vienen del
-// cache precargado (preloadOverrides en js/db.js), se leen SÍNCRONO; sin
-// precarga/señal el Map viene vacío y se usa la de data.js.
+// El roster completo como lo usa la pestaña Alineación. La posición
+// registrada es la de cada jugador en PLAYERS (la que eligió en su perfil).
 //
 // `position` = las MÁS JUGADAS (ver displayPositions en js/stats.js), a
 // petición expresa — vacía si nunca ha jugado en el campo (solo JD/JC o sin
@@ -354,9 +351,8 @@ export function lineupStatsById(roster) {
 // La registrada queda en `registeredPosition` como último recurso del
 // motor (ver assignDefense arriba).
 export function alineacionRoster() {
-  const overrides = cachedPositionOverrides();
   return ROSTER.map((p) => {
-    const registered = overrides.get(p.id) ?? p.position ?? "";
+    const registered = p.position ?? "";
     return { ...p, registeredPosition: registered, position: displayPositions(p.id, registered, { fallback: false }) };
   });
 }

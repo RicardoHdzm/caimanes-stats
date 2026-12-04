@@ -22,7 +22,6 @@ import {
 } from "./lineup.js";
 import { initAuth } from "./auth.js";
 import { displayPositions } from "./stats.js";
-import { getAllPositionOverrides } from "./db.js";
 import { escapeHtml, renderAvatar, renderSortableTable, formatGameTime } from "./ui.js";
 import { lineupFlyer, openFlyer, shareButton } from "./flyers.js";
 
@@ -50,13 +49,11 @@ function withTimeout(promise, fallback) {
 // player_positions, si no getClient() sigue en null.
 await withTimeout(initAuth(), null);
 
-// Posiciones personalizadas (ver "Editar mis posiciones" en el perfil) se
-// mezclan ANTES de armar la lista de asistentes. `position` = las MÁS
-// JUGADAS (ver displayPositions en js/stats.js); la registrada queda en
+// `position` = las MÁS JUGADAS (ver displayPositions en js/stats.js); la
+// registrada (la que cada jugador eligió en su perfil) queda en
 // `registeredPosition`.
-const positionOverrides = (await withTimeout(getAllPositionOverrides(), null)) ?? new Map();
 const roster = ROSTER.map((p) => {
-  const registered = positionOverrides.get(p.id) ?? p.position ?? "";
+  const registered = p.position ?? "";
   return { ...p, registeredPosition: registered, position: displayPositions(p.id, registered) };
 }).sort((a, b) => a.name.localeCompare(b.name, "es"));
 const playerById = new Map(roster.map((p) => [p.id, p]));
