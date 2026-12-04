@@ -1,7 +1,29 @@
 {
   "rewrites": [
-    { "source": "/softbol", "destination": "/index.html" },
-    { "source": "/futbol", "destination": "/fc.html" }
+    {
+      "source": "/softbol",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/futbol",
+      "destination": "/fc.html"
+    }
   ],
-  "redirects": [{ "source": "/fc.html", "destination": "/futbol", "permanent": true }]
+  "redirects": [
+    {
+      "source": "/fc.html",
+      "destination": "/futbol",
+      "permanent": true
+    },
+    {
+      "source": "/caimanx.html",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/caimanx",
+      "destination": "/",
+      "permanent": false
+    }
+  ]
 }

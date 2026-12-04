@@ -10247,15 +10247,6 @@ body.is-sport-picker main {
   background: url("../assets/soccer-home.jpg?v=2") 72% 50% / cover no-repeat;
 }
 
-.sp-media--padel {
-  background: url("../assets/padel-home.jpg") 50% 62% / cover no-repeat;
-}
-
-/* Gaming (clase "esports" por dentro): assets/gaming.jpeg, tal cual. */
-.sp-media--esports {
-  background: url("../assets/gaming.jpeg") 55% 50% / cover no-repeat;
-}
-
 /* ---- Barra de arriba: organización y redes ---- */
 .sp-top {
   position: relative;
@@ -10579,16 +10570,6 @@ body.is-sport-picker main {
 
 .sp-stage .sp-logo--fc {
   width: clamp(188px, 22.5vw, 357px);
-}
-
-.sp-stage .sp-logo--padel {
-  width: clamp(210px, 25vw, 400px);
-}
-
-/* CaimanX (cuadrado, mucha tinta roja): un poco más chico que el de sóftbol
-   para que pesen igual. */
-.sp-stage .sp-logo--esports {
-  width: clamp(180px, 21.5vw, 340px);
 }
 
 /* Pantallas medianas: más espacio para la lista que para el logo. */

@@ -2,9 +2,8 @@
 // nombres en grande, uno debajo del otro; el que señalas se pinta sólido,
 // cambia el fondo a su foto y a la derecha sale su logo. Con el mouse
 // encima, el nombre del deporte rueda hacia arriba y entra el del equipo. Sóftbol (Caimanes de Villas, #/softbol) y Fútbol
-// (Caimanes FC, /futbol → fc.html, ver vercel.json) y Gaming (CaimanX, caimanx.html) son link; Pádel
-// (Caimanes Padel Squad) todavía no. Mientras nadie señala, el fondo va
-// rotando solo entre los cuatro; la línea roja debajo del nombre activo se
+// (Caimanes FC, /futbol → fc.html, ver vercel.json). Mientras nadie señala, el fondo va
+// rotando solo entre los deportes; la línea roja debajo del nombre activo se
 // va llenando y, al llenarse, pasa al siguiente.
 // Sin header, barra de juegos ni footer: js/main.js le pone a <body> la clase
 // .is-sport-picker mientras esta pantalla está abierta.
@@ -18,7 +17,7 @@ const ORG_NAME = "Caimanes.Team";
 // fa-whatsapp, fa-youtube...).
 const SOCIALS = [{ label: "Instagram", icon: "fa-instagram", url: "https://www.instagram.com/caimanes.team/" }];
 
-// Los cuatro deportes, en orden. `href: null` = todavía "Próximamente".
+// Los deportes, en orden. `href: null` = todavía "Próximamente".
 // `teamLines`: el nombre del equipo partido en dos renglones — es lo que
 // aparece en lugar del deporte al pasar el mouse (el segundo, en rojo).
 // Las fotos de fondo van en css/styles.css (.sp-media--<key>). Si se reemplaza un logo con el mismo
@@ -41,24 +40,6 @@ const ALL_SPORTS = [
     teamLines: ["Caimanes", "Football Club"],
     href: "futbol",
     logo: fcLogoHtml(220, "sp-logo sp-logo--fc"),
-  },
-  {
-    key: "padel",
-    name: "Pádel",
-    team: "Caimanes Padel Squad",
-    teamLines: ["Caimanes", "Padel Squad"],
-    href: null,
-    hidden: true,
-    logo: `<img src="assets/logos/padel.png" alt="" class="sp-logo sp-logo--padel" />`,
-  },
-  {
-    key: "esports",
-    name: "Gaming",
-    team: "CaimanX Gaming",
-    teamLines: ["CaimanX", "Gaming"],
-    href: "caimanx.html",
-    hidden: true,
-    logo: `<img src="assets/logos/caimanx.png?v=5" alt="" class="sp-logo sp-logo--esports" />`,
   },
 ];
 
