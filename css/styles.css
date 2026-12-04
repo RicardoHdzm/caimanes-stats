@@ -766,6 +766,88 @@ body::before,
   text-align: center;
 }
 
+/* ---- #/cuenta: iniciar sesión / crear cuenta (js/views/cuenta.js) ---- */
+.account-card {
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.account-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-alt);
+}
+
+.account-tab {
+  flex: 1;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.account-tab.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.account-link {
+  align-self: center;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: var(--text-2xs);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.account-link:hover {
+  color: var(--text);
+}
+
+.leader-card .account-status-title {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 800;
+  font-style: normal;
+  text-transform: uppercase;
+}
+
+.account-player {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.account-player .auth-hint {
+  margin: 0;
+  text-align: left;
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.account-actions .auth-submit {
+  padding: 10px 22px;
+}
+
 /* .leader-card p (más abajo) le gana en especificidad a un solo .auth-error/
    .auth-hint e impone su tamaño grande en itálicas — mismo problema y
    mismo arreglo de "doble clase" que ya usa .leader-card .leader-note más
@@ -4506,39 +4588,6 @@ button.mvp-vote-card:active {
 
 .footer code {
   color: var(--text);
-}
-
-
-/* ---- Muro / feed de Inicio (js/views/feed.js) ----
-   Cuadrícula de 4 columnas en escritorio, tarjetas CUADRADAS (aspect-ratio 1,
-   a petición expresa). Va bajando: 3 en escritorio angosto, 2 en tablet, 1
-   en celular — ahí las tarjetas dejan de ser cuadradas (a lo ancho de la
-   pantalla un cuadrado sería enorme) y toman su alto natural. */
-.feed {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-}
-
-@media (max-width: 1200px) {
-  .feed {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-
-@media (max-width: 900px) {
-  .feed {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 640px) {
-  .feed {
-    grid-template-columns: 1fr;
-  }
-
-  
 }
 
 
