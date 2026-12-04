@@ -13,7 +13,7 @@
 //
 // La posición la pone el admin, no el jugador. Foto: se sube en cuanto se
 // elige. Canción + cumpleaños: un solo "Guardar cambios". Contraseña: aparte.
-import { heading, renderAvatar, escapeHtml } from "../ui.js";
+import { heading, renderAvatar, escapeHtml, isSpotifyTrackUrl } from "../ui.js";
 import { getSession, changePassword } from "../auth.js";
 import { getAvatarUrl, uploadAvatar, compressAvatar } from "../avatars.js";
 
@@ -79,7 +79,7 @@ export function renderProfileEditor(container, cfg) {
       <h3 class="profile-edit-title">Canción de entrada</h3>
       <label>Título<input type="text" name="title" maxlength="120" value="${escapeHtml(walkup.title ?? "")}"></label>
       <label>Artista<input type="text" name="artist" maxlength="120" value="${escapeHtml(walkup.artist ?? "")}"></label>
-      <label>Link (Spotify, YouTube…)<input type="url" name="url" maxlength="500" value="${escapeHtml(walkup.url ?? "")}"></label>
+      <label>Link de Spotify<input type="url" name="url" maxlength="500" placeholder="https://open.spotify.com/track/…" value="${escapeHtml(walkup.url ?? "")}"></label>
 
       <h3 class="profile-edit-title">Cumpleaños</h3>
       <div class="bday-inputs">
@@ -161,6 +161,7 @@ export function renderProfileEditor(container, cfg) {
     const month = Number(f.month) || null;
     msg.hidden = true;
     if (!title && (artist || url)) return showMsg(msg, "Ponle un título a tu canción.", false);
+    if (url && !isSpotifyTrackUrl(url)) return showMsg(msg, "El link tiene que ser de una canción de Spotify (open.spotify.com/track/…).", false);
     if (!!day !== !!month) return showMsg(msg, "Para el cumpleaños elige día y mes.", false);
 
     btn.disabled = true;

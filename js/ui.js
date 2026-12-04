@@ -392,3 +392,19 @@ export function heading(container, text, subtitle) {
     container.appendChild(p);
   }
 }
+
+// Link de canción de entrada: solo canciones de Spotify
+// (open.spotify.com/track/ID, con o sin /intl-es/ y ?si=...), que es lo
+// que sabe tocar el minireproductor (js/miniplayer.js).
+export function isSpotifyTrackUrl(raw) {
+  try {
+    const u = new URL(String(raw).trim());
+    return (
+      u.protocol === "https:" &&
+      u.hostname === "open.spotify.com" &&
+      /^\/(?:intl-[a-z-]+\/)?track\/[A-Za-z0-9]+\/?$/.test(u.pathname)
+    );
+  } catch {
+    return false;
+  }
+}

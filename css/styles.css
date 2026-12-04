@@ -6711,6 +6711,12 @@ a.home-sponsor-card:hover {
   }
 }
 
+/* En el selector de deporte (#/) no va: esa pantalla siempre es oscura. */
+html[data-boot="picker"] .theme-switch,
+body.is-sport-picker .theme-switch {
+  display: none;
+}
+
 /* En escritorio el minireproductor ocupa la esquina inferior derecha:
    mientras suena, el interruptor se pasa a la izquierda. */
 @media (min-width: 900px) {

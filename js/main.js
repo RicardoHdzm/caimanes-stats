@@ -435,7 +435,11 @@ document.addEventListener("click", () => toggleMoreSheet(false));
 const MORE_TAB_IDS = new Set(MORE_TABS.map((t) => t.tab));
 let booted = false;
 
-function render() {
+// animate: solo al navegar (clic en un link, atrás/adelante). Los repintados
+// por sesión, datos nuevos o señal que regresa van sin animación: el
+// translateY de .page-enter hacía brincar la página (y asomar la barra de
+// scroll) justo después de abrirla.
+function render({ animate = false } = {}) {
   const myId = getCurrentPlayerId();
   // Los 3 lugares donde puede aparecer "Mi Perfil" (nav de escritorio,
   // barra de abajo, y ahora también el grid de "Más" — ver APPS_TOP
@@ -496,7 +500,7 @@ function render() {
   // animación: el fundido desde transparente dejaba ver el fondo de la
   // página (claro en el tema Sol) antes que el hero.
   app.classList.remove("page-enter");
-  if (booted) {
+  if (booted && animate && route.tab !== "home") {
     void app.offsetWidth;
     app.classList.add("page-enter");
   }
@@ -547,7 +551,7 @@ function startApp() {
 // cuando llegan los dos eventos.
 function onNavigate() {
   if (!appStarted || location.href === lastUrl) return;
-  render();
+  render({ animate: true });
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", onNavigate);

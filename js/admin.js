@@ -5,7 +5,7 @@
 import { PLAYERS, GAMES, SEASONS, CURRENT_SEASON, PLAYOFFS, SCHEDULE, INJURED, MANAGERS, DATA_READY } from "./data.js";
 import { FC_PLAYERS } from "./fc/data.js";
 import { initAuth, mountAuthControl, isAdmin, configureAuth } from "./auth.js";
-import { escapeHtml } from "./ui.js";
+import { escapeHtml, isSpotifyTrackUrl } from "./ui.js";
 import { saveRow, deleteRow, nextSort, saveSite, reloadSoftbol, reloadFc } from "./admin-data.js";
 import { renderDues, initDues } from "./admin-dues.js";
 import { renderFcDues, initFcDues } from "./admin-fc-dues.js";
@@ -782,6 +782,7 @@ savePlayerBtn.addEventListener("click", () =>
       const artist = playerField("walkupArtist").value.trim();
       const url = playerField("walkupUrl").value.trim();
       if (artist) player.walkup.artist = artist;
+      if (url && !isSpotifyTrackUrl(url)) throw new Error("El link de la canción tiene que ser de una canción de Spotify (open.spotify.com/track/…).");
       if (url) player.walkup.url = url;
     } else {
       delete player.walkup;
