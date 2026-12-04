@@ -279,6 +279,10 @@ export async function resetPassword(email) {
 export function loginErrorMessage(error) {
   const status = error?.status;
   const msg = String(error?.message ?? "").toLowerCase();
+  // Límite de correos de Supabase (crear cuenta y "olvidé mi contraseña"
+  // mandan correo): es de todo el proyecto, no de quien lo intenta.
+  if (msg.includes("email rate limit") || msg.includes("over_email_send_rate_limit"))
+    return "Por ahora no se pueden mandar más correos — intenta de nuevo en un rato.";
   if (status === 429) return "Demasiados intentos seguidos — espera un momento y vuelve a intentar.";
   if (!status) return "No se pudo conectar — revisa tu señal e intenta de nuevo.";
   if (msg.includes("email not confirmed")) return "Todavía no confirmas tu correo — revisa tu bandeja (y spam).";

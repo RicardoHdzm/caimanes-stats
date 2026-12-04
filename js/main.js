@@ -21,7 +21,7 @@ import { renderJugadorDetalle } from "./views/jugador.js";
 import { renderMedallasGuide } from "./views/medallas.js";
 import { renderCuenta } from "./views/cuenta.js";
 import { renderProfileEditor } from "./views/editar-perfil.js";
-import { initAuth, configureAuth, mountAuthControl, getCurrentPlayerId, getSession, isAdmin, signOut, hasStoredSession } from "./auth.js";
+import { initAuth, configureAuth, getClient, mountAuthControl, getCurrentPlayerId, getSession, isAdmin, signOut, hasStoredSession } from "./auth.js";
 import { getAvatarUrl, saveMyProfile } from "./db.js";
 import { SUPABASE_CONFIGURED } from "./supabase-config.js";
 import { ordinalTemporada, escapeHtml, formatGameTime } from "./ui.js";
@@ -527,6 +527,19 @@ function renderEditarPerfil(container) {
     backHref: `#/jugador/${id}`,
     avatarKey: id,
     saveProfile: saveMyProfile,
+    // La foto queda también en los datos del jugador (players.data.avatar,
+    // ver supabase/v4.sql) para que salga en todas las pantallas.
+    afterPhotoUpload: async (url) => {
+      const { error } = await getClient().rpc("set_my_photo", { url });
+      if (error) throw error;
+      const player = PLAYERS.find((p) => p.id === id);
+      if (player) player.avatar = url;
+      try {
+        localStorage.removeItem("caimanes:data:softbol");
+      } catch {
+        // Sin localStorage: la próxima vez se pide igual.
+      }
+    },
   });
 }
 
