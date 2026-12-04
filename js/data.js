@@ -1029,6 +1029,7 @@ export const GAMES = [
     ],
     substitutions: [],
     replayUrl: "https://www.facebook.com/100044345960156/videos/1712189680502440/",
+    mvp: "p26", // Marco Olivas
   },
 ];
 
