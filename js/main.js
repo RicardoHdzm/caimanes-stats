@@ -548,7 +548,7 @@ window.addEventListener("caimanes:data-changed", () => {
 
 // Foto personalizada de Storage para el chip de tu cuenta en el header (ver
 // loggedInMarkup() en js/auth.js) — mismo "pinta fijo, luego hidrata" que ya
-// usan hydrateAvatars() en resumen.js/playlist.js/comments.js/jugador.js.
+// usan hydrateAvatars() en resumen.js/playlist.js/jugador.js.
 // Aparte de render(): el chip vive en #auth-slot (fuera de `app`), que
 // renderAuthControl() ya repinta solo en cada cambio de sesión — esto nomás
 // lo completa cuando sí hay foto en Storage. js/auth.js no puede llamar a
