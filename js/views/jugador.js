@@ -26,17 +26,8 @@ import {
   ordinalTemporada,
 } from "../ui.js";
 import { renderTrendChart } from "../charts.js";
-import { getCurrentPlayerId, changePassword } from "../auth.js";
-import {
-  setWalkup,
-  setPosition,
-  playerProfile,
-  setProfile,
-  getDuesForPlayer,
-  getAvatarUrl,
-  uploadAvatar,
-  getMvpVotes,
-} from "../db.js";
+import { getCurrentPlayerId } from "../auth.js";
+import { playerProfile, getDuesForPlayer, getAvatarUrl, getMvpVotes } from "../db.js";
 import { DEFENSE_POSITIONS } from "../lineup.js";
 import { renderLockedComparison } from "./comparar.js";
 import { openFlyer, shareButton, playerStatsFlyer, playerGameFlyer } from "../flyers.js";
@@ -50,14 +41,6 @@ const PROFILE_AVATAR_SIZE = 190;
 function formatAvg(h, ab) {
   if (!ab) return ".000";
   return (h / ab).toFixed(3).replace(/^0\./, ".");
-}
-
-// "NOMBRE DE CANCION" / "nombre de cancion" -> "Nombre De Cancion" — al
-// guardar la canción de entrada (ver el botón de Guardar más abajo), para
-// que la playlist no se vea con un tipografiado distinto por cada quien
-// según cómo la haya escrito.
-function toTitleCase(text) {
-  return text.replace(/\S+/g, (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase());
 }
 
 // "Debut: 2023 - 2da Temporada - Liga Gaspasa" — solo si el jugador trae
@@ -742,25 +725,6 @@ export function renderAchievements(player, games = seasonStatGames()) {
   return chips;
 }
 
-// Comprime la foto de perfil en el navegador antes de subirla — una foto de
-// celular pesa varios MB y aquí se ve nomás a 120px, así que no tiene caso
-// guardar el original. Reescala (si hace falta) a un máximo de 640px por
-// lado y la reconvierte a JPEG con compresión; cualquier formato de entrada
-// (PNG, WEBP...) sale como JPEG.
-async function compressAvatar(file, maxSize = 640, quality = 0.82) {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, maxSize / Math.max(bitmap.width, bitmap.height));
-  const width = Math.round(bitmap.width * scale);
-  const height = Math.round(bitmap.height * scale);
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  canvas.getContext("2d").drawImage(bitmap, 0, 0, width, height);
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("No se pudo procesar la imagen."))), "image/jpeg", quality);
-  });
-}
-
 export function renderJugadorDetalle(container, playerId) {
   const player = PLAYERS.find((p) => p.id === playerId);
 
@@ -797,9 +761,7 @@ export function renderJugadorDetalle(container, playerId) {
     // En el perfil, con su nombre completo ("Shortstop", no "SS").
     return shown ? renderPositionBadges(shown, { full: true }) : "";
   };
-  // Bio + cumpleaños del perfil social (player_profiles), ya precargados
-  // (ver preloadProfiles) — se leen SÍNCRONO, sin swap. `profile` puede ser
-  // null (nadie lo ha llenado); `.bio` string vacío, mes/día null.
+  // Cumpleaños (null si no lo puso).
   const profile = playerProfile(player);
   // TEAM.gamesInSeason (no games.length): es el total de la temporada, no
   // solo los que ya se han capturado — así la barra de verdad avanza hacia
@@ -835,7 +797,7 @@ export function renderJugadorDetalle(container, playerId) {
           <span id="profile-avatar-img">${renderAvatar(player, PROFILE_AVATAR_SIZE)}</span>
           ${
             isOwnProfile
-              ? '<div class="profile-avatar-overlay" id="profile-avatar-overlay" role="button" tabindex="0" aria-label="Cambiar foto de perfil"><i class="fa-solid fa-camera"></i></div>'
+              ? '<a href="#/editar-perfil" class="profile-avatar-overlay" aria-label="Cambiar foto de perfil"><i class="fa-solid fa-camera"></i></a>'
               : ""
           }
         </div>
@@ -846,7 +808,6 @@ export function renderJugadorDetalle(container, playerId) {
         </div>
         <div class="profile-hero-name">${escapeHtml(nameWords.join(" "))}${lastName ? ` <span>${escapeHtml(lastName)}</span>` : ""}</div>
         <div class="profile-hero-name-positions" id="position-display">${shownPositions(currentPosition)}</div>
-        <p class="profile-bio" id="profile-bio"${profile?.bio ? "" : " hidden"}>${profile?.bio ? escapeHtml(profile.bio) : ""}</p>
         <div class="profile-hero-meta-row" id="profile-birthday-slot">${renderBirthday(profile)}</div>
         <div id="walkup-display">${renderWalkup(player.walkup)}</div>
         <div class="profile-attendance">
@@ -1128,24 +1089,7 @@ export function renderJugadorDetalle(container, playerId) {
     });
   }
 
-  // ---- Posiciones registradas y canción de entrada: valores de arranque ----
-  //
-  // La CANCIÓN (walkup) se pinta primero con la de data.js y, si el jugador
-  // la personalizó, la fila de player_walkups la reemplaza en cuanto llega
-  // (progresivo). Las POSICIONES no: ya se resolvieron síncrono arriba
-  // (currentPosition, del cache precargado) y #position-display salió con
-  // la correcta desde el primer render — sin swap, a petición expresa.
-  const positionDisplay = hero.querySelector("#position-display");
-
-  // Estado de bio/cumpleaños en vivo (ver "Estado y cumpleaños" en el panel
-  // de editar) — arranca del cache precargado.
-  let currentProfile = profile ? { ...profile } : { bio: "", birthdayMonth: null, birthdayDay: null };
-  const bioDisplay = hero.querySelector("#profile-bio");
-  const birthdaySlot = hero.querySelector("#profile-birthday-slot");
-
-  let currentWalkup = player.walkup ?? null;
-  const walkupDisplay = hero.querySelector("#walkup-display");
-  if (currentWalkup?.title) {
+  if (player.walkup?.title) {
     addAchievementMedal({
       icon: "fa-solid fa-music",
       label: "Greatests Hits",
@@ -1154,82 +1098,19 @@ export function renderJugadorDetalle(container, playerId) {
     });
   }
 
-  // ---- Editar perfil: un solo botón, un solo panel ----
-  //
-  // Posiciones, canción de entrada y contraseña vivían cada una detrás de
-  // su propio botón — se juntan en un solo "Editar perfil" para no llenar
-  // el perfil de botones repetidos. Cada sección conserva su propio botón
-  // de guardar (son 3 escrituras independientes a Supabase, no una sola),
-  // solo el mostrar/ocultar se comparte. "Salir" ya no vive aquí — está en
-  // el menú del botón de cuenta del header (ver js/auth.js).
+  // ---- Tu propio perfil: "Editar perfil" (página aparte, #/editar-perfil,
+  // ver js/views/editar-perfil.js) y "Compartir mi perfil". ----
   if (isOwnProfile) {
     const slot = hero.querySelector("#profile-edit-slot");
     slot.innerHTML = `
-      <button type="button" class="walkup-edit-btn" id="profile-edit-toggle">
+      <a href="#/editar-perfil" class="walkup-edit-btn">
         <i class="fa-solid fa-pen"></i> Editar perfil
-      </button>
+      </a>
       <button type="button" class="walkup-edit-btn" id="share-profile-btn">
         <i class="fa-solid fa-share-nodes"></i> Compartir mi perfil
       </button>
-      <div id="profile-edit-collapse" class="profile-edit-collapse">
-      <div id="profile-edit-panel" class="walkup-edit-form auth-form">
-        <div class="profile-edit-modal-header">
-          <h3>Editar perfil</h3>
-          <button type="button" class="profile-edit-close" id="profile-edit-close-btn" aria-label="Cerrar">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
-        </div>
-        <p class="profile-edit-heading">Foto de perfil</p>
-        <label class="avatar-edit-label">
-          <i class="fa-solid fa-camera"></i> Subir foto
-          <input type="file" accept="image/*" id="avatar-input" hidden>
-        </label>
-        <p class="auth-error" id="avatar-error" hidden></p>
-
-        <p class="profile-edit-heading">Posiciones</p>
-        <p class="auth-hint">Elige hasta 3, en el orden que prefieras.</p>
-        <div class="pos-filter-row" id="position-picker">
-          ${DEFENSE_POSITIONS.map((pos) => `<button type="button" class="pos-filter-chip" data-pos="${pos}">${pos}</button>`).join("")}
-        </div>
-        <p class="auth-error" id="position-error" hidden></p>
-        <button type="button" class="auth-submit" id="position-save-btn">Guardar posiciones</button>
-
-        <p class="profile-edit-heading">Canción de entrada</p>
-        <label>Título<input type="text" id="walkup-title-input" maxlength="120"></label>
-        <label>Artista<input type="text" id="walkup-artist-input" maxlength="120"></label>
-        <label>Link (Spotify, YouTube...)<input type="url" id="walkup-url-input" maxlength="500"></label>
-        <p class="auth-error" id="walkup-error" hidden></p>
-        <button type="button" class="auth-submit" id="walkup-save-btn">Guardar canción</button>
-
-        <p class="profile-edit-heading">Estado y cumpleaños</p>
-        <label>Estado / bio<textarea id="bio-input" maxlength="160" rows="2" placeholder="Algo corto sobre ti..."></textarea></label>
-        <div class="bday-inputs">
-          <label>Día
-            <select id="bday-day-input">
-              <option value="">—</option>
-              ${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("")}
-            </select>
-          </label>
-          <label>Mes
-            <select id="bday-month-input">
-              <option value="">—</option>
-              ${MONTHS_ES.map((mo, i) => `<option value="${i + 1}">${mo.charAt(0).toUpperCase() + mo.slice(1)}</option>`).join("")}
-            </select>
-          </label>
-        </div>
-        <p class="auth-error" id="profile-error" hidden></p>
-        <button type="button" class="auth-submit" id="profile-save-btn">Guardar estado</button>
-
-        <p class="profile-edit-heading">Contraseña</p>
-        <label>Nueva contraseña<input type="password" id="password-input" minlength="6" autocomplete="new-password"></label>
-        <p class="auth-error" id="password-error" hidden></p>
-        <p class="auth-ok" id="password-ok" hidden>Contraseña actualizada.</p>
-        <button type="button" class="auth-submit" id="password-save-btn">Cambiar contraseña</button>
-      </div>
-      </div>
     `;
 
-    // --- Compartir mi perfil ---
     const shareBtn = slot.querySelector("#share-profile-btn");
     shareBtn.addEventListener("click", async () => {
       const url = `${location.origin}${location.pathname}#/jugador/${player.id}`;
@@ -1251,262 +1132,6 @@ export function renderJugadorDetalle(container, playerId) {
       } catch {
         // Sin Web Share ni Clipboard disponible no hay mucho más que hacer.
       }
-    });
-
-    // --- Foto de perfil ---
-    const avatarInput = slot.querySelector("#avatar-input");
-    const avatarError = slot.querySelector("#avatar-error");
-
-    // Overlay de cámara al pasar el mouse sobre tu propia foto (ver
-    // .profile-avatar-overlay en css/styles.css) — mismo <input type="file">
-    // de "Editar perfil" de arriba, solo un atajo más directo: no hace
-    // falta abrir el panel entero nada más para cambiar la foto. Enter/
-    // Space también lo activa (tabindex="0" en el HTML), para quien navega
-    // con teclado.
-    const avatarOverlay = hero.querySelector("#profile-avatar-overlay");
-    avatarOverlay?.addEventListener("click", () => avatarInput.click());
-    avatarOverlay?.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        avatarInput.click();
-      }
-    });
-
-    avatarInput.addEventListener("change", async () => {
-      const file = avatarInput.files[0];
-      if (!file) return;
-      avatarError.hidden = true;
-      let toUpload = file;
-      try {
-        toUpload = await compressAvatar(file);
-      } catch {
-        // Si no se pudo comprimir (formato raro, navegador viejo) se sube
-        // tal cual — mejor una foto pesada que ninguna.
-      }
-      try {
-        await uploadAvatar(player.id, toUpload);
-        const url = await getAvatarUrl(player.id);
-        if (url) {
-          avatarImgWrap.innerHTML = `<img class="avatar" src="${url}" alt="${escapeHtml(player.name)}" style="width:${PROFILE_AVATAR_SIZE}px;height:${PROFILE_AVATAR_SIZE}px;font-size:${PROFILE_AVATAR_SIZE * 0.4}px;">`;
-        }
-      } catch {
-        avatarError.textContent = "No se pudo subir la foto — intenta de nuevo.";
-        avatarError.hidden = false;
-      } finally {
-        avatarInput.value = "";
-      }
-    });
-
-    // Confirma visualmente que sí se guardó — mismo patrón que "Compartir
-    // mi perfil" de arriba (cambia el texto del botón un momento). Sin
-    // esto, un guardado exitoso no se distinguía en nada de un clic que no
-    // hizo nada: la única señal visible era un mensaje de error, que solo
-    // aparece si algo SALE MAL — "Contraseña actualizada" (auth-ok) ya
-    // existía pero es texto chico debajo del botón, fácil de no notar.
-    function flashSaved(btn, label) {
-      const original = btn.innerHTML;
-      btn.innerHTML = `<i class="fa-solid fa-check"></i> ${label}`;
-      setTimeout(() => {
-        btn.innerHTML = original;
-      }, 1800);
-    }
-
-    // --- Posiciones ---
-    const posPicker = slot.querySelector("#position-picker");
-    const posError = slot.querySelector("#position-error");
-    const posSaveBtn = slot.querySelector("#position-save-btn");
-    let selectedPositions = [];
-
-    function syncPicker() {
-      for (const chip of posPicker.querySelectorAll(".pos-filter-chip")) {
-        chip.classList.toggle("active", selectedPositions.includes(chip.dataset.pos));
-      }
-    }
-
-    posPicker.addEventListener("click", (e) => {
-      const chip = e.target.closest(".pos-filter-chip");
-      if (!chip) return;
-      const pos = chip.dataset.pos;
-      if (selectedPositions.includes(pos)) {
-        selectedPositions = selectedPositions.filter((p) => p !== pos);
-      } else if (selectedPositions.length >= 3) {
-        posError.textContent = "Máximo 3 posiciones — quita una para agregar otra.";
-        posError.hidden = false;
-        return;
-      } else {
-        selectedPositions.push(pos);
-      }
-      posError.hidden = true;
-      syncPicker();
-    });
-
-    posSaveBtn.addEventListener("click", async () => {
-      if (selectedPositions.length === 0) {
-        posError.textContent = "Elige al menos una posición.";
-        posError.hidden = false;
-        return;
-      }
-      posSaveBtn.disabled = true;
-      const joined = selectedPositions.join("/");
-      try {
-        await setPosition(player.id, joined);
-        currentPosition = joined;
-        positionDisplay.innerHTML = shownPositions(joined);
-        posError.hidden = true;
-        flashSaved(posSaveBtn, "Guardado");
-      } catch {
-        posError.textContent = "No se pudo guardar — intenta de nuevo.";
-        posError.hidden = false;
-      } finally {
-        posSaveBtn.disabled = false;
-      }
-    });
-
-    // --- Canción de entrada ---
-    const walkupTitleInput = slot.querySelector("#walkup-title-input");
-    const walkupArtistInput = slot.querySelector("#walkup-artist-input");
-    const walkupUrlInput = slot.querySelector("#walkup-url-input");
-    const walkupError = slot.querySelector("#walkup-error");
-    const walkupSaveBtn = slot.querySelector("#walkup-save-btn");
-
-    walkupSaveBtn.addEventListener("click", async () => {
-      walkupError.hidden = true;
-      const saved = {
-        // "NOMBRE DE CANCION" -> "Nombre De Cancion" — a quien escribe todo
-        // en mayúsculas (o minúsculas) se le pareja solo, para que la
-        // playlist no se vea con un tipografiado distinto por cada quien.
-        title: toTitleCase(walkupTitleInput.value.trim()),
-        artist: toTitleCase(walkupArtistInput.value.trim()) || null,
-        url: walkupUrlInput.value.trim() || null,
-      };
-      if (!saved.title) {
-        walkupError.textContent = "Ponle un título a tu canción.";
-        walkupError.hidden = false;
-        return;
-      }
-      walkupSaveBtn.disabled = true;
-      try {
-        await setWalkup(player.id, saved);
-        currentWalkup = saved;
-        walkupTitleInput.value = saved.title;
-        walkupArtistInput.value = saved.artist ?? "";
-        walkupDisplay.innerHTML = renderWalkup(saved);
-        flashSaved(walkupSaveBtn, "Guardado");
-      } catch {
-        walkupError.textContent = "No se pudo guardar — intenta de nuevo.";
-        walkupError.hidden = false;
-      } finally {
-        walkupSaveBtn.disabled = false;
-      }
-    });
-
-    // --- Estado y cumpleaños ---
-    const bioInput = slot.querySelector("#bio-input");
-    const bdayDayInput = slot.querySelector("#bday-day-input");
-    const bdayMonthInput = slot.querySelector("#bday-month-input");
-    const profileError = slot.querySelector("#profile-error");
-    const profileSaveBtn = slot.querySelector("#profile-save-btn");
-
-    profileSaveBtn.addEventListener("click", async () => {
-      profileError.hidden = true;
-      const day = Number(bdayDayInput.value) || null;
-      const month = Number(bdayMonthInput.value) || null;
-      // Cumpleaños: o los dos, o ninguno.
-      if ((day && !month) || (!day && month)) {
-        profileError.textContent = "Para el cumpleaños elige día Y mes.";
-        profileError.hidden = false;
-        return;
-      }
-      const saved = { bio: bioInput.value.trim(), birthdayMonth: month, birthdayDay: day };
-      profileSaveBtn.disabled = true;
-      try {
-        await setProfile(saved);
-        currentProfile = saved;
-        bioDisplay.textContent = saved.bio;
-        bioDisplay.hidden = !saved.bio;
-        birthdaySlot.innerHTML = renderBirthday(saved);
-        flashSaved(profileSaveBtn, "Guardado");
-      } catch {
-        profileError.textContent = "No se pudo guardar — intenta de nuevo.";
-        profileError.hidden = false;
-      } finally {
-        profileSaveBtn.disabled = false;
-      }
-    });
-
-    // --- Contraseña ---
-    const passwordInput = slot.querySelector("#password-input");
-    const passwordError = slot.querySelector("#password-error");
-    const passwordOk = slot.querySelector("#password-ok");
-    const passwordSaveBtn = slot.querySelector("#password-save-btn");
-
-    passwordSaveBtn.addEventListener("click", async () => {
-      passwordError.hidden = true;
-      passwordOk.hidden = true;
-      if (passwordInput.value.length < 6) {
-        passwordError.textContent = "Mínimo 6 caracteres.";
-        passwordError.hidden = false;
-        return;
-      }
-      passwordSaveBtn.disabled = true;
-      try {
-        await changePassword(passwordInput.value);
-        passwordOk.hidden = false;
-        passwordInput.value = "";
-        flashSaved(passwordSaveBtn, "Cambiada");
-      } catch {
-        passwordError.textContent = "No se pudo cambiar — intenta de nuevo.";
-        passwordError.hidden = false;
-      } finally {
-        passwordSaveBtn.disabled = false;
-      }
-    });
-
-    // --- Un solo interruptor para las 3 secciones de arriba ---
-    //
-    // Antes esto era un panel que se abría empujando el resto de la tarjeta
-    // hacia abajo (con animación de grid-template-rows); a petición del
-    // usuario ahora es un popup/modal aparte (ver .profile-edit-collapse en
-    // css/styles.css) para no "recorrer" la tarjeta principal ni el
-    // Medallero de abajo. Se cierra con el botón X, tocando el fondo
-    // oscurecido, o Escape.
-    const toggle = slot.querySelector("#profile-edit-toggle");
-    const collapse = slot.querySelector("#profile-edit-collapse");
-    const closeBtn = slot.querySelector("#profile-edit-close-btn");
-    // Escape solo escucha mientras el modal está abierto (se agrega en
-    // openModal y se quita en closeModal) para no acumular un listener en
-    // `document` cada vez que se re-renderiza este perfil.
-    const onEscape = (e) => {
-      if (e.key === "Escape") closeModal();
-    };
-    const openModal = () => {
-      selectedPositions = currentPosition ? currentPosition.split("/").filter(Boolean) : [];
-      syncPicker();
-      posError.hidden = true;
-      walkupTitleInput.value = currentWalkup?.title ?? "";
-      walkupArtistInput.value = currentWalkup?.artist ?? "";
-      walkupUrlInput.value = currentWalkup?.url ?? "";
-      walkupError.hidden = true;
-      bioInput.value = currentProfile.bio ?? "";
-      bdayDayInput.value = currentProfile.birthdayDay ?? "";
-      bdayMonthInput.value = currentProfile.birthdayMonth ?? "";
-      profileError.hidden = true;
-      passwordInput.value = "";
-      passwordError.hidden = true;
-      passwordOk.hidden = true;
-      collapse.classList.add("open");
-      document.body.classList.add("modal-open");
-      document.addEventListener("keydown", onEscape);
-    };
-    const closeModal = () => {
-      collapse.classList.remove("open");
-      document.body.classList.remove("modal-open");
-      document.removeEventListener("keydown", onEscape);
-    };
-    toggle.addEventListener("click", openModal);
-    closeBtn.addEventListener("click", closeModal);
-    collapse.addEventListener("click", (e) => {
-      if (e.target === collapse) closeModal();
     });
   }
 

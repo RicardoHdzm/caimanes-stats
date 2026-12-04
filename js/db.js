@@ -116,27 +116,20 @@ async function setMyPlayerFields(fields) {
   return data;
 }
 
-export function setPosition(_playerId, position) {
-  return setMyPlayerFields({ position: position || "" });
-}
-
-export function setWalkup(_playerId, { title, artist, url }) {
-  return setMyPlayerFields({ walkup: { title, ...(artist ? { artist } : {}), ...(url ? { url } : {}) } });
-}
-
-export function setProfile({ bio, birthdayMonth, birthdayDay }) {
+// Lo que cada jugador edita de sí mismo (#/editar-perfil): canción de
+// entrada y cumpleaños, en una sola escritura. walkup null = sin canción.
+export function saveMyProfile({ walkup, birthdayMonth, birthdayDay }) {
   return setMyPlayerFields({
-    bio: bio || null,
+    walkup: walkup ?? null,
     birthdayMonth: birthdayMonth || null,
     birthdayDay: birthdayDay || null,
   });
 }
 
-// Bio y cumpleaños de un jugador (o null si no puso nada).
+// Cumpleaños de un jugador (o null si no lo puso).
 export function playerProfile(player) {
-  if (!player) return null;
-  if (!player.bio && !player.birthdayMonth && !player.birthdayDay) return null;
-  return { bio: player.bio ?? "", birthdayMonth: player.birthdayMonth ?? null, birthdayDay: player.birthdayDay ?? null };
+  if (!player?.birthdayMonth || !player?.birthdayDay) return null;
+  return { birthdayMonth: player.birthdayMonth, birthdayDay: player.birthdayDay };
 }
 
 // ---- Foto de perfil personalizada (Storage, bucket "avatars") ----
