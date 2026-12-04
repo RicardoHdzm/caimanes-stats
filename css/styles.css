@@ -6722,6 +6722,22 @@ a.home-sponsor-card:hover {
   .menu-toggle {
     display: none;
   }
+
+  /* Tres columnas: logo | secciones | cuenta. Las de los lados miden lo
+     mismo, así las secciones quedan centradas en la página aunque el
+     bloque de la cuenta (nombre + botones) sea más ancho que el logo. */
+  .site-header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+
+  .site-header .site-brand {
+    justify-self: start;
+  }
+
+  .site-header .site-header-actions {
+    justify-self: end;
+  }
 }
 
 @media (max-width: 1099px) {
