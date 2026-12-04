@@ -36,7 +36,7 @@ export function renderProfileEditor(container, cfg) {
   if (player && cfg.backHref) {
     const back = document.createElement("a");
     back.href = cfg.backHref;
-    back.className = "back-link";
+    back.className = "back-link back-link--spaced";
     back.innerHTML = '<i class="fa-solid fa-arrow-left"></i> Volver a mi perfil';
     container.appendChild(back);
   }

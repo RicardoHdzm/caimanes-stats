@@ -1069,3 +1069,68 @@
 .admin-page .json-id-label input:read-only {
   opacity: 0.7;
 }
+
+/* Deporte (Sóftbol / Fútbol) arriba de las pestañas de sección: un
+   control segmentado, para que se lea como un nivel distinto. */
+.admin-sport-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin: 0 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-btn);
+  background: var(--surface);
+}
+
+.admin-sport-tabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: calc(var(--radius-btn) - 3px);
+  color: var(--muted);
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  transition: color 0.15s, background 0.15s;
+}
+
+.admin-sport-tabs a:hover {
+  color: var(--text);
+}
+
+.admin-sport-tabs a.active {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.admin-tabs[hidden] {
+  display: none;
+}
+
+/* Cuentas registradas en el otro deporte, plegadas al final. */
+.accounts-admin-others {
+  margin-top: 8px;
+}
+
+.accounts-admin-others summary {
+  cursor: pointer;
+  padding: 8px 0;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.accounts-admin-others[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fc-dues-fee {
+  max-width: 260px;
+  margin-bottom: 12px;
+}

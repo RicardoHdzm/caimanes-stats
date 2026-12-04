@@ -44,17 +44,28 @@
   <p class="subtitle" id="admin-gate">Esta herramienta es solo para administradores. Inicia sesión arriba a la derecha.</p>
 
   <div id="admin-protected" hidden>
-    <!-- Un link por sección (href="#id"): el cambio de sección es solo la URL
-         y un hashchange en js/admin.js decide cuál mostrar. -->
-    <nav class="admin-tabs" id="admin-tabs">
+    <!-- Primero el deporte, luego sus secciones. Cada sección es un link
+         (href="#id"): el cambio es solo la URL y un hashchange en js/admin.js
+         decide cuál mostrar. Las del fútbol empiezan con "fc-". -->
+    <nav class="admin-sport-tabs" id="admin-sport-tabs">
+      <a href="#pagos" data-sport="softbol"><i class="fa-solid fa-baseball-bat-ball"></i> Sóftbol</a>
+      <a href="#fc-pagos" data-sport="futbol"><i class="fa-solid fa-futbol"></i> Fútbol</a>
+    </nav>
+    <nav class="admin-tabs" data-sport-nav="softbol">
       <a href="#pagos" data-tab="pagos"><i class="fa-solid fa-sack-dollar"></i> Pagos</a>
       <a href="#juego" data-tab="juego"><i class="fa-solid fa-baseball-bat-ball"></i> Juegos</a>
       <a href="#jugadores" data-tab="jugadores"><i class="fa-solid fa-user-pen"></i> Jugadores</a>
       <a href="#temporadas" data-tab="temporadas"><i class="fa-solid fa-calendar-days"></i> Temporadas</a>
       <a href="#calendario" data-tab="calendario"><i class="fa-solid fa-calendar-plus"></i> Calendario</a>
       <a href="#cuentas" data-tab="cuentas"><i class="fa-solid fa-user-check"></i> Cuentas</a>
-      <a href="#futbol" data-tab="futbol"><i class="fa-solid fa-futbol"></i> Fútbol</a>
       <a href="#datos" data-tab="datos"><i class="fa-solid fa-database"></i> Datos</a>
+    </nav>
+    <nav class="admin-tabs" data-sport-nav="futbol" hidden>
+      <a href="#fc-pagos" data-tab="fc-pagos"><i class="fa-solid fa-sack-dollar"></i> Pagos</a>
+      <a href="#fc-partidos" data-tab="fc-partidos"><i class="fa-solid fa-futbol"></i> Partidos</a>
+      <a href="#fc-jugadores" data-tab="fc-jugadores"><i class="fa-solid fa-user-pen"></i> Jugadores</a>
+      <a href="#fc-cuentas" data-tab="fc-cuentas"><i class="fa-solid fa-user-check"></i> Cuentas</a>
+      <a href="#fc-datos" data-tab="fc-datos"><i class="fa-solid fa-database"></i> Datos</a>
     </nav>
 
     <!-- Aviso flotante de "Guardado" / error (ver toast() en js/admin.js). -->
@@ -226,17 +237,40 @@
       <div id="accounts-admin-list" class="accounts-admin-list"></div>
     </section>
 
-    <section class="admin-section" id="admin-section-futbol" hidden>
-      <h2>Fútbol</h2>
-      <h3>Jugadores</h3>
-      <div id="fc-players-editor"></div>
-      <h3>Partidos</h3>
-      <div id="fc-matches-editor"></div>
-    </section>
-
     <section class="admin-section" id="admin-section-datos" hidden>
       <h2>Datos</h2>
       <div id="site-data-editor"></div>
+    </section>
+
+    <!-- ---- Fútbol ---- -->
+    <section class="admin-section" id="admin-section-fc-pagos" hidden>
+      <h2>Estado de pago</h2>
+      <div class="admin-form admin-grid fc-dues-fee">
+        <label>Cuota por jugador<input type="number" min="0" step="50" id="fc-dues-fee"></label>
+      </div>
+      <div class="dues-admin-summary" id="fc-dues-summary"></div>
+      <div class="dues-admin-list" id="fc-dues-list"></div>
+      <button type="button" id="save-fc-dues-btn" class="generate-btn save-btn"><i class="fa-solid fa-floppy-disk"></i> Guardar pagos</button>
+    </section>
+
+    <section class="admin-section" id="admin-section-fc-partidos" hidden>
+      <h2>Partidos</h2>
+      <div id="fc-matches-editor"></div>
+    </section>
+
+    <section class="admin-section" id="admin-section-fc-jugadores" hidden>
+      <h2>Jugadores</h2>
+      <div id="fc-players-editor"></div>
+    </section>
+
+    <section class="admin-section" id="admin-section-fc-cuentas" hidden>
+      <h2>Cuentas</h2>
+      <div id="fc-accounts-admin-list" class="accounts-admin-list"></div>
+    </section>
+
+    <section class="admin-section" id="admin-section-fc-datos" hidden>
+      <h2>Datos</h2>
+      <div id="fc-site-data-editor"></div>
     </section>
   </div>
 </main>

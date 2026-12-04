@@ -17,6 +17,9 @@
 //   lineup: [ids], mvp? }
 // FC_SPONSORS: [{ name, logo, url? }]
 // FC_STANDINGS: { updated, teams: [{ pos, team, PJ, PG, PE, PP, GF, GC, PTS, us? }] }
+// FC_DUES_FEE: cuota por jugador. FC_DUES_PAID: { [FC_TEAM.season]: {
+//   [id]: true | false | cantidad } } — independiente del sóftbol; quien no
+//   aparece cuenta como pendiente. Se edita en admin.html → Fútbol → Pagos.
 // =====================================================================
 import { loadSnapshot, refill } from "../remote-data.js";
 
@@ -26,6 +29,8 @@ export const FC_PLAYERS = [];
 export const FC_MATCHES = [];
 export const FC_SPONSORS = [];
 export const FC_STANDINGS = { updated: null, teams: [] };
+export const FC_DUES_PAID = {};
+export let FC_DUES_FEE = 0;
 export let FC_DATA_READY = false;
 
 // Fotos de perfil del fútbol: personajes de Blue Lock, recortados en
@@ -77,6 +82,8 @@ function apply(snap) {
   refill(FC_SPONSORS, site.FC_SPONSORS);
   refill(FC_STANDINGS, site.FC_STANDINGS ?? { updated: null, teams: [] });
   FC_STANDINGS.teams ??= [];
+  refill(FC_DUES_PAID, site.FC_DUES_PAID);
+  FC_DUES_FEE = site.FC_DUES_FEE ?? 0;
 
   // Jugadores sin foto: el siguiente personaje libre, sin repetir.
   const taken = new Set(FC_PLAYERS.map((p) => p.photo).filter(Boolean));

@@ -1,91 +1,106 @@
-// admin.html → Cuentas: cada quien crea su cuenta en el sitio (#/cuenta) y
-// aquí se liga a su jugador. Sin jugador ligado la cuenta no puede votar MVP
-// ni editar un perfil. Cada cambio se guarda al momento.
-import { PLAYERS, CURRENT_SEASON } from "./data.js";
+// admin.html → Cuentas (una sección por deporte). Cada quien crea su cuenta
+// en el sitio (#/cuenta) y aquí se liga a su jugador: en sóftbol
+// accounts.player_id, en fútbol accounts.fc_player_id — independientes, una
+// misma cuenta puede estar ligada en los dos. Sin jugador ligado la cuenta
+// no puede editar su perfil (ni votar MVP en sóftbol). Se guarda al momento.
+//
+// Orden: primero las que faltan por ligar (registradas en este deporte),
+// luego las ligadas, y al final, plegadas, las registradas en el otro
+// deporte (por si alguien juega los dos).
 import { escapeHtml } from "./ui.js";
 import { getSession, refreshAccount } from "./auth.js";
 import { listAccounts, updateAccount } from "./admin-data.js";
 
-const listEl = document.getElementById("accounts-admin-list");
-let accounts = [];
-let runAction = null;
-
 const dateLabel = (iso) => new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
 
-function playerOptions(account) {
-  const takenByOthers = new Set(accounts.filter((a) => a.user_id !== account.user_id && a.player_id).map((a) => a.player_id));
-  const players = PLAYERS.filter((p) => !takenByOthers.has(p.id)).sort(
-    (a, b) =>
-      Number(!!b.seasons?.includes(CURRENT_SEASON)) - Number(!!a.seasons?.includes(CURRENT_SEASON)) ||
-      a.name.localeCompare(b.name, "es")
-  );
-  return (
-    `<option value="">— Sin ligar —</option>` +
-    players
-      .map(
-        (p) =>
-          `<option value="${p.id}"${p.id === account.player_id ? " selected" : ""}>#${escapeHtml(String(p.number ?? "-"))} ${escapeHtml(p.name)}</option>`
-      )
-      .join("")
-  );
-}
+// listEl: contenedor; sport: "softbol" | "futbol"; field: columna de
+// accounts; players(): jugadores de ese deporte (lista actual); run: ver
+// admin.js.
+export function createAccountsSection({ listEl, sport, field, players, run }) {
+  let accounts = [];
+  const otherLabel = sport === "futbol" ? "sóftbol" : "fútbol";
 
-function rowMarkup(account) {
-  const me = account.user_id === getSession()?.user?.id;
-  return `
-    <div class="account-admin-row${account.player_id ? "" : " pending"}" data-user="${account.user_id}">
-      <div class="account-admin-who">
-        <strong>${escapeHtml(account.display_name || "(sin nombre)")}${me ? " · tú" : ""}</strong>
-        <span>${escapeHtml(account.email)} · ${dateLabel(account.created_at)}</span>
-      </div>
-      <select data-account-player aria-label="Jugador de ${escapeHtml(account.display_name || account.email)}">${playerOptions(account)}</select>
-      <label class="account-admin-flag"><input type="checkbox" data-account-admin${account.is_admin ? " checked" : ""}${me ? " disabled title=\"No puedes quitarte el admin a ti mismo\"" : ""}> Admin</label>
-    </div>
-  `;
-}
-
-function render() {
-  if (!accounts.length) {
-    listEl.innerHTML = `<p class="auth-hint">Todavía no hay cuentas.</p>`;
-    return;
+  function playerOptions(account) {
+    const takenByOthers = new Set(accounts.filter((a) => a.user_id !== account.user_id && a[field]).map((a) => a[field]));
+    const list = players()
+      .filter((p) => !takenByOthers.has(p.id))
+      .sort((a, b) => a.name.localeCompare(b.name, "es"));
+    return (
+      `<option value="">— Sin ligar —</option>` +
+      list
+        .map(
+          (p) =>
+            `<option value="${escapeHtml(p.id)}"${p.id === account[field] ? " selected" : ""}>${p.number != null && p.number !== "" ? `#${escapeHtml(String(p.number))} ` : ""}${escapeHtml(p.name)}</option>`
+        )
+        .join("")
+    );
   }
-  // Las pendientes (sin jugador) primero.
-  const sorted = [...accounts].sort((a, b) => Number(!!a.player_id) - Number(!!b.player_id));
-  const pending = sorted.filter((a) => !a.player_id).length;
-  listEl.innerHTML =
-    (pending ? `<p class="accounts-admin-note">${pending} cuenta${pending === 1 ? "" : "s"} sin ligar</p>` : "") +
-    sorted.map(rowMarkup).join("");
-}
 
-export async function loadAccounts() {
-  accounts = await listAccounts();
-  render();
-}
+  function rowMarkup(account) {
+    const me = account.user_id === getSession()?.user?.id;
+    return `
+      <div class="account-admin-row${account[field] ? "" : " pending"}" data-user="${account.user_id}">
+        <div class="account-admin-who">
+          <strong>${escapeHtml(account.display_name || "(sin nombre)")}${me ? " · tú" : ""}</strong>
+          <span>${escapeHtml(account.email)} · ${dateLabel(account.created_at)}</span>
+        </div>
+        <select data-account-player aria-label="Jugador de ${escapeHtml(account.display_name || account.email)}">${playerOptions(account)}</select>
+        <label class="account-admin-flag"><input type="checkbox" data-account-admin${account.is_admin ? " checked" : ""}${me ? ' disabled title="No puedes quitarte el admin a ti mismo"' : ""}> Admin</label>
+      </div>
+    `;
+  }
 
-export function initAccounts({ run }) {
-  runAction = run;
+  function render() {
+    if (!accounts.length) {
+      listEl.innerHTML = `<p class="auth-hint">Todavía no hay cuentas.</p>`;
+      return;
+    }
+    const fromHere = (a) => !a.signup_sport || a.signup_sport === sport;
+    const pending = accounts.filter((a) => !a[field] && fromHere(a));
+    const linked = accounts.filter((a) => a[field]);
+    const others = accounts.filter((a) => !a[field] && !fromHere(a));
+    listEl.innerHTML =
+      (pending.length ? `<p class="accounts-admin-note">${pending.length} cuenta${pending.length === 1 ? "" : "s"} sin ligar</p>` : "") +
+      [...pending, ...linked].map(rowMarkup).join("") +
+      (others.length
+        ? `<details class="accounts-admin-others">
+             <summary>Registradas en ${otherLabel} (${others.length})</summary>
+             ${others.map(rowMarkup).join("")}
+           </details>`
+        : "");
+  }
+
+  async function load() {
+    accounts = await listAccounts();
+    render();
+  }
+
   listEl.addEventListener("change", (e) => {
     const row = e.target.closest(".account-admin-row");
     if (!row) return;
     const account = accounts.find((a) => a.user_id === row.dataset.user);
-    const fields = e.target.matches("[data-account-player]")
-      ? { player_id: e.target.value || null }
-      : e.target.matches("[data-account-admin]")
-        ? { is_admin: e.target.checked }
-        : null;
+    let fields = null;
+    let okMessage = "Guardado";
+    if (e.target.matches("[data-account-player]")) {
+      fields = { [field]: e.target.value || null };
+      okMessage = e.target.value ? "Cuenta ligada" : "Cuenta desligada";
+    } else if (e.target.matches("[data-account-admin]")) {
+      fields = { is_admin: e.target.checked };
+    }
     if (!fields) return;
-    runAction(e.target, fields.player_id !== undefined ? (fields.player_id ? "Cuenta ligada" : "Cuenta desligada") : "Guardado", async () => {
+    run(e.target, okMessage, async () => {
       try {
         await updateAccount(account.user_id, fields);
       } finally {
-        await loadAccounts();
+        await load();
       }
       if (account.user_id === getSession()?.user?.id) await refreshAccount();
     });
   });
-}
 
-// Para repintar los nombres si cambian los jugadores.
-export function renderAccounts() {
-  if (accounts.length) render();
+  return {
+    load,
+    // Repinta (p. ej. si cambiaron los nombres de los jugadores).
+    render: () => accounts.length && render(),
+  };
 }

@@ -67,7 +67,7 @@ export async function listAccounts() {
   return check(
     await client()
       .from("accounts")
-      .select("user_id, email, display_name, player_id, is_admin, created_at")
+      .select("*")
       .order("created_at", { ascending: false })
   );
 }

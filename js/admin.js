@@ -3,11 +3,13 @@
 // Solo cuentas de admin (accounts.is_admin) ven el panel; de todos modos la
 // base rechaza cualquier escritura que no venga de un admin.
 import { PLAYERS, GAMES, SEASONS, CURRENT_SEASON, PLAYOFFS, SCHEDULE, INJURED, MANAGERS, DATA_READY } from "./data.js";
-import { initAuth, mountAuthControl, isAdmin } from "./auth.js";
+import { FC_PLAYERS } from "./fc/data.js";
+import { initAuth, mountAuthControl, isAdmin, configureAuth } from "./auth.js";
 import { escapeHtml } from "./ui.js";
 import { saveRow, deleteRow, nextSort, saveSite, reloadSoftbol, reloadFc } from "./admin-data.js";
 import { renderDues, initDues } from "./admin-dues.js";
-import { loadAccounts, initAccounts, renderAccounts } from "./admin-accounts.js";
+import { renderFcDues, initFcDues } from "./admin-fc-dues.js";
+import { createAccountsSection } from "./admin-accounts.js";
 import { rowsJsonEditor, siteJsonEditor } from "./admin-json.js";
 
 const clone = (v) => JSON.parse(JSON.stringify(v ?? null));
@@ -38,17 +40,31 @@ async function run(btn, okMessage, fn) {
   }
 }
 
-// ---- Navegación entre secciones (href="#pagos", etc.) ----
-const ADMIN_SECTION_IDS = ["pagos", "juego", "jugadores", "temporadas", "calendario", "cuentas", "futbol", "datos"];
-const adminTabs = document.getElementById("admin-tabs");
+configureAuth({ sport: "softbol", players: PLAYERS });
+
+// ---- Navegación: deporte (Sóftbol / Fútbol) y sus secciones ----
+// Cada sección es un link (href="#pagos", "#fc-pagos"...). Las del fútbol
+// empiezan con "fc-"; de ahí sale qué deporte está activo.
+const SECTIONS = {
+  softbol: ["pagos", "juego", "jugadores", "temporadas", "calendario", "cuentas", "datos"],
+  futbol: ["fc-pagos", "fc-partidos", "fc-jugadores", "fc-cuentas", "fc-datos"],
+};
+const ALL_SECTIONS = [...SECTIONS.softbol, ...SECTIONS.futbol];
 
 function showAdminSection(id) {
-  const validId = ADMIN_SECTION_IDS.includes(id) ? id : ADMIN_SECTION_IDS[0];
-  for (const sectionId of ADMIN_SECTION_IDS) {
+  const validId = ALL_SECTIONS.includes(id) ? id : SECTIONS.softbol[0];
+  const sport = SECTIONS.futbol.includes(validId) ? "futbol" : "softbol";
+  for (const sectionId of ALL_SECTIONS) {
     const section = document.getElementById(`admin-section-${sectionId}`);
     if (section) section.hidden = sectionId !== validId;
   }
-  for (const tab of adminTabs?.querySelectorAll("[data-tab]") ?? []) {
+  for (const nav of document.querySelectorAll("[data-sport-nav]")) {
+    nav.hidden = nav.dataset.sportNav !== sport;
+  }
+  for (const tab of document.querySelectorAll("#admin-sport-tabs [data-sport]")) {
+    tab.classList.toggle("active", tab.dataset.sport === sport);
+  }
+  for (const tab of document.querySelectorAll("[data-sport-nav] [data-tab]")) {
     tab.classList.toggle("active", tab.dataset.tab === validId);
   }
 }
@@ -861,6 +877,24 @@ saveScheduleBtn.addEventListener("click", () =>
 );
 
 // =====================================================================
+// Cuentas (una lista por deporte, ver js/admin-accounts.js)
+// =====================================================================
+const softbolAccounts = createAccountsSection({
+  listEl: document.getElementById("accounts-admin-list"),
+  sport: "softbol",
+  field: "player_id",
+  players: () => PLAYERS,
+  run,
+});
+const fcAccounts = createAccountsSection({
+  listEl: document.getElementById("fc-accounts-admin-list"),
+  sport: "futbol",
+  field: "fc_player_id",
+  players: () => FC_PLAYERS,
+  run,
+});
+
+// =====================================================================
 // Fútbol y Datos (editores JSON, ver js/admin-json.js)
 // =====================================================================
 const fcPlayersEditor = rowsJsonEditor(document.getElementById("fc-players-editor"), {
@@ -900,8 +934,15 @@ const fcMatchesEditor = rowsJsonEditor(document.getElementById("fc-matches-edito
   run,
 });
 
+const isFcKey = (key) => key.startsWith("FC_");
 const siteEditor = siteJsonEditor(document.getElementById("site-data-editor"), {
-  reload: (key) => (key.startsWith("FC_") ? reloadFc() : reloadSoftbol()),
+  filter: (key) => !isFcKey(key),
+  reload: reloadSoftbol,
+  run,
+});
+const fcSiteEditor = siteJsonEditor(document.getElementById("fc-site-data-editor"), {
+  filter: isFcKey,
+  reload: reloadFc,
   run,
 });
 
@@ -916,11 +957,13 @@ function renderFromData() {
   if (!document.activeElement?.closest("#player-form")) fillPlayerForm();
   renderSeasonsList();
   renderSchedule();
-  renderAccounts();
+  renderFcDues();
+  softbolAccounts.render();
+  fcAccounts.render();
 }
 
 initDues({ run });
-initAccounts({ run });
+initFcDues({ run });
 renderFromData();
 resetGameForm();
 window.addEventListener("caimanes:data-changed", renderFromData);
@@ -932,7 +975,14 @@ let listsLoaded = false;
 
 async function loadRemoteLists() {
   try {
-    await Promise.all([loadAccounts(), fcPlayersEditor.load(), fcMatchesEditor.load(), siteEditor.load()]);
+    await Promise.all([
+      softbolAccounts.load(),
+      fcAccounts.load(),
+      fcPlayersEditor.load(),
+      fcMatchesEditor.load(),
+      siteEditor.load(),
+      fcSiteEditor.load(),
+    ]);
     listsLoaded = true;
   } catch (err) {
     console.error(err);

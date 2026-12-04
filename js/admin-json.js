@@ -87,7 +87,8 @@ export function rowsJsonEditor(container, { table, selectLabel, newLabel, label,
 }
 
 // site_data completo: una llave a la vez.
-export function siteJsonEditor(container, { reload, run }) {
+// filter(key): qué llaves muestra (p. ej. solo las FC_ en la pestaña de fútbol).
+export function siteJsonEditor(container, { reload, run, filter = () => true }) {
   container.innerHTML = editorMarkup({ selectLabel: "Dato", newLabel: "— Elige uno —", withId: false });
   const select = container.querySelector("[data-json-select]");
   const text = container.querySelector("[data-json-text]");
@@ -102,7 +103,7 @@ export function siteJsonEditor(container, { reload, run }) {
   }
 
   async function load(keep = select.value) {
-    rows = await listSite();
+    rows = (await listSite()).filter((r) => filter(r.key));
     select.innerHTML =
       `<option value="">— Elige uno —</option>` +
       rows.map((r) => `<option value="${escapeHtml(r.key)}">${escapeHtml(r.key)}</option>`).join("");

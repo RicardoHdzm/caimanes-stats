@@ -716,8 +716,7 @@ body::before,
   border-color: var(--accent);
 }
 
-/* Día + mes del cumpleaños, lado a lado (ver "Estado y cumpleaños" en el
-   panel de editar perfil, js/views/jugador.js). */
+/* Día + mes del cumpleaños, lado a lado (js/views/editar-perfil.js). */
 .bday-inputs {
   display: flex;
   gap: 10px;
@@ -3661,9 +3660,8 @@ img.avatar[data-player] {
   }
 }
 
-/* Botón + formulario para editar la propia canción de entrada — solo se
-   pinta en tu propio perfil (ver js/views/jugador.js). Reusa .auth-form/
-   .auth-submit/.auth-error de arriba para no repetir estilos de input. */
+/* "Editar perfil" en tu propio perfil (js/views/jugador.js y
+   js/fc/views.js): link a #/editar-perfil con forma de botón. */
 .walkup-edit-btn {
   display: inline-flex;
   align-items: center;
@@ -3677,6 +3675,7 @@ img.avatar[data-player] {
   font-family: var(--font-body);
   font-size: var(--text-sm);
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
   transition: color 0.15s, border-color 0.15s;
 }
@@ -3686,97 +3685,77 @@ img.avatar[data-player] {
   border-color: var(--accent);
 }
 
-.walkup-edit-form {
-  max-width: 320px;
+/* ---- #/editar-perfil (js/views/editar-perfil.js) ----
+   Página normal: una tarjeta por cosa (foto, canción + cumpleaños,
+   contraseña), en una sola columna angosta. */
+.profile-edit-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 520px;
   margin: 0 auto;
-  text-align: left;
 }
 
-/* "Editar perfil" es un popup aparte, no un panel que empuja el resto de
-   la tarjeta hacia abajo (así era antes, con la animación de
-   grid-template-rows) — se muestra sobre un fondo oscurecido, centrado, y
-   se cierra con la X, tocando el fondo, o Escape (ver profile-edit-toggle
-   en js/views/jugador.js). */
-.profile-edit-collapse {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background: rgba(0, 0, 0, 0.65);
+.profile-edit-card {
+  margin: 0;
 }
 
-.profile-edit-collapse.open {
-  display: flex;
-}
-
-body.modal-open {
-  overflow: hidden;
-}
-
-.profile-edit-collapse > .walkup-edit-form {
-  width: 100%;
-  max-height: 85vh;
-  overflow-y: auto;
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  box-shadow: var(--shadow-raised);
-  padding: 20px;
-}
-
-.profile-edit-modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 4px;
-}
-
-.profile-edit-modal-header h3 {
+.profile-edit-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: var(--text-lg);
-}
-
-.profile-edit-close {
-  background: none;
-  border: none;
-  color: var(--muted);
-  font-size: 1.1rem;
-  cursor: pointer;
-  padding: 4px;
-  line-height: 1;
-  transition: color 0.15s;
-}
-
-.profile-edit-close:hover {
+  font-size: var(--text-sm);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
   color: var(--text);
 }
 
-/* "Editar perfil" es un solo botón para las 3 secciones del panel de
-   abajo (posiciones, canción, contraseña) — cada línea divisoria es un
-   .profile-edit-heading, no una tarjeta aparte por sección. */
-.profile-edit-heading {
-  margin: 4px 0 0;
-  font-family: var(--font-display);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--muted);
-  text-align: center;
+form.profile-edit-card .profile-edit-title + label {
+  margin-top: 2px;
+}
+
+form.profile-edit-card .profile-edit-title:not(:first-child) {
+  margin-top: 10px;
+  padding-top: 14px;
   border-top: 1px solid var(--border);
-  padding-top: 16px;
 }
 
-.profile-edit-heading:first-of-type {
-  border-top: none;
-  padding-top: 0;
-  margin-top: 0;
+.profile-edit-photo {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 14px;
 }
 
+.profile-edit-photo .avatar {
+  border-radius: 16px;
+  object-fit: cover;
+}
+
+.profile-edit-photo-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.auth-submit.profile-edit-photo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+}
+
+.leader-card .profile-edit-photo-actions .auth-ok,
+.leader-card .profile-edit-photo-actions .auth-error {
+  margin: 0;
+}
+
+.auth-submit.profile-edit-save {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 10px 22px;
+}
 
 /* Voto de MVP del equipo, en el detalle de un juego jugado — una tarjeta
    por candidato (foto + números DE ESE JUEGO), no el <select> de antes.
@@ -4589,14 +4568,6 @@ button.mvp-vote-card:active {
   color: var(--text);
 }
 
-
-/* ---- Bio en el perfil (js/views/jugador.js) ---- */
-.profile-bio {
-  margin: 6px 0 0;
-  font-size: var(--text-sm);
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
 
 /* ---- Foto de perfil personalizada ---- */
 
@@ -6698,13 +6669,14 @@ a.home-sponsor-card:hover {
   background: var(--surface);
 }
 
-/* Interruptor de tema: fijo en la esquina inferior izquierda, en todas las
+/* Interruptor de tema: fijo en la esquina inferior derecha, en todas las
    pantallas (a petición expresa; antes vivía en el header). Debajo del
    menú ☰ (z-index 200) y del minireproductor (150). */
 .theme-switch {
   position: fixed;
   top: auto;
-  left: calc(16px + env(safe-area-inset-left, 0px));
+  left: auto;
+  right: calc(16px + env(safe-area-inset-right, 0px));
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   z-index: 140;
   box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.55);
@@ -6715,6 +6687,15 @@ a.home-sponsor-card:hover {
 @media (max-width: 899px) {
   body.mini-player-open .theme-switch {
     display: none;
+  }
+}
+
+/* En escritorio el minireproductor ocupa la esquina inferior derecha:
+   mientras suena, el interruptor se pasa a la izquierda. */
+@media (min-width: 900px) {
+  body.mini-player-open .theme-switch {
+    right: auto;
+    left: calc(16px + env(safe-area-inset-left, 0px));
   }
 }
 
