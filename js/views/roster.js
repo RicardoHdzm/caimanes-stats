@@ -2,7 +2,6 @@ import { ROSTER, TEAM, CURRENT_SEASON } from "../data.js";
 import { gamesPlayedByPlayer, currentSeasonGames, displayPositions, seasonStatGames, battingTotals, pitchingTotals } from "../stats.js";
 import { heading, renderAvatar, renderGlossary, escapeHtml, ordinalTemporada } from "../ui.js";
 import { getCurrentPlayerId } from "../auth.js";
-import { getDuesMap } from "../db.js";
 import { hydrateAvatars } from "./resumen.js";
 
 // Apariciones mínimas para tener derecho a jugar playoffs en esta liga.
@@ -41,8 +40,7 @@ function playerPositions(player) {
 // sin número", no se pinta. `data-avatar` va en su propio elemento porque
 // hydrateAvatars() reemplaza su contenido, y las posiciones, el número y el
 // nombre van encima de la foto. `stats`: { bat, pit } de la temporada.
-function rosterCard(player, duesMap, stats) {
-  const paid = duesMap.get(player.id) ?? false;
+function rosterCard(player, stats) {
   const stat = (value, label) => `<span class="roster-card-stat"><b>${value}</b><span>${label}</span></span>`;
   const games = `<i class="${player.gamesPlayed >= PLAYOFF_MIN_GAMES ? "stat-green" : ""}">${player.gamesPlayed}</i>/${TEAM.gamesInSeason}`;
   const tile = (value, label) => `<span class="roster-back-tile"><b>${value}</b><span>${label}</span></span>`;
@@ -73,7 +71,7 @@ function rosterCard(player, duesMap, stats) {
             <span class="roster-card-flip-hint" aria-hidden="true"><i class="fa-solid fa-rotate"></i></span>
           </span>
           <span class="roster-card-stats">
-            ${stat(paid === "saldo" ? '<i class="stat-yellow">Abonando</i>' : paid ? '<i class="stat-green">Pagada</i>' : "Pendiente", "Inscripción")}
+            ${stat(stats.bat?.AVG ?? ".000", "AVG")}
             ${stat(games, "Apariciones")}
           </span>
         </div>
@@ -128,9 +126,6 @@ export function renderRoster(container) {
   container.appendChild(gridEl);
 
   let activeGroup = "ALL";
-  // La inscripción se ve para TODOS (con o sin sesión). Sale de DUES_PAID en
-  // js/data.js (ver getDuesMap) y resuelve en el mismo tick, imperceptible.
-  let duesMap = new Map();
 
   function draw() {
     const group = POSITION_GROUPS.find((g) => g.id === activeGroup) ?? POSITION_GROUPS[0];
@@ -141,7 +136,7 @@ export function renderRoster(container) {
         ? `${rows.length} jugador${rows.length === 1 ? "" : "es"}`
         : `${filtered.length} de ${rows.length} jugadores`;
 
-    gridEl.innerHTML = filtered.map((row) => rosterCard(row, duesMap, { bat: batById.get(row.id), pit: pitById.get(row.id) })).join("");
+    gridEl.innerHTML = filtered.map((row) => rosterCard(row, { bat: batById.get(row.id), pit: pitById.get(row.id) })).join("");
     hydrateAvatars(gridEl);
   }
 
@@ -178,10 +173,7 @@ export function renderRoster(container) {
     draw();
   });
 
-  getDuesMap().then((map) => {
-    duesMap = map;
-    draw();
-  });
+  draw();
 
   renderGlossary(container, [{ label: "Apariciones", full: `Se necesitan ${PLAYOFF_MIN_GAMES} para tener derecho a playoffs` }]);
 }

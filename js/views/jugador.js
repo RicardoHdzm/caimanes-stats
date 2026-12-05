@@ -32,6 +32,7 @@ import { DEFENSE_POSITIONS } from "../lineup.js";
 import { renderLockedComparison } from "./comparar.js";
 import { openFlyer, shareButton, playerStatsFlyer, playerGameFlyer } from "../flyers.js";
 import { mvpCandidateIds, gameParticipantIds, isLatestGame } from "./juego.js";
+import { playTrack, loadSpotifyApi } from "../miniplayer.js";
 
 // Tamaño del avatar grande del perfil (ver renderJugadorDetalle) — una sola
 // constante para los 3 lugares que lo pintan (inicial, y las dos veces que
@@ -823,6 +824,26 @@ export function renderJugadorDetalle(container, playerId) {
     <div class="profile-keystats" id="profile-keystats" hidden></div>
   `;
   container.appendChild(hero);
+
+  // Su canción suena en el minireproductor (igual que en la Playlist) en vez
+  // de mandarte a Spotify. Si el link no se puede poner aquí, playTrack lo
+  // abre afuera como antes.
+  const walkupLink = hero.querySelector("#walkup-display .walkup-link");
+  if (walkupLink) {
+    loadSpotifyApi().catch(() => {});
+    walkupLink.addEventListener("click", (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      const track = {
+        id: player.id,
+        url: player.walkup.url,
+        title: player.walkup.title,
+        artist: player.walkup.artist,
+        who: `${player.number ? `#${player.number} ` : ""}${player.name}`,
+      };
+      playTrack(track, [track]);
+    });
+  }
 
   // ---- Último juego: lo que hizo en el juego más reciente en que jugó ----
   const myGamesDesc = games
