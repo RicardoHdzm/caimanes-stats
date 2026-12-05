@@ -7519,7 +7519,13 @@ body.is-sport-picker .theme-switch {
   border-radius: 16px;
   background: var(--card-frame);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.22);
-  transition: box-shadow 0.2s;
+}
+
+/* Mismo retraso de visibility que arriba (ocultar la cara de espaldas a
+   mitad del giro), más la sombra. */
+.roster-card-front,
+.roster-card-back {
+  transition: box-shadow 0.2s, visibility 0s linear 0.27s;
 }
 
 .roster-card--you .roster-card-face {
@@ -7554,13 +7560,15 @@ body.is-sport-picker .theme-switch {
 
 /* La foto en su ventana, con filo claro. */
 .roster-card-photo {
-  border: 2px solid rgba(255, 255, 255, 0.28);
+  border: 2px solid rgba(255, 255, 255, 0.4);
   border-bottom: none;
   border-radius: 10px 10px 0 0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
 }
 
 /* Franja de abajo: los dos datos con el logo del equipo en medio. */
 .roster-card-stats {
+  column-gap: 36px;
   border-top: none;
   border-radius: 0 0 10px 10px;
   background: url("../assets/logo.png") center / 30px no-repeat, var(--surface);
@@ -7599,9 +7607,17 @@ body.is-sport-picker .theme-switch {
     var(--surface);
 }
 
-/* El logo tenue del reverso va encima del cartón (si no, lo tapa). */
+/* El logo tenue del reverso va encima del cartón (si no, lo tapa), pero
+   debajo de la franja, la tabla y el botón. */
 .roster-card-back::before {
   z-index: 1;
+}
+
+.roster-back-head,
+.roster-back-grid,
+.roster-back-link {
+  position: relative;
+  z-index: 2;
 }
 
 .roster-back-head {
@@ -7625,8 +7641,9 @@ body.is-sport-picker .theme-switch {
 
 /* Los números en tabla, como el reverso de una barajita. */
 .roster-back-grid {
+  flex: none;
   gap: 0;
-  margin: 0 12px;
+  margin: auto 12px;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -7666,8 +7683,14 @@ body.is-sport-picker .theme-switch {
   }
 
   .roster-card-stats {
+    column-gap: 24px;
     border-radius: 0 0 8px 8px;
-    background-size: 22px;
+    background-size: 20px;
+  }
+
+  .roster-card-stat > span {
+    font-size: 0.5rem;
+    letter-spacing: 0.02em;
   }
 
   .fc-site .roster-card-stats {
@@ -7688,7 +7711,10 @@ body.is-sport-picker .theme-switch {
     padding: 7px 8px;
   }
 
-  .roster-back-grid,
+  .roster-back-grid {
+    margin: auto 7px;
+  }
+
   .roster-back-link {
     margin: 0 7px;
   }
