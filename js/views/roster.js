@@ -20,16 +20,6 @@ const POSITION_GROUPS = [
   { id: "BAT", label: "Bateadores", codes: ["JD", "JC"] },
 ];
 
-// Qué temporada lleva el jugador en el equipo, en palabras. El roster solo
-// trae a quien juega la actual, así que siempre es al menos la primera. De la
-// décima en adelante, abreviado ("11va").
-const SEASON_ORDINALS = ["Primera", "Segunda", "Tercera", "Cuarta", "Quinta", "Sexta", "Séptima", "Octava", "Novena", "Décima"];
-
-function playerSeasonLabel(player) {
-  const count = player.seasons.length;
-  return `${SEASON_ORDINALS[count - 1] ?? ordinalTemporada(count)} Temporada`;
-}
-
 function playerPositions(player) {
   return (player.position ?? "").split("/").map((v) => v.trim()).filter(Boolean);
 }
@@ -66,16 +56,16 @@ function rosterCard(player, stats) {
             ${player.number ? `<span class="roster-card-number">${player.number}</span>` : ""}
             <span class="roster-card-who">
               <span class="roster-card-name">${escapeHtml(player.name)}</span>
-              <span class="roster-card-seasons">${playerSeasonLabel(player)}</span>
             </span>
             <span class="roster-card-flip-hint" aria-hidden="true"><i class="fa-solid fa-rotate"></i></span>
           </span>
           <span class="roster-card-stats">
-            ${stat(stats.bat?.AVG ?? ".000", "AVG")}
+            ${stat(player.seasons.length, player.seasons.length === 1 ? "Temporada" : "Temporadas")}
             ${stat(games, "Apariciones")}
           </span>
         </div>
         <div class="roster-card-face roster-card-back" aria-hidden="true">
+          <div class="roster-back-panel">
           <div class="roster-back-head">
             ${player.number ? `<span class="roster-back-number">${player.number}</span>` : ""}
             <span class="roster-back-who">
@@ -85,6 +75,7 @@ function rosterCard(player, stats) {
           </div>
           <div class="roster-back-grid">${tiles.join("")}</div>
           <a class="roster-back-link" href="#/jugador/${player.id}" tabindex="-1">Ver perfil <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+          </div>
         </div>
       </div>
     </div>`;
