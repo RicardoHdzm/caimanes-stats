@@ -645,7 +645,7 @@ function hydrateAuthAvatar() {
   if (!slot) return;
   getAvatarUrl(id).then((url) => {
     if (!url) return;
-    slot.innerHTML = `<img class="avatar" src="${url}" alt="" style="width:28px;height:28px;font-size:11.2px;">`;
+    slot.innerHTML = `<img class="avatar" src="${url}" alt="" style="width:36px;height:36px;font-size:14.4px;">`;
   });
 }
 window.addEventListener("caimanes:auth-changed", hydrateAuthAvatar);

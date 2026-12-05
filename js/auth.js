@@ -488,19 +488,18 @@ function loggedInMarkup() {
   // allá), y el botón lleva a #/cuenta de este sitio.
   const elsewhere = player ? null : getOtherSportPlayer();
   const cuentaHref = `${document.getElementById("app") ? "" : "./"}#/cuenta`;
+  // Solo la foto, del mismo tamaño que los botones de Admin y Salir (36px);
+  // el nombre va en el tooltip.
+  const photoBtn = (href, label, avatarPlayer, id) =>
+    `<a href="${href}" class="auth-btn auth-btn-in auth-btn-photo" aria-label="${escapeName(label)}" title="${escapeName(label)}">
+       <span class="auth-btn-avatar"${id ? ` data-avatar="${id}"` : ""}>${renderAvatar(avatarPlayer, 36)}</span>
+     </a>`;
   const pill = player
-    ? `<a href="${sportCfg.profileHref(playerId)}" class="auth-btn auth-btn-in auth-btn-named" aria-label="Ir a tu perfil">
-         <span class="auth-btn-avatar" data-avatar="${playerId}">${renderAvatar(sportCfg.avatarPlayer(player), 28)}</span>
-         <span class="auth-btn-name">#${player.number ?? "-"} - ${player.name}</span>
-       </a>`
+    ? photoBtn(sportCfg.profileHref(playerId), `#${player.number ?? "-"} - ${player.name} · Ir a tu perfil`, sportCfg.avatarPlayer(player), playerId)
     : elsewhere
-      ? `<a href="${cuentaHref}" class="auth-btn auth-btn-in auth-btn-named" aria-label="Tu cuenta">
-           <span class="auth-btn-avatar">${renderAvatar(elsewhere.avatar, 28)}</span>
-           <span class="auth-btn-name">${escapeName(elsewhere.avatar.name)}</span>
-         </a>`
-      : `<a href="${cuentaHref}" class="auth-btn auth-btn-in auth-btn-named" title="Tu cuenta todavía no está ligada a un jugador.">
+      ? photoBtn(cuentaHref, `${elsewhere.avatar.name} · Tu cuenta`, elsewhere.avatar)
+      : `<a href="${cuentaHref}" class="auth-btn auth-btn-in auth-btn-icon" aria-label="Tu cuenta" title="${escapeName(account?.display_name) || "Mi cuenta"} · Tu cuenta todavía no está ligada a un jugador.">
            <i class="fa-solid fa-user-clock"></i>
-           <span class="auth-btn-name">${escapeName(account?.display_name) || "Mi cuenta"}</span>
          </a>`;
 
   return `

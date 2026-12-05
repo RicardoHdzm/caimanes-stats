@@ -6,7 +6,15 @@ import { FC_PLAYERS } from "./fc/data.js";
 import { escapeHtml } from "./ui.js";
 import { listRows, saveRow, deleteRow, nextSort, reloadFc } from "./admin-data.js";
 
-const OWN_GOAL = "og"; // gol que nos regaló el rival (ver playerName en js/fc/stats.js)
+const OWN_GOAL = "og";
+// Posición en ESE partido (match.positions[id]); la del perfil es solo la
+// sugerencia para los partidos viejos que no la traen.
+const MATCH_POSITIONS = [
+  ["POR", "Portero"],
+  ["DEF", "Defensa"],
+  ["MED", "Mediocampista"],
+  ["DEL", "Delantero"],
+]; // gol que nos regaló el rival (ver playerName en js/fc/stats.js)
 
 function markup() {
   return `
@@ -46,8 +54,8 @@ function markup() {
     </form>
 
     <div data-fc-played-only>
-      <h3>Alineación (quiénes jugaron)</h3>
-      <div class="seasons-admin-checks fc-lineup-checks" data-fc-lineup></div>
+      <h3>Alineación (quién jugó y en qué posición)</h3>
+      <div class="fc-lineup-admin" data-fc-lineup></div>
 
       <h3>Goles</h3>
       <div class="rows-table-wrap">
@@ -169,12 +177,23 @@ export function createFcMatchesEditor(container, { run }) {
     field("goalsAgainst").value = m.goalsAgainst ?? "";
     mvpSel.innerHTML = playerOptions(m.mvp, { empty: "— Ninguno —" });
     const lineup = new Set(m.lineup ?? []);
+    const positionOf = (p) => {
+      if (!lineup.has(p.id)) return "";
+      const pos = m.positions?.[p.id] ?? p.position;
+      return MATCH_POSITIONS.some(([v]) => v === pos) ? pos : "MED";
+    };
     lineupEl.innerHTML = roster().length
       ? roster()
-          .map(
-            (p) =>
-              `<label class="season-check"><input type="checkbox" value="${escapeHtml(p.id)}"${lineup.has(p.id) ? " checked" : ""}> ${escapeHtml(playerLabel(p))}</label>`
-          )
+          .map((p) => {
+            const pos = positionOf(p);
+            return `<label class="fc-lineup-admin-row${pos ? " is-in" : ""}">
+              <span>${escapeHtml(playerLabel(p))}</span>
+              <select data-player="${escapeHtml(p.id)}">
+                <option value="">No jugó</option>
+                ${MATCH_POSITIONS.map(([v, text]) => `<option value="${v}"${v === pos ? " selected" : ""}>${text}</option>`).join("")}
+              </select>
+            </label>`;
+          })
           .join("")
       : `<p class="auth-hint">Todavía no hay jugadores en la plantilla.</p>`;
     goalsBody.innerHTML = "";
@@ -226,7 +245,9 @@ export function createFcMatchesEditor(container, { run }) {
           .filter((c) => c.player)
           .map((c) => ({ player: c.player, type: c.type, ...(c.minute != null ? { minute: c.minute } : {}) }))
       : [];
-    const lineup = played ? [...lineupEl.querySelectorAll("input:checked")].map((el) => el.value) : [];
+    const picked = played ? [...lineupEl.querySelectorAll("select[data-player]")].filter((el) => el.value) : [];
+    const lineup = picked.map((el) => el.dataset.player);
+    const positions = Object.fromEntries(picked.map((el) => [el.dataset.player, el.value]));
     const mvp = mvpSel.value;
 
     const data = {
@@ -241,6 +262,7 @@ export function createFcMatchesEditor(container, { run }) {
       goals,
       cards,
       lineup,
+      positions,
     };
     if (mvp) data.mvp = mvp;
     else delete data.mvp;
@@ -261,6 +283,9 @@ export function createFcMatchesEditor(container, { run }) {
   }
 
   select.addEventListener("change", fill);
+  lineupEl.addEventListener("change", (e) => {
+    if (e.target.matches("select[data-player]")) e.target.closest(".fc-lineup-admin-row").classList.toggle("is-in", !!e.target.value);
+  });
   playedSel.addEventListener("change", syncPlayed);
   $("[data-fc-add-goal]").addEventListener("click", () => addGoal());
   $("[data-fc-add-card]").addEventListener("click", () => addCard());

@@ -280,7 +280,12 @@ export function renderFcPartido(container, id) {
 
   const goals = [...(m.goals ?? [])].sort((a, b) => (a.minute ?? 999) - (b.minute ?? 999));
   const cards = m.cards ?? [];
-  const lineup = (m.lineup ?? []).map(findPlayer).filter(Boolean);
+  // Posición en ESE partido (m.positions) o la de su perfil; por línea.
+  const posIn = (p) => m.positions?.[p.id] ?? p.position;
+  const lineup = (m.lineup ?? [])
+    .map(findPlayer)
+    .filter(Boolean)
+    .sort((a, b) => (POSITION_ORDER.indexOf(posIn(a)) + 1 || 9) - (POSITION_ORDER.indexOf(posIn(b)) + 1 || 9));
 
   container.innerHTML = `
     <a class="fc-back" href="#/partidos"><i class="fa-solid fa-arrow-left"></i> Partidos</a>
@@ -325,7 +330,7 @@ export function renderFcPartido(container, id) {
     ${
       lineup.length
         ? `<h3>Alineación</h3><div class="fc-lineup">${lineup
-            .map((p) => `<a href="#/jugador/${encodeURIComponent(p.id)}">${avatar(p, 36)}<span>${escapeHtml(p.name)}</span><small>${escapeHtml(p.position ?? "")}</small></a>`)
+            .map((p) => `<a href="#/jugador/${encodeURIComponent(p.id)}">${avatar(p, 36)}<span>${escapeHtml(p.name)}</span><small>${escapeHtml(FC_POSITIONS[posIn(p)] ?? posIn(p) ?? "")}</small></a>`)
             .join("")}</div>`
         : ""
     }`

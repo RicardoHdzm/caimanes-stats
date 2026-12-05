@@ -14,7 +14,8 @@
 // FC_MATCHES: { id, date, time, opponent, venue, matchday, goalsFor,
 //   goalsAgainst (null los dos = próximo), goals: [{ player, assist?, minute? }]
 //   (player "og" = autogol del rival), cards: [{ player, type: "yellow"|"red" }],
-//   lineup: [ids], mvp? }
+//   lineup: [ids], positions?: { [id]: "POR"|"DEF"|"MED"|"DEL" } (en qué
+//   jugó ese partido; sin dato, la de su perfil), mvp? }
 // FC_SPONSORS: [{ name, logo, url? }]
 // FC_STANDINGS: { updated, teams: [{ pos, team, PJ, PG, PE, PP, GF, GC, PTS, us? }] }
 // FC_DUES_FEE: cuota por jugador. FC_DUES_PAID: { [FC_TEAM.season]: {

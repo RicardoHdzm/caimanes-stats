@@ -79,7 +79,8 @@ export function playerStats(matches = playedMatches()) {
       const r = row(id);
       if (!r) continue;
       r.PJ++;
-      if (m.goalsAgainst === 0 && r.position === "POR") r.CS++;
+      // Portero en ESE partido (positions) o, si no se capturó, por su perfil.
+      if (m.goalsAgainst === 0 && (m.positions?.[id] ?? r.position) === "POR") r.CS++;
     }
     for (const g of m.goals ?? []) {
       if (row(g.player)) row(g.player).G++;

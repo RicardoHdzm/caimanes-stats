@@ -654,6 +654,28 @@ body::before,
   box-shadow: 0 0 0 2px var(--surface);
 }
 
+/* Con sesión: solo tu foto, del mismo tamaño que Admin y Salir
+   (.auth-btn-icon, 36px) — a petición expresa, sin nombre al lado. El
+   borde rojo va por dentro para no pasarse de los 36px. */
+.auth-btn-photo {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.auth-btn-photo .auth-btn-avatar .avatar {
+  width: 36px;
+  height: 36px;
+  box-shadow: none;
+  transition: border-color 0.15s;
+}
+
+.auth-btn-photo:hover .avatar {
+  border-color: var(--accent-text);
+}
+
 /* Fila de controles con sesión iniciada: el pill con tu nombre (link
    directo a tu perfil) + botones redondos aparte para Admin (solo coach) y
    Cerrar sesión — ya no hay panel desplegable (ver loggedInMarkup en
