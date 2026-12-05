@@ -278,6 +278,14 @@ function initialsOf(player) {
 
 // Avatar de un jugador: su foto (player.photo, o la de assets/players/) y,
 // si no hay, un círculo con sus iniciales. `size` en px (default 40).
+// Nombre en dos renglones: nombre(s) arriba y apellido abajo (la última
+// palabra, igual que en el perfil). Para las tarjetas del Roster/Plantilla.
+export function twoLineName(name) {
+  const words = String(name ?? "").trim().split(/s+/);
+  const last = words.length > 1 ? words.pop() : "";
+  return last ? `${escapeHtml(words.join(" "))}<br>${escapeHtml(last)}` : escapeHtml(words[0] ?? "");
+}
+
 export function renderAvatar(player, size = 40) {
   const style = `width:${size}px;height:${size}px;font-size:${size * 0.4}px;`;
   const initials = initialsOf(player);

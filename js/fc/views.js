@@ -18,7 +18,7 @@ import {
   localToday,
 } from "./stats.js";
 import { fcLogoHtml, sectionHead, matchCardHtml, emptyState, fmtDate, RESULT_LABEL, rivalInitials } from "./ui.js";
-import { escapeHtml, heading, renderSortableTable, renderGlossary, renderAvatar, formatGameTime, ordinalTemporada } from "../ui.js";
+import { escapeHtml, heading, renderSortableTable, renderGlossary, renderAvatar, formatGameTime, ordinalTemporada, twoLineName } from "../ui.js";
 import { getCurrentPlayerId, isAdmin } from "../auth.js";
 
 const POSITION_ORDER = ["POR", "DEF", "MED", "DEL"];
@@ -414,7 +414,7 @@ function fcRosterCard(p, s) {
             <span class="roster-card-positions">${p.position ? `<span>${escapeHtml(p.position)}</span>` : ""}</span>
             ${p.number ? `<span class="roster-card-number">${p.number}</span>` : ""}
             <span class="roster-card-who">
-              <span class="roster-card-name">${escapeHtml(p.name)}</span>
+              <span class="roster-card-name">${twoLineName(p.name)}</span>
               <span class="roster-card-seasons">${fcSeasonLabel(p)}</span>
             </span>
             <span class="roster-card-flip-hint" aria-hidden="true"><i class="fa-solid fa-rotate"></i></span>
@@ -428,7 +428,7 @@ function fcRosterCard(p, s) {
           <div class="roster-back-head">
             ${p.number ? `<span class="roster-back-number">${p.number}</span>` : ""}
             <span class="roster-back-who">
-              <span class="roster-back-name">${escapeHtml(p.name)}</span>
+              <span class="roster-back-name">${twoLineName(p.name)}</span>
               <span class="roster-back-season">${escapeHtml(FC_TEAM.season || fcSeasonLabel(p))}</span>
             </span>
           </div>

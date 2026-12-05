@@ -1,6 +1,6 @@
 import { ROSTER, TEAM, CURRENT_SEASON } from "../data.js";
 import { gamesPlayedByPlayer, currentSeasonGames, displayPositions, seasonStatGames, battingTotals, pitchingTotals } from "../stats.js";
-import { heading, renderAvatar, renderGlossary, escapeHtml, ordinalTemporada } from "../ui.js";
+import { heading, renderAvatar, renderGlossary, escapeHtml, ordinalTemporada, twoLineName } from "../ui.js";
 import { getCurrentPlayerId } from "../auth.js";
 import { hydrateAvatars } from "./resumen.js";
 
@@ -55,7 +55,7 @@ function rosterCard(player, stats) {
             <span class="roster-card-positions">${playerPositions(player).map((pos) => `<span>${pos}</span>`).join("")}</span>
             ${player.number ? `<span class="roster-card-number">${player.number}</span>` : ""}
             <span class="roster-card-who">
-              <span class="roster-card-name">${escapeHtml(player.name)}</span>
+              <span class="roster-card-name">${twoLineName(player.name)}</span>
             </span>
             <span class="roster-card-flip-hint" aria-hidden="true"><i class="fa-solid fa-rotate"></i></span>
           </span>
@@ -68,7 +68,7 @@ function rosterCard(player, stats) {
           <div class="roster-back-head">
             ${player.number ? `<span class="roster-back-number">${player.number}</span>` : ""}
             <span class="roster-back-who">
-              <span class="roster-back-name">${escapeHtml(player.name)}</span>
+              <span class="roster-back-name">${twoLineName(player.name)}</span>
               <span class="roster-back-season">${ordinalTemporada(CURRENT_SEASON)} Temporada</span>
             </span>
           </div>
