@@ -14,6 +14,7 @@ import {
   getSession,
   getAccount,
   getCurrentPlayerId,
+  getOtherSportPlayer,
   isAdmin,
   signIn,
   signUp,
@@ -140,7 +141,26 @@ function renderStatus(card) {
   const player = myId ? cfg.players.find((p) => p.id === myId) : null;
   const email = account?.email ?? getSession()?.user?.email ?? "";
 
-  if (!player) {
+  const elsewhere = player ? null : getOtherSportPlayer();
+  if (elsewhere) {
+    // Inscrito solo en el otro deporte: la sesión sigue iniciada aquí.
+    const hereLabel = cfg.sport === "futbol" ? "Fútbol" : "Sóftbol";
+    card.innerHTML = `
+      <div class="account-player">
+        ${renderAvatar(elsewhere.avatar, 56)}
+        <div>
+          <p class="account-status-title">${escapeHtml(elsewhere.avatar.name)}</p>
+          <p class="auth-hint">${escapeHtml(email)}</p>
+        </div>
+      </div>
+      <p>No estás en el equipo de ${hereLabel}. Si ya juegas aquí, avísale al admin para que te agregue.</p>
+      <div class="account-actions">
+        <a href="${elsewhere.href}" class="home-btn home-btn--solid">Mi perfil de ${elsewhere.label}</a>
+        ${isAdmin() ? `<a href="admin.html" class="home-btn home-btn--ghost">Admin</a>` : ""}
+        <button type="button" class="account-link" id="account-signout">Cerrar sesión</button>
+      </div>
+    `;
+  } else if (!player) {
     card.innerHTML = `
       <p class="account-status-title"><i class="fa-solid fa-user-clock"></i> Cuenta pendiente</p>
       <p>${escapeHtml(account?.display_name || email)}, tu cuenta todavía no está ligada a tu jugador. Avísale al admin para que la ligue.</p>

@@ -84,6 +84,34 @@ async function resolvePlayerId() {
   playerId = (sportCfg.sport === "futbol" ? account?.fc_player_id : account?.player_id) ?? null;
 }
 
+// Tu jugador del OTRO deporte, para seguir apareciendo con tu nombre y foto
+// en un sitio donde tu cuenta no está ligada (p. ej. inscrito solo en
+// sóftbol y abres el de fútbol). Nombre/foto salen de la copia guardada de
+// los datos de ese sitio (js/remote-data.js); si no hay, el nombre de la
+// cuenta. null si la cuenta tampoco está ligada allá.
+// → { sport, label, id, href, avatar: lo que va a renderAvatar }
+export function getOtherSportPlayer() {
+  const other = sportCfg.sport === "futbol" ? "softbol" : "futbol";
+  const id = other === "futbol" ? account?.fc_player_id : account?.player_id;
+  if (!id) return null;
+  let p = null;
+  try {
+    p = JSON.parse(localStorage.getItem(`caimanes:data:${other}`) ?? "null")?.players?.find((x) => x.id === id) ?? null;
+  } catch {
+    // Sin localStorage o copia dañada: se queda con el nombre de la cuenta.
+  }
+  const name = p?.name || account?.display_name || "Mi cuenta";
+  return {
+    sport: other,
+    label: other === "futbol" ? "Fútbol" : "Sóftbol",
+    id,
+    href: `/${other}#/jugador/${encodeURIComponent(id)}`,
+    // Sóftbol: foto subida o la fija de assets/players (con el id);
+    // fútbol: su foto/personaje. Si nada carga, iniciales.
+    avatar: other === "softbol" ? { name, id, avatar: p?.avatar } : { name, photo: p?.photo },
+  };
+}
+
 // Vuelve a leer la cuenta (p. ej. en #/cuenta, para ver si el admin ya la ligó).
 export async function refreshAccount() {
   if (!supabase || !session) return;
@@ -432,15 +460,24 @@ function loggedInMarkup() {
   // subida a Storage sí se refleja aquí, pero la hidrata js/main.js desde
   // afuera (mismo patrón que hydrateAvatars() en otras vistas) en cuanto
   // dispara "caimanes:auth-changed".
+  // Ligado solo en el otro deporte: igual sales con tu nombre y foto (de
+  // allá), y el botón lleva a #/cuenta de este sitio.
+  const elsewhere = player ? null : getOtherSportPlayer();
+  const cuentaHref = `${document.getElementById("app") ? "" : "./"}#/cuenta`;
   const pill = player
     ? `<a href="${sportCfg.profileHref(playerId)}" class="auth-btn auth-btn-in auth-btn-named" aria-label="Ir a tu perfil">
          <span class="auth-btn-avatar" data-avatar="${playerId}">${renderAvatar(sportCfg.avatarPlayer(player), 28)}</span>
          <span class="auth-btn-name">#${player.number ?? "-"} - ${player.name}</span>
        </a>`
-    : `<a href="${document.getElementById("app") ? "" : "./"}#/cuenta" class="auth-btn auth-btn-in auth-btn-named" title="Tu cuenta todavía no está ligada a un jugador.">
-         <i class="fa-solid fa-user-clock"></i>
-         <span class="auth-btn-name">${escapeName(account?.display_name) || "Mi cuenta"}</span>
-       </a>`;
+    : elsewhere
+      ? `<a href="${cuentaHref}" class="auth-btn auth-btn-in auth-btn-named" aria-label="Tu cuenta">
+           <span class="auth-btn-avatar">${renderAvatar(elsewhere.avatar, 28)}</span>
+           <span class="auth-btn-name">${escapeName(elsewhere.avatar.name)}</span>
+         </a>`
+      : `<a href="${cuentaHref}" class="auth-btn auth-btn-in auth-btn-named" title="Tu cuenta todavía no está ligada a un jugador.">
+           <i class="fa-solid fa-user-clock"></i>
+           <span class="auth-btn-name">${escapeName(account?.display_name) || "Mi cuenta"}</span>
+         </a>`;
 
   return `
     <div class="auth-controls">
