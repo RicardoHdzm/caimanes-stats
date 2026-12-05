@@ -425,7 +425,6 @@ function fcRosterCard(p, s) {
           </span>
         </div>
         <div class="roster-card-face roster-card-back" aria-hidden="true">
-          <div class="roster-back-panel">
           <div class="roster-back-head">
             ${p.number ? `<span class="roster-back-number">${p.number}</span>` : ""}
             <span class="roster-back-who">
@@ -435,7 +434,6 @@ function fcRosterCard(p, s) {
           </div>
           <div class="roster-back-grid">${tiles.join("")}</div>
           <a class="roster-back-link" href="#/jugador/${encodeURIComponent(p.id)}" tabindex="-1">Ver perfil <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-          </div>
         </div>
       </div>
     </div>`;

@@ -7350,9 +7350,9 @@ body.is-sport-picker .theme-switch {
 
 .roster-card-name {
   font-family: var(--font-display);
-  font-size: 1.55rem;
+  font-size: 1.9rem;
   font-weight: 700;
-  line-height: 1.02;
+  line-height: 1;
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
@@ -7489,7 +7489,7 @@ body.is-sport-picker .theme-switch {
   }
 
   .roster-card-name {
-    font-size: 1.1rem;
+    font-size: 1.3rem;
   }
 
   .roster-card-seasons {
@@ -7503,224 +7503,6 @@ body.is-sport-picker .theme-switch {
 
   .roster-card-stat b {
     font-size: 0.95rem;
-  }
-}
-
-/* ---- Aspecto de tarjeta coleccionable (a petición expresa) ----
-   Marco metálico rojo alrededor de las dos caras, la foto en su "ventana",
-   un brillo holográfico que cruza al pasar el mouse y, atrás, el reverso
-   clásico de barajita: franja con número y nombre y los números en una
-   tabla. Tu propia tarjeta lleva el marco dorado (edición especial). */
-.roster-card-face {
-  --card-frame: linear-gradient(150deg, #ff6b88 0%, var(--accent) 20%, #5c0819 48%, var(--accent) 76%, #ff8aa2 100%);
-  position: relative;
-  padding: 7px;
-  border: none;
-  border-radius: 16px;
-  background: var(--card-frame);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.22);
-}
-
-/* Mismo retraso de visibility que arriba (ocultar la cara de espaldas a
-   mitad del giro), más la sombra. */
-.roster-card-front,
-.roster-card-back {
-  transition: box-shadow 0.2s, visibility 0s linear 0.27s;
-}
-
-.roster-card--you .roster-card-face {
-  --card-frame: linear-gradient(150deg, #fff3b0 0%, #e0a92e 22%, #7a5410 50%, #e0a92e 76%, #fff6c4 100%);
-}
-
-.roster-card:hover .roster-card-face {
-  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.45), 0 0 0 2px var(--accent-text), inset 0 0 0 1px rgba(255, 255, 255, 0.3);
-}
-
-.roster-card--you:hover .roster-card-face {
-  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.45), 0 0 0 2px #e0a92e, inset 0 0 0 1px rgba(255, 255, 255, 0.3);
-}
-
-/* Brillo holográfico: una franja de luz que cruza la tarjeta. */
-.roster-card-front::after {
-  content: "";
-  position: absolute;
-  z-index: 3;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.28) 46%, rgba(255, 255, 255, 0.06) 54%, transparent 64%);
-  background-size: 260% 260%;
-  background-position: 100% 0;
-  pointer-events: none;
-  transition: background-position 0.9s ease;
-}
-
-.roster-card:hover .roster-card-front::after {
-  background-position: 0 100%;
-}
-
-/* La foto en su ventana, con filo claro. */
-.roster-card-photo {
-  border: 2px solid rgba(255, 255, 255, 0.4);
-  border-bottom: none;
-  border-radius: 10px 10px 0 0;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
-}
-
-/* Franja de abajo: los dos datos con el logo del equipo en medio. */
-.roster-card-stats {
-  column-gap: 36px;
-  border-top: none;
-  border-radius: 0 0 10px 10px;
-  background: url("../assets/logo.png") center / 30px no-repeat, var(--surface);
-}
-
-.fc-site .roster-card-stats {
-  background-image: url("../assets/logo-futbol.png?v=3");
-  background-size: 34px;
-}
-
-.roster-card-name {
-  font-size: 1.9rem;
-  line-height: 1;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
-}
-
-/* ---- Reverso ---- */
-.roster-card-back {
-  gap: 0;
-  padding: 7px;
-  border-top: none;
-  background: var(--card-frame);
-}
-
-.roster-back-panel {
-  position: relative;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding-bottom: 12px;
-  overflow: hidden;
-  border-radius: 10px;
-  background:
-    repeating-linear-gradient(135deg, transparent 0 9px, color-mix(in srgb, var(--text) 3%, transparent) 9px 10px),
-    var(--surface);
-}
-
-/* El logo tenue del reverso va encima del cartón (si no, lo tapa), pero
-   debajo de la franja, la tabla y el botón. */
-.roster-card-back::before {
-  z-index: 1;
-}
-
-.roster-back-head,
-.roster-back-grid,
-.roster-back-link {
-  position: relative;
-  z-index: 2;
-}
-
-.roster-back-head {
-  padding: 10px 12px;
-  background: linear-gradient(90deg, var(--accent), #5c0819);
-  color: #fff;
-}
-
-.roster-card--you .roster-back-head {
-  background: linear-gradient(90deg, #b8861f, #6b4a0e);
-}
-
-.roster-back-number {
-  color: #fff;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-}
-
-.roster-back-season {
-  color: rgba(255, 255, 255, 0.75);
-}
-
-/* Los números en tabla, como el reverso de una barajita. */
-.roster-back-grid {
-  flex: none;
-  gap: 0;
-  margin: auto 12px;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-}
-
-.roster-back-tile {
-  border: none;
-  border-right: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-  border-radius: 0;
-  background: none;
-}
-
-.roster-back-tile:nth-child(3n) {
-  border-right: none;
-}
-
-.roster-back-tile:nth-last-child(-n + 3) {
-  border-bottom: none;
-  background: var(--surface-alt);
-}
-
-.roster-back-link {
-  margin: 0 12px;
-}
-
-@media (max-width: 640px) {
-  .roster-card-face,
-  .roster-card-back {
-    padding: 5px;
-    border-radius: 12px;
-  }
-
-  .roster-card-photo {
-    border-radius: 8px 8px 0 0;
-  }
-
-  .roster-card-stats {
-    column-gap: 24px;
-    border-radius: 0 0 8px 8px;
-    background-size: 20px;
-  }
-
-  .roster-card-stat > span {
-    font-size: 0.5rem;
-    letter-spacing: 0.02em;
-  }
-
-  .fc-site .roster-card-stats {
-    background-size: 26px;
-  }
-
-  .roster-card-name {
-    font-size: 1.3rem;
-  }
-
-  .roster-back-panel {
-    gap: 8px;
-    padding-bottom: 8px;
-    border-radius: 8px;
-  }
-
-  .roster-back-head {
-    padding: 7px 8px;
-  }
-
-  .roster-back-grid {
-    margin: auto 7px;
-  }
-
-  .roster-back-link {
-    margin: 0 7px;
-  }
-
-  .roster-back-tile {
-    border-radius: 0;
   }
 }
 

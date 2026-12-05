@@ -65,7 +65,6 @@ function rosterCard(player, stats) {
           </span>
         </div>
         <div class="roster-card-face roster-card-back" aria-hidden="true">
-          <div class="roster-back-panel">
           <div class="roster-back-head">
             ${player.number ? `<span class="roster-back-number">${player.number}</span>` : ""}
             <span class="roster-back-who">
@@ -75,7 +74,6 @@ function rosterCard(player, stats) {
           </div>
           <div class="roster-back-grid">${tiles.join("")}</div>
           <a class="roster-back-link" href="#/jugador/${player.id}" tabindex="-1">Ver perfil <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-          </div>
         </div>
       </div>
     </div>`;
