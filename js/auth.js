@@ -52,10 +52,34 @@ const arrivalHash = new URLSearchParams(location.hash.replace(/^#/, ""));
 const arrivedForRecovery = arrivalHash.get("type") === "recovery";
 const arrivalError = arrivalHash.get("error_code") || arrivalHash.get("error");
 
-// ¿La cuenta es de admin? (accounts.is_admin). Solo decide qué controles
-// mostrar — la seguridad real la impone Supabase con RLS (is_admin()).
+// Admin: accounts.is_admin + accounts.admin_sport (null = los dos deportes,
+// "softbol" o "futbol" = solo ese; ver supabase/v9.sql). Solo decide qué
+// controles mostrar — la seguridad real la impone Supabase con RLS.
+//
+// Deportes que administra la cuenta: [], ["softbol"], ["futbol"] o los dos.
+export function adminSports() {
+  if (!account?.is_admin) return [];
+  return account.admin_sport ? [account.admin_sport] : ["softbol", "futbol"];
+}
+export function isAdminOf(sport) {
+  return adminSports().includes(sport);
+}
+// Admin de los dos deportes (puede eliminar cuentas de jugadores).
+export function isFullAdmin() {
+  return !!account?.is_admin && !account.admin_sport;
+}
+// Admin master (accounts.is_master, ver supabase/v10.sql): el único que
+// puede hacer admins o quitarle el rol a alguien.
+export function isMaster() {
+  return !!account?.is_master;
+}
+// ¿Admin del deporte de este sitio? (ver configureAuth)
 export function isAdmin() {
-  return !!account?.is_admin;
+  return isAdminOf(sportCfg.sport);
+}
+// Link al admin, ya en la pestaña del deporte de este sitio.
+export function adminHref() {
+  return sportCfg.sport === "futbol" ? "admin.html#fc-pagos" : "admin.html";
 }
 // Nombre viejo, por compatibilidad.
 export const isCoach = isAdmin;
@@ -484,7 +508,7 @@ function loggedInMarkup() {
       ${pill}
       ${
         isAdmin()
-          ? `<a href="admin.html" class="auth-btn auth-btn-icon" id="auth-admin-btn" aria-label="Ir al Admin">
+          ? `<a href="${adminHref()}" class="auth-btn auth-btn-icon" id="auth-admin-btn" aria-label="Ir al Admin">
                <i class="fa-solid fa-user-gear"></i>
              </a>`
           : ""

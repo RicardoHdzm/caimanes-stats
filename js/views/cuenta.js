@@ -16,6 +16,7 @@ import {
   getCurrentPlayerId,
   getOtherSportPlayer,
   isAdmin,
+  adminHref,
   signIn,
   signUp,
   signOut,
@@ -156,7 +157,7 @@ function renderStatus(card) {
       <p>No estás en el equipo de ${hereLabel}. Si ya juegas aquí, avísale al admin para que te agregue.</p>
       <div class="account-actions">
         <a href="${elsewhere.href}" class="home-btn home-btn--solid">Mi perfil de ${elsewhere.label}</a>
-        ${isAdmin() ? `<a href="admin.html" class="home-btn home-btn--ghost">Admin</a>` : ""}
+        ${isAdmin() ? `<a href="${adminHref()}" class="home-btn home-btn--ghost">Admin</a>` : ""}
         <button type="button" class="account-link" id="account-signout">Cerrar sesión</button>
       </div>
     `;
@@ -167,7 +168,7 @@ function renderStatus(card) {
       <p class="auth-hint">${escapeHtml(email)}</p>
       <div class="account-actions">
         <button type="button" class="auth-submit" id="account-refresh">Volver a revisar</button>
-        ${isAdmin() ? `<a href="admin.html" class="home-btn home-btn--ghost">Admin</a>` : ""}
+        ${isAdmin() ? `<a href="${adminHref()}" class="home-btn home-btn--ghost">Admin</a>` : ""}
         <button type="button" class="account-link" id="account-signout">Cerrar sesión</button>
       </div>
     `;
@@ -189,7 +190,7 @@ function renderStatus(card) {
       <div class="account-actions">
         <a href="${cfg.profileHref(player.id)}" class="home-btn home-btn--solid">Mi perfil</a>
         <a href="#/editar-perfil" class="home-btn home-btn--ghost">Editar perfil</a>
-        ${isAdmin() ? `<a href="admin.html" class="home-btn home-btn--ghost">Admin</a>` : ""}
+        ${isAdmin() ? `<a href="${adminHref()}" class="home-btn home-btn--ghost">Admin</a>` : ""}
         <button type="button" class="account-link" id="account-signout">Cerrar sesión</button>
       </div>
     `;

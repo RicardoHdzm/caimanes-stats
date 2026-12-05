@@ -983,7 +983,7 @@
 
 .account-admin-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(160px, 240px) auto 36px;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 240px) 150px 36px;
   gap: 12px;
   align-items: center;
   padding: 10px 14px;
@@ -1024,6 +1024,18 @@
   align-items: center;
   font-size: 0.85rem;
   white-space: nowrap;
+}
+
+.account-admin-master {
+  font-weight: 700;
+}
+
+.account-admin-row select[data-account-admin] {
+  width: 100%;
+}
+
+.account-admin-master i {
+  color: var(--partial);
 }
 
 /* Eliminar cuenta: discreto hasta pasar el mouse (es irreversible). */

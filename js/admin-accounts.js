@@ -8,12 +8,45 @@
 // luego las ligadas, y al final, plegadas, las registradas en el otro
 // deporte (por si alguien juega los dos).
 import { escapeHtml } from "./ui.js";
-import { getSession, refreshAccount } from "./auth.js";
+import { getSession, refreshAccount, isFullAdmin, isMaster } from "./auth.js";
 import { listAccounts, updateAccount, deleteAccount } from "./admin-data.js";
 
 // Las dos listas (sóftbol y fútbol) muestran las mismas cuentas: si una
 // cambia algo (borrar), la otra se vuelve a cargar.
 const accountsBus = new EventTarget();
+
+// Nivel de admin de una cuenta (accounts.is_admin + admin_sport, ver
+// supabase/v9.sql): "" | "softbol" | "futbol" | "both".
+const ADMIN_LEVELS = [
+  ["", "No es admin"],
+  ["softbol", "Admin Sóftbol"],
+  ["futbol", "Admin Fútbol"],
+  ["both", "Admin de los dos"],
+];
+const adminLevel = (a) => (!a.is_admin ? "" : a.admin_sport || "both");
+const levelFields = (level) => ({
+  is_admin: level !== "",
+  admin_sport: level === "softbol" || level === "futbol" ? level : null,
+});
+
+// Solo el admin master (supabase/v10.sql) puede cambiar quién es admin; los
+// demás nada más ven la etiqueta. Al master nadie le cambia el rol.
+function adminControl(account, me, label) {
+  const level = adminLevel(account);
+  if (account.is_master) return `<span class="account-admin-flag account-admin-master"><i class="fa-solid fa-crown"></i> Admin master</span>`;
+  if (!isMaster()) {
+    const text = ADMIN_LEVELS.find(([v]) => v === level)?.[1];
+    return `<span class="account-admin-flag">${level ? escapeHtml(text) : ""}</span>`;
+  }
+  return `<select data-account-admin aria-label="Admin: ${label}"${me ? ' disabled title="No puedes quitarte el admin a ti mismo"' : ""}>${ADMIN_LEVELS.map(
+    ([v, text]) => `<option value="${v}"${v === level ? " selected" : ""}>${text}</option>`
+  ).join("")}</select>`;
+}
+
+// Eliminar: admins de los dos deportes, cuentas de jugadores; la de un
+// admin, solo el master; la del master, nadie (supabase/v10.sql).
+const canDelete = (account, me) =>
+  !me && !account.is_master && isFullAdmin() && (!account.is_admin || isMaster());
 
 const dateLabel = (iso) => new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
 
@@ -49,9 +82,9 @@ export function createAccountsSection({ listEl, sport, field, players, run }) {
           <span>${escapeHtml(account.email)} · ${dateLabel(account.created_at)}</span>
         </div>
         <select data-account-player aria-label="Jugador de ${escapeHtml(account.display_name || account.email)}">${playerOptions(account)}</select>
-        <label class="account-admin-flag"><input type="checkbox" data-account-admin${account.is_admin ? " checked" : ""}${me ? ' disabled title="No puedes quitarte el admin a ti mismo"' : ""}> Admin</label>
+        ${adminControl(account, me, escapeHtml(account.display_name || account.email))}
         ${
-          me
+          !canDelete(account, me)
             ? ""
             : `<button type="button" class="account-admin-delete" data-account-delete title="Eliminar cuenta" aria-label="Eliminar la cuenta de ${escapeHtml(account.display_name || account.email)}"><i class="fa-solid fa-trash-can"></i></button>`
         }
@@ -118,7 +151,8 @@ Ya no podrá iniciar sesión con ese correo (puede volver a registrarse). Su jug
       fields = { [field]: e.target.value || null };
       okMessage = e.target.value ? "Cuenta ligada" : "Cuenta desligada";
     } else if (e.target.matches("[data-account-admin]")) {
-      fields = { is_admin: e.target.checked };
+      fields = levelFields(e.target.value);
+      okMessage = ADMIN_LEVELS.find(([v]) => v === e.target.value)?.[1] ?? "Guardado";
     }
     if (!fields) return;
     run(e.target, okMessage, async () => {

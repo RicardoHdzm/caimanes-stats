@@ -4,7 +4,7 @@
 // base rechaza cualquier escritura que no venga de un admin.
 import { PLAYERS, GAMES, SEASONS, CURRENT_SEASON, PLAYOFFS, SCHEDULE, INJURED, MANAGERS, DATA_READY } from "./data.js";
 import { FC_PLAYERS } from "./fc/data.js";
-import { initAuth, mountAuthControl, isAdmin, configureAuth } from "./auth.js";
+import { initAuth, mountAuthControl, adminSports, configureAuth } from "./auth.js";
 import { escapeHtml, isSpotifyTrackUrl } from "./ui.js";
 import { saveRow, deleteRow, nextSort, saveSite, reloadSoftbol, reloadFc } from "./admin-data.js";
 import { renderDues, initDues } from "./admin-dues.js";
@@ -52,9 +52,19 @@ const SECTIONS = {
 };
 const ALL_SECTIONS = [...SECTIONS.softbol, ...SECTIONS.futbol];
 
+// Un admin de un solo deporte (ver supabase/v9.sql) solo ve ese deporte.
+// Sin sesión todavía se dejan los dos (el panel está oculto de todos modos).
+function allowedSports() {
+  const mine = adminSports();
+  return mine.length ? mine : ["softbol", "futbol"];
+}
+
 function showAdminSection(id) {
-  const validId = ALL_SECTIONS.includes(id) ? id : SECTIONS.softbol[0];
+  const allowed = allowedSports();
+  let validId = ALL_SECTIONS.includes(id) ? id : SECTIONS[allowed[0]][0];
+  if (!allowed.some((sport) => SECTIONS[sport].includes(validId))) validId = SECTIONS[allowed[0]][0];
   const sport = SECTIONS.futbol.includes(validId) ? "futbol" : "softbol";
+  document.getElementById("admin-sport-tabs").hidden = allowed.length < 2;
   for (const sectionId of ALL_SECTIONS) {
     const section = document.getElementById(`admin-section-${sectionId}`);
     if (section) section.hidden = sectionId !== validId;
@@ -971,7 +981,8 @@ async function loadRemoteLists() {
 }
 
 function renderGate() {
-  const ok = isAdmin();
+  const ok = adminSports().length > 0;
+  showAdminSection(location.hash.slice(1));
   protectedEl.hidden = !ok;
   gate.hidden = ok;
   if (!DATA_READY) {
