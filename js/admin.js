@@ -11,6 +11,7 @@ import { renderDues, initDues } from "./admin-dues.js";
 import { renderFcDues, initFcDues } from "./admin-fc-dues.js";
 import { createAccountsSection } from "./admin-accounts.js";
 import { rowsJsonEditor, siteJsonEditor } from "./admin-json.js";
+import { createFcMatchesEditor } from "./admin-fc-matches.js";
 
 const clone = (v) => JSON.parse(JSON.stringify(v ?? null));
 const normalizeText = (s) => (s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -909,31 +910,8 @@ const fcPlayersEditor = rowsJsonEditor(document.getElementById("fc-players-edito
   run,
 });
 
-const fcMatchesEditor = rowsJsonEditor(document.getElementById("fc-matches-editor"), {
-  table: "fc_matches",
-  selectLabel: "Partido",
-  newLabel: "— Nuevo partido —",
-  label: (r) => `${r.data.date ?? "?"} vs ${r.data.opponent ?? "?"}`,
-  template: () => ({
-    date: "",
-    time: "",
-    opponent: "",
-    venue: "",
-    matchday: null,
-    goalsFor: null,
-    goalsAgainst: null,
-    goals: [],
-    cards: [],
-    lineup: [],
-  }),
-  nextId: (rows) => {
-    const nums = rows.map((r) => Number(String(r.id).replace(/^\D+/, ""))).filter(Number.isFinite);
-    const prefix = rows[0]?.id.match(/^\D+/)?.[0] ?? "m";
-    return `${prefix}${(nums.length ? Math.max(...nums) : 0) + 1}`;
-  },
-  reload: reloadFc,
-  run,
-});
+// Partidos: formulario propio (js/admin-fc-matches.js).
+const fcMatchesEditor = createFcMatchesEditor(document.getElementById("fc-matches-editor"), { run });
 
 const isFcKey = (key) => key.startsWith("FC_");
 const siteEditor = siteJsonEditor(document.getElementById("site-data-editor"), {
@@ -959,6 +937,7 @@ function renderFromData() {
   renderSeasonsList();
   renderSchedule();
   renderFcDues();
+  fcMatchesEditor.render();
   softbolAccounts.render();
   fcAccounts.render();
 }
