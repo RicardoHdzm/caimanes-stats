@@ -4554,6 +4554,11 @@ button.mvp-vote-card:active {
   padding-top: 20px;
 }
 
+.footer-socials {
+  display: flex;
+  gap: 8px;
+}
+
 .footer-social {
   display: inline-flex;
   align-items: center;

@@ -317,6 +317,10 @@ function buildBottomTabs() {
         <span class="more-app-icon"><i class="fa-brands fa-instagram"></i></span>
         <span>Instagram</span>
       </a>
+      <a href="https://www.youtube.com/playlist?list=PLE1uPsNTM7yc" target="_blank" rel="noopener noreferrer" aria-label="YouTube del equipo">
+        <span class="more-app-icon"><i class="fa-brands fa-youtube"></i></span>
+        <span>YouTube</span>
+      </a>
       <button type="button" id="more-tile-theme">
         <span class="more-app-icon"><i class="fa-solid fa-circle-half-stroke" id="more-tile-theme-icon"></i></span>
         <span>Tema</span>

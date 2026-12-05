@@ -182,6 +182,10 @@ moreSheet.innerHTML = `
       </a>`
           : ""
       }
+      <a href="https://www.youtube.com/playlist?list=PLE1uPsNTM7yc" target="_blank" rel="noopener noreferrer" aria-label="YouTube del equipo">
+        <span class="more-app-icon"><i class="fa-brands fa-youtube"></i></span>
+        <span>YouTube</span>
+      </a>
       <a href="#/cuenta" data-tab="cuenta" id="more-tile-account">
         <span class="more-app-icon"><i class="fa-solid fa-user"></i></span>
         <span>Mi cuenta</span>

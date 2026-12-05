@@ -15,7 +15,10 @@ const ORG_NAME = "Caimanes.Team";
 // Redes de la organización, arriba a la derecha. Para agregar otra, copiar
 // una línea: el icono es el nombre de Font Awesome (fa-facebook, fa-tiktok,
 // fa-whatsapp, fa-youtube...).
-const SOCIALS = [{ label: "Instagram", icon: "fa-instagram", url: "https://www.instagram.com/caimanes.team/" }];
+const SOCIALS = [
+  { label: "Instagram", icon: "fa-instagram", url: "https://www.instagram.com/caimanes.team/" },
+  { label: "YouTube", icon: "fa-youtube", url: "https://www.youtube.com/playlist?list=PLE1uPsNTM7yc" },
+];
 
 // Los deportes, en orden. `href: null` = todavía "Próximamente".
 // `teamLines`: el nombre del equipo partido en dos renglones — es lo que
