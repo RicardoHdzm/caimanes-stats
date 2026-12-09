@@ -5,7 +5,7 @@
 // wallpaperCanvas() de js/flyers.js; aquí solo el formulario, la vista
 // previa y Descargar/Compartir. Lo último que se eligió se recuerda en
 // este navegador (localStorage), para no volver a capturarlo.
-import { ROSTER } from "../data.js";
+import { ROSTER as SOFTBOL_ROSTER } from "../data.js";
 import { heading, escapeHtml } from "../ui.js";
 import { wallpaperCanvas, stripAccents } from "../flyers.js";
 
@@ -14,7 +14,7 @@ const STORAGE_KEY = "caimanes-wallpaper";
 // Solo dos estilos (a petición expresa), con el diseño de Ricardo: Clásico
 // (azul marino, nombre blanco y número rojo, con sombra) primero y Moderno
 // (negro, nombre rojo y número blanco).
-const STYLES = [
+const SOFTBOL_STYLES = [
   { id: "clasico", label: "Clásico", bg: "#111827", fg: "#ffffff", numberFg: "#d31245", logo: "white", shadow: true, skin: 0.55 },
   // Moderno: negro apenas levantado (#101012) — en negro puro las sombras de
   // la piel no se ven y las escamas se veían borrosas.
@@ -28,9 +28,9 @@ const FORMATS = [
   { id: "desktop", label: "Escritorio", icon: "fa-desktop" },
 ];
 
-function loadState() {
+function loadState(key) {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
+    const saved = JSON.parse(localStorage.getItem(key) ?? "null");
     if (saved && typeof saved === "object") return saved;
   } catch {
     // Sin almacenamiento disponible: arranca con el preset de Caimanes.
@@ -38,9 +38,9 @@ function loadState() {
   return null;
 }
 
-function saveState(state) {
+function saveState(key, state) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(key, JSON.stringify(state));
   } catch {
     // Nada que hacer — solo es una comodidad.
   }
@@ -53,10 +53,15 @@ function surnameOf(player) {
   return parts[parts.length - 1] ?? "";
 }
 
-export function renderFanzone(container) {
+// `opts` (Caimanes FC, ver js/fc/temporada.js): otros jugadores, estilos
+// (con el escudo de FC en `logoSrc`), llave de localStorage y nombres.
+export function renderFanzone(container, opts = {}) {
+  const ROSTER = opts.players ?? SOFTBOL_ROSTER;
+  const STYLES = opts.styles ?? SOFTBOL_STYLES;
+  const key = opts.storageKey ?? STORAGE_KEY;
   heading(container, "Wallpapers");
 
-  const saved = loadState() ?? {};
+  const saved = loadState(key) ?? {};
   const state = {
     playerId: saved.playerId ?? "",
     name: stripAccents(saved.name ?? "CAIMANES"),
@@ -148,14 +153,14 @@ export function renderFanzone(container) {
     clearTimeout(timer);
     timer = setTimeout(async () => {
       const mine = ++token;
-      saveState(state);
+      saveState(key, state);
       const canvas = await wallpaperCanvas({ name: state.name, number: state.number, style: styleOf(), format: state.format });
       const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
       if (mine !== token || !blob || !img.isConnected) return;
       if (currentUrl) URL.revokeObjectURL(currentUrl);
       currentUrl = URL.createObjectURL(blob);
       img.src = currentUrl;
-      const filename = `wallpaper-caimanes-${(state.name || "fan").toLowerCase().replace(/[^a-z0-9ñáéíóú]+/gi, "-")}-${state.number || "0"}${state.format === "desktop" ? "-escritorio" : ""}.png`;
+      const filename = `${opts.filePrefix ?? "wallpaper-caimanes"}-${(state.name || "fan").toLowerCase().replace(/[^a-z0-9ñáéíóú]+/gi, "-")}-${state.number || "0"}${state.format === "desktop" ? "-escritorio" : ""}.png`;
       download.href = currentUrl;
       download.download = filename;
       currentFile = new File([blob], filename, { type: "image/png" });
@@ -198,7 +203,7 @@ export function renderFanzone(container) {
   shareBtn.addEventListener("click", async () => {
     if (!currentFile) return;
     try {
-      await navigator.share({ files: [currentFile], text: "Mi wallpaper de Caimanes de Villas" });
+      await navigator.share({ files: [currentFile], text: opts.shareText ?? "Mi wallpaper de Caimanes de Villas" });
     } catch {
       // Cancelado — nada que hacer.
     }
