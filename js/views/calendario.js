@@ -36,8 +36,8 @@ function buildEventsByDate() {
 }
 
 // Próximos juegos con la misma tarjeta de marcador del resto del sitio (ver
-// js/scorecards.js; antes un boleto y luego una tarjeta propia). Llevan a
-// Resumen, donde vive el RSVP (igual que los días programados del calendario).
+// js/scorecards.js; antes un boleto y luego una tarjeta propia). Sin link: la
+// asistencia ya no se confirma en el sitio.
 function upcomingHtml(todayStr) {
   const upcoming = [...SCHEDULE].filter((s) => s.date >= todayStr).sort((a, b) => a.date.localeCompare(b.date));
   if (!upcoming.length) return "";
@@ -46,7 +46,7 @@ function upcomingHtml(todayStr) {
     <section class="cal-upcoming">
       <h3>Próximos juegos</h3>
       <div class="home-match-grid">${upcoming
-        .map((s, i) => upcomingCardHtml(s, played + i + 1, { href: "#/resumen", cta: "Asistencia" }))
+        .map((s, i) => upcomingCardHtml(s, played + i + 1, { href: null }))
         .join("")}</div>
     </section>`;
 }
@@ -149,13 +149,6 @@ export function renderCalendario(container) {
         cell.classList.add("cal-day--next");
         const time = event.game.time ? formatGameTime(event.game.time).split(" ")[0] : "";
         inner += `<span class="cal-dot cal-scheduled"></span>${time ? `<span class="cal-score">${time}</span>` : ""}<span class="cal-opponent">${escapeHtml(event.game.opponent ?? "")}</span>`;
-        // El RSVP vive en Resumen (ver js/views/resumen.js), no aquí — evita
-        // inventar una segunda pantalla de detalle solo para confirmar
-        // asistencia.
-        cell.classList.add("cal-clickable");
-        cell.addEventListener("click", () => {
-          location.hash = "#/resumen";
-        });
       }
       cell.innerHTML = inner;
       grid.appendChild(cell);

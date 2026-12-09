@@ -88,7 +88,7 @@ export function rowsJsonEditor(container, { table, selectLabel, newLabel, label,
 
 // site_data completo: una llave a la vez.
 // filter(key): qué llaves muestra (p. ej. solo las FC_ en la pestaña de fútbol).
-export function siteJsonEditor(container, { reload, run, filter = () => true }) {
+export function siteJsonEditor(container, { reload, run, filter = () => true, onSaved }) {
   container.innerHTML = editorMarkup({ selectLabel: "Dato", newLabel: "— Elige uno —", withId: false });
   const select = container.querySelector("[data-json-select]");
   const text = container.querySelector("[data-json-text]");
@@ -113,7 +113,8 @@ export function siteJsonEditor(container, { reload, run, filter = () => true }) 
 
   select.addEventListener("change", fill);
 
-  saveBtn.addEventListener("click", () =>
+  saveBtn.addEventListener("click", () => {
+    let savedKey = null;
     run(saveBtn, "Guardado", async () => {
       const key = select.value;
       if (!key) return;
@@ -121,8 +122,9 @@ export function siteJsonEditor(container, { reload, run, filter = () => true }) 
       await saveSite(key, data);
       await reload(key);
       await load(key);
-    })
-  );
+      savedKey = key;
+    }).then(() => savedKey && onSaved?.(savedKey));
+  });
 
   return { load };
 }

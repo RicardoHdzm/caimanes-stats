@@ -8,7 +8,7 @@
 //
 // Al cambiar cualquier archivo del proyecto sube CACHE_VERSION: eso tira la
 // caché vieja completa y evita mezclas de versiones.
-const CACHE_VERSION = "v830";
+const CACHE_VERSION = "v832";
 const CACHE_NAME = `caimanes-${CACHE_VERSION}`;
 
 // Lo mínimo para que la app arranque estando offline desde cero.
@@ -172,4 +172,44 @@ self.addEventListener("fetch", (event) => {
   if (/\.(mp4|webm)$/i.test(url.pathname)) return;
 
   event.respondWith(isImageOrFont(request, url) ? cacheFirst(request) : networkFirst(request));
+});
+
+// ---- Notificaciones (ver js/push.js y supabase/functions/send-push) ----
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data ? event.data.text() : "" };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "Caimanes de Villas", {
+      body: data.body || "",
+      icon: "./assets/icon-192.png",
+      tag: data.tag || undefined,
+      data: { url: data.url || "./softbol" },
+    })
+  );
+});
+
+// Al tocarla: abre (o enfoca) el sitio en la página que trae.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "./softbol", self.registration.scope).href;
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const client of windows) {
+        if (new URL(client.url).origin !== self.location.origin) continue;
+        try {
+          const navigated = client.navigate ? await client.navigate(target) : null;
+          await (navigated ?? client).focus();
+          return;
+        } catch {
+          // Si no se deja navegar, se abre una ventana nueva abajo.
+        }
+      }
+      await self.clients.openWindow(target);
+    })()
+  );
 });

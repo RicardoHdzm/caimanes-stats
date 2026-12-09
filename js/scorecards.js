@@ -51,12 +51,13 @@ const US_LOGO = '<img class="score-row-logo" src="assets/logo.png" alt="" />';
 const rivalLogo = (opponent) => `<i class="score-row-logo score-row-logo--rival">${escapeHtml(rivalInitials(opponent))}</i>`;
 
 // `g`: una entrada de SCHEDULE. `gameNo`: su número dentro de la temporada.
-// `href`/`cta`: a dónde lleva (en el Calendario, a Resumen para confirmar
-// asistencia; en los demás, al Calendario).
+// `href`/`cta`: a dónde lleva (por default, al Calendario). Con `href: null`
+// (en el propio Calendario) la tarjeta no es link ni lleva botón.
 export function upcomingCardHtml(g, gameNo, { href = "#/calendario", cta = "Calendario" } = {}) {
   const [time, ampm] = g.time ? formatGameTime(g.time).split(" ") : ["", ""];
+  const tag = href ? "a" : "div";
   return `
-        <a class="score-card score-card--next" href="${href}">
+        <${tag} class="score-card score-card--next"${href ? ` href="${href}"` : ""}>
           <span class="score-card-top">
             <span class="score-card-status">Próximo</span>
             <span>${escapeHtml(shortDate(g.date))}</span>
@@ -70,9 +71,9 @@ export function upcomingCardHtml(g, gameNo, { href = "#/calendario", cta = "Cale
           </span>
           <span class="score-card-foot">
             <span>${ordinalTemporada(CURRENT_SEASON)} Temporada${gameNo ? ` · Juego ${gameNo}` : ""}</span>
-            <span class="score-card-cta">${cta} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+            ${href ? `<span class="score-card-cta">${cta} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>` : ""}
           </span>
-        </a>`;
+        </${tag}>`;
 }
 
 // `g`: un juego jugado (GAMES o playoffs).

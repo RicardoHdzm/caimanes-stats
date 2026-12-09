@@ -12,6 +12,7 @@ import { renderFcDues, initFcDues } from "./admin-fc-dues.js";
 import { createAccountsSection } from "./admin-accounts.js";
 import { rowsJsonEditor, siteJsonEditor } from "./admin-json.js";
 import { createFcMatchesEditor } from "./admin-fc-matches.js";
+import { snapshotForGame, scheduleItems, standingsItems, gameItems, offerPush } from "./admin-push.js";
 
 const clone = (v) => JSON.parse(JSON.stringify(v ?? null));
 const normalizeText = (s) => (s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -672,11 +673,14 @@ function insertIntoPlayoffs(playoffs, season, roundName, isFinal, game) {
   return playoffs;
 }
 
-saveGameBtn.addEventListener("click", () =>
+saveGameBtn.addEventListener("click", () => {
+  // Avisos para confirmar al terminar (ver js/admin-push.js).
+  let pushItems = null;
   run(saveGameBtn, "Juego guardado", async () => {
     const game = buildGame();
     const isPlayoff = isPlayoffToggle.checked;
     const before = editingGame;
+    const snap = snapshotForGame();
     if ((!before || before.id !== game.id) && allGameIds().includes(game.id)) {
       throw new Error(`Ya existe un juego con el ID "${game.id}".`);
     }
@@ -712,8 +716,13 @@ saveGameBtn.addEventListener("click", () =>
     gameSelect.value = game.id;
     const found = findGame(game.id);
     if (found) loadGameIntoForm(found);
-  })
-);
+    try {
+      pushItems = await gameItems(before?.original ?? null, found?.game ?? game, snap);
+    } catch (err) {
+      console.error("Avisos del juego", err);
+    }
+  }).then(() => offerPush(pushItems, toast));
+});
 
 deleteGameBtn.addEventListener("click", () => {
   const before = editingGame;
@@ -888,8 +897,10 @@ document.getElementById("add-schedule-btn").addEventListener("click", () => {
   scheduleEditor.addRow().querySelector("input")?.focus();
 });
 
-saveScheduleBtn.addEventListener("click", () =>
+saveScheduleBtn.addEventListener("click", () => {
+  let pushItems = null;
   run(saveScheduleBtn, "Calendario guardado", async () => {
+    const before = clone(SCHEDULE) ?? [];
     const rows = scheduleEditor.getRows();
     let max = Math.max(0, ...SCHEDULE.map((s) => Number(String(s.id).replace(/^s/, ""))).filter(Number.isFinite));
     const schedule = rows
@@ -902,8 +913,9 @@ saveScheduleBtn.addEventListener("click", () =>
       .sort((a, b) => `${a.date} ${a.time ?? ""}`.localeCompare(`${b.date} ${b.time ?? ""}`));
     await saveSite("SCHEDULE", schedule);
     await reloadSoftbol();
-  })
-);
+    pushItems = scheduleItems(before, schedule);
+  }).then(() => offerPush(pushItems, toast));
+});
 
 // =====================================================================
 // Cuentas (una lista por deporte, ver js/admin-accounts.js)
@@ -945,6 +957,10 @@ const siteEditor = siteJsonEditor(document.getElementById("site-data-editor"), {
   filter: (key) => !isFcKey(key),
   reload: reloadSoftbol,
   run,
+  // El standing se edita aquí (llave STANDINGS): al guardarlo, se ofrece avisar.
+  onSaved: async (key) => {
+    if (key === "STANDINGS") offerPush(await standingsItems(), toast);
+  },
 });
 const fcSiteEditor = siteJsonEditor(document.getElementById("fc-site-data-editor"), {
   filter: isFcKey,

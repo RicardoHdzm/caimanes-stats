@@ -25,6 +25,7 @@ import { renderProfileEditor } from "./views/editar-perfil.js";
 import { initAuth, configureAuth, getClient, mountAuthControl, getCurrentPlayerId, getSession, isAdmin, signOut, hasStoredSession } from "./auth.js";
 import { getAvatarUrl, saveMyProfile } from "./db.js";
 import { adminSavePlayerFields } from "./player-admin.js";
+import { syncPush } from "./push.js";
 import { SUPABASE_CONFIGURED } from "./supabase-config.js";
 import { ordinalTemporada, escapeHtml, formatGameTime } from "./ui.js";
 import { allStatGames, gameResult } from "./stats.js";
@@ -657,6 +658,9 @@ function hydrateAuthAvatar() {
   });
 }
 window.addEventListener("caimanes:auth-changed", hydrateAuthAvatar);
+// Notificaciones: si el jugador las activó en este aparato, renueva su
+// suscripción al entrar (ver js/push.js).
+window.addEventListener("caimanes:auth-changed", () => syncPush());
 
 // Cada vista pide sus datos de Supabase UNA sola vez, al pintarse (avatares,
 // anuncios, RSVP, comentarios...) — runQuery/runMutation en js/db.js ya

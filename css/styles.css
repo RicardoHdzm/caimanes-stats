@@ -913,6 +913,31 @@ body::before,
   padding: 10px 22px;
 }
 
+/* Notificaciones en #/cuenta (ver renderPushSection en js/views/cuenta.js). */
+.account-push {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.account-push .account-status-title i {
+  color: var(--accent-text);
+}
+
+.account-push .auth-submit {
+  padding: 10px 22px;
+}
+
+.auth-submit--ghost {
+  background: transparent;
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
 /* .leader-card p (más abajo) le gana en especificidad a un solo .auth-error/
    .auth-hint e impone su tamaño grande en itálicas — mismo problema y
    mismo arreglo de "doble clase" que ya usa .leader-card .leader-note más
@@ -9099,6 +9124,14 @@ body.is-sport-picker .theme-switch {
 .score-card--next,
 .score-card--next:hover {
   border-left-color: var(--scheduled);
+}
+
+/* En el Calendario el próximo juego no es link: sin efecto al pasar el mouse. */
+div.score-card:hover {
+  transform: none;
+  border-color: var(--border);
+  border-left-color: var(--scheduled);
+  box-shadow: none;
 }
 
 .score-card--next .score-card-status {

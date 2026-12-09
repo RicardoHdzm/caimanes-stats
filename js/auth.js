@@ -380,7 +380,21 @@ export function goToLogin() {
   else location.href = "./#/cuenta";
 }
 
+// Lo que hay que hacer justo antes de cerrar sesión (p. ej. dar de baja
+// las notificaciones de este aparato, ver js/push.js).
+const beforeSignOutHooks = [];
+export function onBeforeSignOut(fn) {
+  beforeSignOutHooks.push(fn);
+}
+
 export async function signOut() {
+  for (const fn of beforeSignOutHooks) {
+    try {
+      fn();
+    } catch {
+      // Que un gancho falle no debe impedir cerrar sesión.
+    }
+  }
   showPageVeil();
 
   // Borrar el token a mano y SÍNCRONO — NO depender de que
