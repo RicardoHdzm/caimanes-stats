@@ -278,7 +278,7 @@ export function requireSession(container, title = "Solo con sesión iniciada") {
   card.className = "leader-card account-card login-required";
   card.innerHTML = `
     <p class="account-status-title"><i class="fa-solid fa-lock" aria-hidden="true"></i> ${title}</p>
-    <div class="account-actions"><a href="#/cuenta" class="auth-submit">Iniciar sesión</a></div>`;
+    <div class="account-actions"><a href="#/cuenta" class="auth-submit">Acceder</a></div>`;
   container.appendChild(card);
   return true;
 }
@@ -481,10 +481,7 @@ function loggedOutMarkup() {
     `;
   }
   return `
-    <a href="#/cuenta" class="auth-btn auth-btn-named" id="auth-login-link" aria-label="Iniciar sesión">
-      <i class="fa-solid fa-right-to-bracket"></i>
-      <span class="auth-btn-name">Iniciar sesión</span>
-    </a>
+    <a href="#/cuenta" class="auth-btn auth-btn-login" id="auth-login-link">Acceder</a>
   `;
 }
 

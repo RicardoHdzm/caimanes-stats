@@ -328,7 +328,7 @@ function buildBottomTabs() {
       </a>
       <a href="#/cuenta" id="more-tile-login" data-tab="cuenta">
         <span class="more-app-icon"><i class="fa-solid fa-right-to-bracket"></i></span>
-        <span>Iniciar sesión</span>
+        <span>Acceder</span>
       </a>
       <button type="button" id="more-tile-logout" hidden>
         <span class="more-app-icon"><i class="fa-solid fa-right-from-bracket"></i></span>

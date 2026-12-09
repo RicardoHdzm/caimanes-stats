@@ -618,6 +618,30 @@ body::before,
   font-size: var(--text-lg);
 }
 
+/* Botón "Acceder" del header sin sesión (ver loggedOutMarkup en
+   js/auth.js): rojo, solo el texto. */
+.auth-btn-login {
+  width: auto;
+  height: auto;
+  padding: 9px 18px;
+  border: none;
+  border-radius: var(--radius-btn);
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: filter 0.15s;
+}
+
+.auth-btn-login:hover {
+  color: #fff;
+  border-color: transparent;
+  filter: brightness(1.12);
+}
+
 /* El chip de sesión iniciada (foto + número + nombre, ver loggedInMarkup en
    js/auth.js) va SIN el recuadro rojo redondeado que lo encierra — solo la
    foto y el texto, a petición expresa. El botón "Iniciar sesión"

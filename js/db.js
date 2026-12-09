@@ -51,7 +51,9 @@ export async function getDuesMap() {
 // Solo con sesión iniciada (a petición expresa): sin sesión, null — el perfil
 // y el Medallero no muestran Rich kid / A plazos / Moroso.
 export async function getDuesForPlayer(playerId) {
-  if (!getSession()) return null;
+  // Sin DUES_PAID todavía (los datos se pidieron antes de la sesión y se
+  // están volviendo a pedir): tampoco, para no mostrar a todos como pagados.
+  if (!getSession() || !Object.keys(DUES_PAID).length) return null;
   const seasonDues = DUES_PAID[CURRENT_SEASON] ?? {};
   return duesStatus(seasonDues[playerId]);
 }

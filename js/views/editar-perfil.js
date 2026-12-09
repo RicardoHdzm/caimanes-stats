@@ -111,7 +111,7 @@ export function renderProfileEditor(container, cfg) {
       ? `<p>Tu cuenta todavía no está ligada a tu jugador. Avísale al admin para que la ligue.</p>
          <div class="account-actions"><a href="#/cuenta" class="auth-submit">Mi cuenta</a></div>`
       : `<p>Inicia sesión para editar tu perfil.</p>
-         <div class="account-actions"><a href="#/cuenta" class="auth-submit">Iniciar sesión</a></div>`;
+         <div class="account-actions"><a href="#/cuenta" class="auth-submit">Acceder</a></div>`;
     container.appendChild(card);
     return;
   }
