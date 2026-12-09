@@ -105,7 +105,7 @@ async function getAsyncLabels(player) {
   const prof = playerProfile(player);
   if (prof?.birthdayMonth && prof?.birthdayDay) labels.push("HBD");
 
-  // Inscripción — pública, igual que en el Roster y el perfil.
+  // Inscripción — solo con sesión (sin ella getDuesForPlayer da null).
   const paid = await getDuesForPlayer(player.id);
   if (paid === true) labels.push("Rich kid");
   if (paid === "saldo") labels.push("A plazos");

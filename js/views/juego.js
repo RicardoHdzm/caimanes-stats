@@ -1,7 +1,7 @@
 import { GAMES, TEAM, PLAYERS, PLAYOFFS } from "../data.js";
 import { playerName, gameResult, playoffStatus, gameMvp, gameHasMvp, battingTotals, pitchingTotals } from "../stats.js";
 import { heading, renderSortableTable, renderGlossary, coloredStat, renderPositionBadge, renderAvatar, escapeHtml, formatGameTime, ordinalTemporada } from "../ui.js";
-import { getCurrentPlayerId } from "../auth.js";
+import { getCurrentPlayerId, requireSession, getSession } from "../auth.js";
 import { getMvpVotes, setMvpVote, deleteMvpVote, getAvatarUrl } from "../db.js";
 import { youtubeId } from "./vlogs.js";
 import { resultFlyer, openFlyer, shareButton } from "../flyers.js";
@@ -262,7 +262,7 @@ function renderMvpVote(container, game, participantIds, mvpBadgeSlot, isLatest) 
         ${countBadge}
         <span class="mvp-vote-avatar" data-avatar-player="${playerId}">${renderAvatar(player, 52)}</span>
         <span class="mvp-vote-name">${escapeHtml(player.name)}</span>
-        <div class="mvp-vote-stats">${statsHtml}</div>
+        ${getSession() ? `<div class="mvp-vote-stats">${statsHtml}</div>` : ""}
       </${tag}>
     `;
   }
@@ -466,6 +466,10 @@ export function renderJuegoDetalle(container, gameId) {
     // Juego perdido: sin MVP (a petición expresa) — ni sección ni votación.
     if (gameHasMvp(game)) renderMvpVote(container, game, participantIds, hero.querySelector("#mvp-badge-slot"), isLatestGame(game));
   }
+
+  // Las estadísticas del juego (bateo, pitcheo...) solo con sesión iniciada,
+  // a petición expresa; el marcador y el MVP siguen públicos.
+  if (requireSession(container, "Estadísticas del juego")) return;
 
   // Tablas en pestañas (a petición expresa: una tras otra, la página pasaba
   // de 4,000 px). Mismo estilo de pestañas que el perfil. Las de Outs y

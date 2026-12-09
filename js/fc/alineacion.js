@@ -10,6 +10,7 @@ import { FC_PLAYERS, FC_POSITIONS } from "./data.js";
 import { playerStats, findPlayer } from "./stats.js";
 import { emptyState } from "./ui.js";
 import { shareRow, shareLineup } from "./share.js";
+import { requireSession } from "../auth.js";
 import { heading, renderAvatar, escapeHtml, renderGlossary } from "../ui.js";
 
 // Formaciones de fútbol 8 que se consideran, en orden de preferencia.
@@ -165,6 +166,7 @@ const GLOSSARY = [
 
 export function renderFcAlineacion(container, compareLeft, compareRight) {
   heading(container, "Alineación ideal");
+  if (requireSession(container)) return;
   if (!FC_PLAYERS.length) {
     container.insertAdjacentHTML("beforeend", emptyState("fa-clipboard-list", "Todavía no hay jugadores en la plantilla."));
     return;

@@ -4,7 +4,7 @@
 // que escribe el admin (juegos, jugadores, cuentas...) está en
 // js/admin-data.js. Las vistas importan de aquí, nunca hablan con Supabase
 // directo.
-import { getClient, getCurrentPlayerId } from "./auth.js";
+import { getClient, getCurrentPlayerId, getSession } from "./auth.js";
 import { PLAYERS, DUES_PAID, DUES_FEE, CURRENT_SEASON } from "./data.js";
 
 export { getClient };
@@ -48,7 +48,10 @@ export async function getDuesMap() {
   return new Map(PLAYERS.map((p) => [p.id, duesStatus(seasonDues[p.id])]));
 }
 
+// Solo con sesión iniciada (a petición expresa): sin sesión, null — el perfil
+// y el Medallero no muestran Rich kid / A plazos / Moroso.
 export async function getDuesForPlayer(playerId) {
+  if (!getSession()) return null;
   const seasonDues = DUES_PAID[CURRENT_SEASON] ?? {};
   return duesStatus(seasonDues[playerId]);
 }

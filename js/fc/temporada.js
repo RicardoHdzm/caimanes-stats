@@ -4,6 +4,7 @@
 // (#/power-ranking), Caimavlogs (#/caimavlogs) y Wallpapers (#/wallpapers).
 // Todo sale de js/fc/data.js; las temporadas y la liguilla, de `season` y
 // `round` de cada partido.
+import { requireSession } from "../auth.js";
 import { FC_PLAYERS, FC_MATCHES, FC_STANDINGS, FC_STANDINGS_HISTORY } from "./data.js";
 import {
   playedMatches,
@@ -226,6 +227,7 @@ function longestRun(matches, ok) {
 
 export function renderFcRecords(container) {
   heading(container, "Récords");
+  if (requireSession(container)) return;
   const all = playedMatches(null);
   if (!all.length) {
     container.insertAdjacentHTML("beforeend", emptyState("fa-crown", "Los récords aparecen en cuanto se jueguen los primeros partidos."));

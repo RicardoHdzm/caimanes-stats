@@ -15,7 +15,7 @@ import {
   seasonRecords,
 } from "../stats.js";
 import { heading, escapeHtml, renderAvatar, ordinalTemporada, formatGameTime } from "../ui.js";
-import { getCurrentPlayerId } from "../auth.js";
+import { getCurrentPlayerId, getSession } from "../auth.js";
 import { getAvatarUrl } from "../db.js";
 import { SUPABASE_CONFIGURED } from "../supabase-config.js";
 import { leadersFlyer, openFlyer, shareButton } from "../flyers.js";
@@ -393,8 +393,8 @@ export function renderSeasonCards(container, { games, statGames, leaguePosition,
   container.appendChild(leadersRow);
   hydrateAvatars(leadersRow);
 
-  // ---- Récords de temporada ----
-  const records = seasonRecords(statGames, { final });
+  // ---- Récords de temporada (solo con sesión, como la pestaña Récords) ----
+  const records = getSession() ? seasonRecords(statGames, { final }) : [];
   if (records.length > 0) {
     const recordsHeading = document.createElement("h3");
     recordsHeading.textContent = "Récords de la temporada";

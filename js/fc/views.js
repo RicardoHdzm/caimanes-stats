@@ -26,7 +26,7 @@ import { openVoteMatch, tally, myVote, castFcVote, removeFcVote } from "./votes.
 import { youtubeId } from "../ui.js";
 import { fcLogoHtml, sectionHead, matchCardHtml, emptyState, fmtDate, RESULT_LABEL, rivalInitials } from "./ui.js";
 import { escapeHtml, heading, renderSortableTable, renderGlossary, renderAvatar, formatGameTime, ordinalTemporada, twoLineName } from "../ui.js";
-import { getCurrentPlayerId, isAdmin } from "../auth.js";
+import { getCurrentPlayerId, isAdmin, getSession } from "../auth.js";
 
 const POSITION_ORDER = ["POR", "DEF", "MED", "DEL"];
 
@@ -363,7 +363,7 @@ export function renderFcPartido(container, id) {
       </section>
     </div>
     ${
-      lineup.length
+      lineup.length && getSession()
         ? `<h3>Alineación</h3><div class="fc-lineup">${lineup
             .map((p) => `<a href="#/jugador/${encodeURIComponent(p.id)}">${avatar(p, 36)}<span>${escapeHtml(p.name)}</span><small>${escapeHtml(FC_POSITIONS[posIn(p)] ?? posIn(p) ?? "")}</small></a>`)
             .join("")}</div>`
@@ -435,7 +435,7 @@ function renderFcMvpVote(container, m) {
             ${badge}
             <span class="mvp-vote-avatar">${avatar(p, 52)}</span>
             <span class="mvp-vote-name">${escapeHtml(p.name)}</span>
-            <div class="mvp-vote-stats">${stats.map(([v, k]) => `<span class="mvp-vote-stat"><b>${v}</b><small>${k}</small></span>`).join("")}</div>
+            ${getSession() ? `<div class="mvp-vote-stats">${stats.map(([v, k]) => `<span class="mvp-vote-stat"><b>${v}</b><small>${k}</small></span>`).join("")}</div>` : ""}
           </${tag}>`;
       })
       .join("");

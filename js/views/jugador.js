@@ -26,7 +26,7 @@ import {
   ordinalTemporada,
 } from "../ui.js";
 import { renderTrendChart } from "../charts.js";
-import { getCurrentPlayerId, isAdmin } from "../auth.js";
+import { getCurrentPlayerId, isAdmin, getSession } from "../auth.js";
 import { playerProfile, getDuesForPlayer, getAvatarUrl, getMvpVotes } from "../db.js";
 import { DEFENSE_POSITIONS } from "../lineup.js";
 import { renderLockedComparison } from "./comparar.js";
@@ -54,9 +54,9 @@ const MONTHS_ES = [
 ];
 
 // Chip "🎂 15 de marzo" — solo día y mes (player_profiles no guarda año).
-// `profile` puede ser null.
+// `profile` puede ser null. Solo con sesión iniciada (a petición expresa).
 function renderBirthday(profile) {
-  if (!profile?.birthdayMonth || !profile?.birthdayDay) return "";
+  if (!getSession() || !profile?.birthdayMonth || !profile?.birthdayDay) return "";
   return `<span class="profile-meta-chip"><i class="fa-solid fa-cake-candles"></i> ${profile.birthdayDay} de ${MONTHS_ES[profile.birthdayMonth - 1]}</span>`;
 }
 
@@ -1072,13 +1072,13 @@ export function renderJugadorDetalle(container, playerId) {
     });
   }
 
-  // ---- Medalla de inscripción (Rich kid/Moroso): visible para todos ----
+  // ---- Medalla de inscripción (Rich kid/Moroso): solo con sesión ----
   //
   // El badge visual "Inscripción: Pagada/Sin pagar" que vivía aquí (esquina
   // superior derecha) se quitó a petición expresa — el Debut lo reemplazó
   // en ese lugar (ver arriba). Esto se queda solo para seguir agregando la
-  // medalla del Medallero. Pública (con o sin sesión), a petición expresa,
-  // igual que la columna de Inscripción del Roster.
+  // medalla del Medallero. Solo con sesión iniciada (getDuesForPlayer
+  // devuelve null sin sesión), a petición expresa.
   {
     getDuesForPlayer(player.id).then((paid) => {
       // `paid` ya no puede salir null (no hay red de por medio, ver

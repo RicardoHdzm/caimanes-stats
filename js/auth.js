@@ -267,6 +267,22 @@ export function getSession() {
   return session;
 }
 
+// Secciones solo para quien tiene sesión iniciada (Alineación ideal y el
+// comparador, Récords y las estadísticas de cada juego/partido, en los dos
+// deportes). Sin sesión pinta el aviso con el botón de iniciar sesión y
+// devuelve true: la vista corta ahí. Al entrar, el "caimanes:auth-changed"
+// repinta la vista ya completa. `title`: qué es lo que está cerrado.
+export function requireSession(container, title = "Solo con sesión iniciada") {
+  if (session) return false;
+  const card = document.createElement("div");
+  card.className = "leader-card account-card login-required";
+  card.innerHTML = `
+    <p class="account-status-title"><i class="fa-solid fa-lock" aria-hidden="true"></i> ${title}</p>
+    <div class="account-actions"><a href="#/cuenta" class="auth-submit">Iniciar sesión</a></div>`;
+  container.appendChild(card);
+  return true;
+}
+
 // El jugador ligado a la cuenta EN ESTE DEPORTE (ver configureAuth).
 // Síncrono a propósito: las vistas lo llaman durante su render normal (igual
 // que leen PLAYERS o TEAM), sin esperar una promesa. Refleja el último valor

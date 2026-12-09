@@ -868,6 +868,15 @@ body::before,
   text-align: left;
 }
 
+/* Aviso de "solo con sesión iniciada" (requireSession en js/auth.js). */
+.login-required {
+  text-align: center;
+}
+
+.login-required .account-actions {
+  justify-content: center;
+}
+
 .account-actions {
   display: flex;
   flex-wrap: wrap;

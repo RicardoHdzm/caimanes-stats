@@ -1,6 +1,7 @@
 import { heading, renderAvatar, escapeHtml, renderGlossary } from "../ui.js";
 import { publicLineup } from "../lineup.js";
 import { renderComparar } from "./comparar.js";
+import { requireSession } from "../auth.js";
 
 // Pestaña pública "Alineación": el line-up sugerido como lo vería un
 // aficionado — los 9 en el campo con su foto, el orden al bat y la banca,
@@ -79,6 +80,7 @@ function fieldPlayer(pos, player) {
 
 export function renderAlineacion(container, compareLeft, compareRight) {
   heading(container, "Alineación ideal");
+  if (requireSession(container)) return;
 
   const { defense, order, bench } = publicLineup();
 

@@ -9,6 +9,7 @@ import {
   playerName,
 } from "../stats.js";
 import { TEAM } from "../data.js";
+import { requireSession } from "../auth.js";
 import { heading, ordinalTemporada } from "../ui.js";
 import { teamLeaderCardHtml, renderRecordCards, hydrateAvatars } from "./resumen.js";
 
@@ -41,6 +42,7 @@ const seasonText = (n) => `${ordinalTemporada(n)} Temporada`;
 
 export function renderRecords(container) {
   heading(container, "Récords");
+  if (requireSession(container)) return;
 
   const games = allStatGames();
   if (games.length === 0) {
