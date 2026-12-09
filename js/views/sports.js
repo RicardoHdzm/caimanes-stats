@@ -45,6 +45,30 @@ const ALL_SPORTS = [
     href: "futbol",
     logo: fcLogoHtml(220, "sp-logo sp-logo--fc"),
   },
+  {
+    key: "padel",
+    name: "Pádel",
+    team: "Caimanes Padel Squad",
+    teamLines: ["Caimanes", "Padel Squad"],
+    href: null,
+    logo: `<img src="assets/logos/padel.png" alt="" class="sp-logo sp-logo--padel" />`,
+  },
+  {
+    key: "fitness",
+    name: "Fitness",
+    team: "Caiman Mode Fitness",
+    teamLines: ["Caiman Mode", "Fitness"],
+    href: null,
+    logo: `<img src="assets/logos/gym.png" alt="" class="sp-logo sp-logo--fitness" />`,
+  },
+  {
+    key: "runners",
+    name: "Runners",
+    team: "Caimanes Runners Club",
+    teamLines: ["Caimanes", "Runners Club"],
+    href: null,
+    logo: `<img src="assets/logos/runners.png" alt="" class="sp-logo sp-logo--runners" />`,
+  },
 ];
 
 const SPORTS = ALL_SPORTS.filter((s) => !s.hidden);
@@ -63,6 +87,7 @@ function rowHtml(s, i) {
       <span class="sp-row-info">
         <span class="sp-row-logo">${s.logo}</span>
         <span class="sp-row-team">${s.team}</span>
+        ${s.href ? "" : '<span class="sp-row-soon">Próximamente</span>'}
       </span>`;
   return s.href
     ? `<a class="sp-row" href="${s.href}" data-key="${s.key}" data-sport-switch="${s.key}">${inner}</a>`

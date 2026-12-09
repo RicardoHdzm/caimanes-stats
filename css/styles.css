@@ -10697,6 +10697,19 @@ body.is-sport-picker main {
   background: url("../assets/soccer-home.jpg?v=2") 72% 50% / cover no-repeat;
 }
 
+.sp-media--padel {
+  background: url("../assets/padel-home.jpg") 50% 50% / cover no-repeat;
+}
+
+.sp-media--fitness {
+  background: url("../assets/gym-home.jpg") 50% 50% / cover no-repeat;
+}
+
+/* Runners todavía sin foto: solo el fondo oscuro. */
+.sp-media--runners {
+  background: #10141c;
+}
+
 /* ---- Barra de arriba: organización y redes ---- */
 .sp-top {
   position: relative;
@@ -10794,6 +10807,23 @@ body.is-sport-picker main {
 
 .sp-row:nth-child(4) {
   animation-delay: 0.24s;
+}
+
+.sp-row:nth-child(5) {
+  animation-delay: 0.32s;
+}
+
+/* Deportes que todavía no tienen sitio. */
+.sp-row-soon {
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+  white-space: nowrap;
 }
 
 @keyframes sp-in {
@@ -11026,6 +11056,11 @@ body.is-sport-picker main {
 
 .sp-stage .sp-logo--fc {
   width: clamp(188px, 22.5vw, 357px);
+}
+
+/* El de Runners es horizontal: más ancho para que pese igual. */
+.sp-stage .sp-logo--runners {
+  width: clamp(240px, 30vw, 460px);
 }
 
 /* Pantallas medianas: más espacio para la lista que para el logo. */
