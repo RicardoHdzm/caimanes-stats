@@ -282,7 +282,7 @@ function playerById(id) {
 // En historia (1920 de alto) el logo va grande al centro con los datos
 // debajo, y el resto del diseño se recorre STORY_SHIFT hacia abajo.
 
-const INSTAGRAM = "@CAIMANES.TEAM";
+const INSTAGRAM = "CAIMANES.TEAM";
 
 // Logo de la organización (assets/logos/caimanes-team.png, blanco sobre
 // transparente) encima del Instagram, pintado del mismo color que ese texto
@@ -352,7 +352,10 @@ function drawLogo(ctx, logo, cx, y, size) {
 // de abajo del lienzo (también en historia: quita el desplazamiento).
 function drawFooter(ctx, sponsors, CH) {
   ctx.setTransform(1, 0, 0, 1, 0, CH - H);
-  const org = orgLogoTinted(P.muted);
+  // Logo y CAIMANES.TEAM en blanco puro (en Claro, del color del texto para
+  // que se vean sobre el fondo claro).
+  const signColor = P.light ? P.text : "#fff";
+  const org = orgLogoTinted(signColor);
   // El contenido de cada imagen termina antes de FOOTER_TOP. Debajo: logo e
   // Instagram juntos (como una firma) y los patrocinadores centrados entre
   // la firma y la franja roja de abajo.
@@ -361,7 +364,7 @@ function drawFooter(ctx, sponsors, CH) {
     const w = (h * org.width) / org.height;
     ctx.drawImage(org, (W - w) / 2, FOOTER_TOP + 14, w, h);
   }
-  text(ctx, INSTAGRAM, W / 2, FOOTER_TOP + 88, { size: 30, color: P.muted, weight: 600 });
+  text(ctx, INSTAGRAM, W / 2, FOOTER_TOP + 88, { size: 30, color: signColor, weight: 700 });
   if (sponsors.length === 0) return;
 
   // Mismo criterio que fitSponsorLogo() de la portada: peso visual
