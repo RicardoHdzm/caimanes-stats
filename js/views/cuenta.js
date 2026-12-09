@@ -29,6 +29,8 @@ let mode = "login"; // "login" | "signup" — se recuerda entre repintados
 
 export function renderCuenta(container) {
   heading(container, "Mi cuenta");
+  // La cuenta es de caimanes.team (sirve en los dos deportes).
+  container.insertAdjacentHTML("beforeend", `<img src="assets/logos/caimanes-team.png" alt="Caimanes" class="account-org-logo" width="120" height="48">`);
   const card = document.createElement("div");
   card.className = "leader-card account-card";
   container.appendChild(card);

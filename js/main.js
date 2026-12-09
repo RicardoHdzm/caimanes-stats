@@ -158,6 +158,11 @@ let lastUrl = null;
 // "Caimanes — ..."); en todo el sitio del softbol, el del equipo.
 const PICKER_TITLE = document.querySelector('meta[property="og:title"]')?.content ?? document.title;
 const SOFTBOL_TITLE = "Caimanes de Villas";
+// Ícono de la pestaña: el de caimanes.team en el selector; el del equipo en
+// el resto del sóftbol.
+const FAVICON = document.querySelector(link[rel=icon]);
+const SOFTBOL_ICON = FAVICON?.getAttribute("href");
+const ORG_ICON = "assets/caimanes-team-icon.png";
 function cleanUrl(tab) {
   let target = null;
   if (tab === "softbol" && location.hash === "#/softbol") target = "softbol";
@@ -491,6 +496,8 @@ function render({ animate = false } = {}) {
 
   cleanUrl(route.tab);
   document.title = route.tab === "home" ? PICKER_TITLE : SOFTBOL_TITLE;
+  const icon = route.tab === "home" ? ORG_ICON : SOFTBOL_ICON;
+  if (FAVICON && FAVICON.getAttribute("href") !== icon) FAVICON.setAttribute("href", icon);
   app.innerHTML = "";
   route.render(app);
   // Entrada suave de la página nueva (ver .page-enter en styles.css): se

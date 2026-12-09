@@ -787,6 +787,18 @@ body::before,
 }
 
 /* ---- #/cuenta: iniciar sesión / crear cuenta (js/views/cuenta.js) ---- */
+/* Logo de caimanes.team (blanco) arriba de la tarjeta; en Sol, en negro. */
+.account-org-logo {
+  display: block;
+  width: 120px;
+  height: auto;
+  margin: 0 auto 18px;
+}
+
+:root[data-theme="light"] .account-org-logo {
+  filter: invert(1);
+}
+
 .account-card {
   max-width: 440px;
   margin: 0 auto;
@@ -11418,6 +11430,17 @@ html[data-switch-in] .sport-loader {
 
 html[data-switch-out] .sport-loader {
   animation: sport-loader-out 0.35s ease forwards;
+}
+
+/* Firma de caimanes.team arriba de la pantalla de carga. */
+.sport-loader-org {
+  position: absolute;
+  top: calc(32px + env(safe-area-inset-top));
+  left: 50%;
+  width: 96px;
+  height: auto;
+  opacity: 0.55;
+  transform: translateX(-50%);
 }
 
 .sport-loader-logo {
