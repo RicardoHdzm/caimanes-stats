@@ -3,6 +3,7 @@
 // franja de números, cinta en movimiento, historial de juegos (próximos +
 // últimos 4), la temporada en números, el roster y los patrocinadores.
 // Todo sale de data.js — no hay nada que mantener aparte.
+import { currentLeaguePosition } from "./standing.js";
 import { TEAM, SCHEDULE, PLAYERS, CURRENT_SEASON, GAMES, PLAYOFFS, STANDINGS_HISTORY, SPONSORS } from "../data.js";
 import {
   allStatGames,
@@ -345,8 +346,8 @@ export function renderHome(container) {
     const statGames = seasonStatGames(ref);
     const rec = teamRecord(refGames);
     const table = ref === CURRENT_SEASON ? null : STANDINGS_HISTORY[ref];
-    const pos = ref === CURRENT_SEASON ? TEAM.leaguePosition : table?.teams.find((t) => t.us)?.pos;
-    const teamsCount = ref === CURRENT_SEASON ? TEAM.leagueTeams : table?.teams.length;
+    const pos = ref === CURRENT_SEASON ? currentLeaguePosition().pos : table?.teams.find((t) => t.us)?.pos;
+    const teamsCount = ref === CURRENT_SEASON ? currentLeaguePosition().teams : table?.teams.length;
     const po = PLAYOFFS.find((p) => p.season === ref);
     // A media temporada todavía no hay playoffs que decir: "por jugarse".
     const seasonOver = ref < CURRENT_SEASON || refGames.length >= TEAM.gamesInSeason;

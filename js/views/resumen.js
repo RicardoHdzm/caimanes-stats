@@ -1,3 +1,4 @@
+import { currentLeaguePosition } from "./standing.js";
 import { SCHEDULE, TEAM, PLAYERS, CURRENT_SEASON } from "../data.js";
 import {
   currentSeasonGames,
@@ -164,8 +165,8 @@ export function renderResumen(container) {
   renderSeasonCards(container, {
     games: currentSeasonGames(),
     statGames: seasonStatGames(),
-    leaguePosition: TEAM.leaguePosition,
-    leagueTeams: TEAM.leagueTeams,
+    leaguePosition: currentLeaguePosition().pos,
+    leagueTeams: currentLeaguePosition().teams,
     gamesInSeason: TEAM.gamesInSeason,
   });
 }

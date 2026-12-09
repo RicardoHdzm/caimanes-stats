@@ -1,4 +1,4 @@
-import { STANDINGS } from "../data.js";
+import { STANDINGS, TEAM } from "../data.js";
 import { heading, renderSortableTable, renderGlossary } from "../ui.js";
 
 function formatDate(dateStr) {
@@ -7,14 +7,41 @@ function formatDate(dateStr) {
   return text;
 }
 
+// Diferencia de carreras (CF - CC) de cada equipo.
+function withDiff(teams) {
+  return teams.map((t) => ({ ...t, DIF: (Number(t.CF) || 0) - (Number(t.CC) || 0) }));
+}
+
+// Orden de la tabla actual (a petición expresa): más juegos ganados, luego
+// menos perdidos y, si siguen empatados, la mejor diferencia de carreras
+// (después más carreras a favor). El lugar (pos) se vuelve a numerar
+// corrido con ese orden. Las tablas finales de temporadas pasadas se
+// muestran tal como las publicó la liga.
+export function rankedTeams(standings) {
+  return withDiff(standings?.teams ?? [])
+    .sort((a, b) => b.JG - a.JG || a.JP - b.JP || b.DIF - a.DIF || b.CF - a.CF || a.pos - b.pos)
+    .map((t, i) => ({ ...t, pos: i + 1 }));
+}
+
+// Lugar de Caimanes en la temporada en curso: de la tabla (ya ordenada) si
+// está capturada; si no, el que se puso a mano en TEAM.
+export function currentLeaguePosition() {
+  const teams = rankedTeams(STANDINGS);
+  const us = teams.find((t) => t.us);
+  return us ? { pos: us.pos, teams: teams.length } : { pos: TEAM.leaguePosition, teams: TEAM.leagueTeams };
+}
+
+const signed = (n) => (n > 0 ? `+${n}` : String(n));
+
 // La tabla en sí, sin el <h2> — exportada para que "Temporadas anteriores"
 // (js/views/temporadas.js) también la use con STANDINGS_HISTORY[n] en vez
 // de STANDINGS (la de la temporada actual, ver js/data.js). `emptyMessage`
 // es distinto en cada caso: aquí siempre es "todavía no se ha capturado"
 // (puede llegar en cualquier momento); en una temporada ya cerrada el
 // mensaje correcto es otro (esa tabla ya no va a llegar).
-export function renderStandingsTable(container, standings, emptyMessage = "Todavía no se ha capturado la tabla de posiciones.") {
-  const teams = standings?.teams ?? [];
+// `rank`: reordenar con rankedTeams (solo la temporada en curso).
+export function renderStandingsTable(container, standings, emptyMessage = "Todavía no se ha capturado la tabla de posiciones.", { rank = false } = {}) {
+  const teams = rank ? rankedTeams(standings) : withDiff(standings?.teams ?? []);
 
   if (teams.length === 0) {
     const p = document.createElement("p");
@@ -40,6 +67,7 @@ export function renderStandingsTable(container, standings, emptyMessage = "Todav
     { key: "JP", label: "JP", full: "Juegos perdidos", numeric: true },
     { key: "CF", label: "CF", full: "Carreras a favor", numeric: true },
     { key: "CC", label: "CC", full: "Carreras en contra", numeric: true },
+    { key: "DIF", label: "DIF", full: "Diferencia de carreras (CF - CC)", numeric: true, render: (v) => signed(v) },
   ];
 
   const tableEl = document.createElement("div");
@@ -58,5 +86,5 @@ export function renderStandingsTable(container, standings, emptyMessage = "Todav
 
 export function renderStanding(container) {
   heading(container, "Tabla de posiciones");
-  renderStandingsTable(container, STANDINGS);
+  renderStandingsTable(container, STANDINGS, undefined, { rank: true });
 }

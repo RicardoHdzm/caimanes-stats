@@ -4726,8 +4726,23 @@ body.is-team-home .footer-sponsors-block {
 /* Lugar del interruptor de tema cuando se acomoda en el pie (ver
    dockThemeSwitch en js/footer.js); guarda su alto para que no brinque. */
 .footer-theme-slot {
+  align-self: flex-end;
   min-height: 34px;
   margin-top: 8px;
+}
+
+/* En escritorio, a la derecha a la altura del legal (a petición expresa). */
+@media (min-width: 641px) {
+  .footer-bottom {
+    position: relative;
+  }
+
+  .footer-theme-slot {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+  }
 }
 
 body .footer .theme-switch.theme-switch--docked {

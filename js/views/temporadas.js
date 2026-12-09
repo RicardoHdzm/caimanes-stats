@@ -12,7 +12,7 @@ import {
 } from "../stats.js";
 import { heading, renderSortableTable, renderGlossary, coloredStat, ordinalTemporada, escapeHtml } from "../ui.js";
 import { renderPlayoffEntry } from "./playoffs.js";
-import { renderStandingsTable } from "./standing.js";
+import { renderStandingsTable, currentLeaguePosition } from "./standing.js";
 import { renderSeasonCards, avatarSlot, hydrateAvatars } from "./resumen.js";
 import { renderAchievements, sortedAchievementsHtml } from "./jugador.js";
 
@@ -266,8 +266,8 @@ export function renderTemporadas(container, seasonParam, tabParam) {
     games,
     statGames,
     final: !isCurrent,
-    leaguePosition: isCurrent ? TEAM.leaguePosition : finalTable?.teams.find((t) => t.us)?.pos ?? null,
-    leagueTeams: isCurrent ? TEAM.leagueTeams : finalTable?.teams.length ?? null,
+    leaguePosition: isCurrent ? currentLeaguePosition().pos : finalTable?.teams.find((t) => t.us)?.pos ?? null,
+    leagueTeams: isCurrent ? currentLeaguePosition().teams : finalTable?.teams.length ?? null,
     // Una temporada cerrada ya jugó todos sus juegos: el total es lo que
     // hay capturado (TEAM.gamesInSeason es solo el de la actual).
     gamesInSeason: isCurrent ? TEAM.gamesInSeason : games.length,
@@ -301,7 +301,8 @@ export function renderTemporadas(container, seasonParam, tabParam) {
     season === CURRENT_SEASON ? STANDINGS : STANDINGS_HISTORY[season],
     season === CURRENT_SEASON
       ? undefined
-      : "No se guardó la tabla de posiciones final de esta temporada."
+      : "No se guardó la tabla de posiciones final de esta temporada.",
+    { rank: season === CURRENT_SEASON }
   );
 
   // ---- Bateo ----
