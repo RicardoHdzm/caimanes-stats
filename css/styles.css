@@ -2655,16 +2655,10 @@ main h3::before {
 }
 
 /* Standing: los que clasifican a playoffs (ver renderStandingsTable). */
-.stats-table tbody tr.standings-in td.sticky-col-first {
-  box-shadow: inset 3px 0 0 var(--win);
-}
-
-.stats-table tbody tr.standings-us.standings-in td.sticky-col-first {
-  box-shadow: inset 3px 0 0 var(--win), inset 6px 0 0 var(--accent);
-}
-
+/* Solo la línea punteada roja debajo del último que clasifica (sin borde
+   lateral en las filas, a petición expresa). */
 .stats-table tbody tr.standings-cutoff td {
-  border-bottom: 2px dashed var(--win);
+  border-bottom: 2px dashed var(--accent);
 }
 
 .standings-legend {
@@ -2679,7 +2673,7 @@ main h3::before {
 .standings-legend-mark {
   width: 14px;
   height: 0;
-  border-top: 2px dashed var(--win);
+  border-top: 2px dashed var(--accent);
 }
 
 .playoff-season-status {
@@ -3316,6 +3310,10 @@ img.avatar[data-player] {
   font-family: var(--font-jersey);
   font-weight: 400;
   line-height: 1;
+  /* Teko tiene más espacio abajo que arriba (ascent 0.96em, descent
+     0.47em): centrada "normal", la cifra queda 0.078em más arriba del
+     centro. Este padding (en em, escala con el tamaño) la baja justo eso. */
+  padding-top: 0.156em;
 }
 
 .avatar-number::before {
