@@ -101,8 +101,8 @@ export function renderStandingsTable(container, standings, emptyMessage = "Todav
   const tableEl = document.createElement("div");
   container.appendChild(tableEl);
 
-  // Temporada en curso: los que hoy clasifican a playoffs llevan una barra
-  // verde y una línea punteada debajo del último (ver .standings-in).
+  // Temporada en curso: línea punteada roja debajo del último que hoy
+  // clasifica a playoffs (ver .standings-cutoff).
   const cut = rank && teams.length > playoffTeamsCount() ? playoffTeamsCount() : 0;
   renderSortableTable(tableEl, {
     columns,
