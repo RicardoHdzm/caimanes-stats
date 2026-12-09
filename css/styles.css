@@ -11432,17 +11432,6 @@ html[data-switch-out] .sport-loader {
   animation: sport-loader-out 0.35s ease forwards;
 }
 
-/* Firma de caimanes.team arriba de la pantalla de carga. */
-.sport-loader-org {
-  position: absolute;
-  top: calc(32px + env(safe-area-inset-top));
-  left: 50%;
-  width: 96px;
-  height: auto;
-  opacity: 0.55;
-  transform: translateX(-50%);
-}
-
 .sport-loader-logo {
   display: none;
   width: clamp(120px, 22vw, 170px);
