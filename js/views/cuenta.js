@@ -24,7 +24,6 @@ import {
   refreshAccount,
   loginErrorMessage,
 } from "../auth.js";
-import { getPushState, enablePush, disablePush } from "../push.js";
 
 let mode = "login"; // "login" | "signup" — se recuerda entre repintados
 
@@ -197,54 +196,7 @@ function renderStatus(card) {
         <button type="button" class="account-link" id="account-signout">Cerrar sesión</button>
       </div>
     `;
-    if (cfg.sport === "softbol") renderPushSection(card);
   }
   card.querySelector("#account-signout").addEventListener("click", () => signOut());
 }
 
-// Notificaciones de la app en este aparato (solo Sóftbol, ver js/push.js).
-const PUSH_HINTS = {
-  unsupported: "Este navegador no permite notificaciones.",
-  install: "En iPhone, primero agrega el sitio a tu pantalla de inicio (Compartir → Agregar a inicio) y ábrelo desde ahí.",
-  denied: "Las bloqueaste en este navegador. Para recibirlas, permítelas en sus ajustes.",
-  on: "Activadas en este aparato.",
-  off: "Juegos anunciados, día de juego, estadísticas, standing, vlogs, Power Ranking y MVP.",
-};
-
-function renderPushSection(card) {
-  const section = document.createElement("div");
-  section.className = "account-push";
-  section.innerHTML = `
-    <p class="account-status-title"><i class="fa-solid fa-bell" aria-hidden="true"></i> Notificaciones</p>
-    <p class="auth-hint" data-push-hint></p>
-    <button type="button" class="auth-submit" data-push-toggle hidden></button>
-    <p class="auth-msg" data-push-msg hidden></p>`;
-  card.appendChild(section);
-  const hint = section.querySelector("[data-push-hint]");
-  const btn = section.querySelector("[data-push-toggle]");
-  const msg = section.querySelector("[data-push-msg]");
-
-  async function paint() {
-    const state = await getPushState();
-    hint.textContent = PUSH_HINTS[state];
-    btn.hidden = state !== "on" && state !== "off";
-    btn.textContent = state === "on" ? "Desactivar" : "Activar notificaciones";
-    btn.classList.toggle("auth-submit--ghost", state === "on");
-    btn.dataset.state = state;
-  }
-
-  btn.addEventListener("click", async () => {
-    btn.disabled = true;
-    msg.hidden = true;
-    try {
-      if (btn.dataset.state === "on") await disablePush();
-      else await enablePush();
-    } catch (err) {
-      showMsg(msg, err?.message || "No se pudo cambiar.", false);
-    }
-    await paint();
-    btn.disabled = false;
-  });
-
-  paint();
-}

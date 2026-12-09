@@ -331,10 +331,6 @@ function buildBottomTabs() {
         <span class="more-app-icon"><i class="fa-solid fa-user-gear"></i></span>
         <span>Admin</span>
       </a>
-      <a href="#/cuenta" id="more-tile-notifications" data-tab="cuenta" hidden>
-        <span class="more-app-icon"><i class="fa-solid fa-bell"></i></span>
-        <span>Notificaciones</span>
-      </a>
       <a href="#/cuenta" id="more-tile-login" data-tab="cuenta">
         <span class="more-app-icon"><i class="fa-solid fa-right-to-bracket"></i></span>
         <span>Acceder</span>
@@ -473,9 +469,6 @@ function render({ animate = false } = {}) {
   if (loginTile) loginTile.hidden = !SUPABASE_CONFIGURED || !!session;
   if (logoutTile) logoutTile.hidden = !session;
   if (adminTile) adminTile.hidden = !session || !isAdmin();
-  // Notificaciones (se activan en #/cuenta, ver js/push.js): solo jugadores.
-  const notifTile = moreSheet.querySelector("#more-tile-notifications");
-  if (notifTile) notifTile.hidden = !session || !getCurrentPlayerId();
 
   const route = currentRoute();
   toggleMoreSheet(false);
