@@ -56,8 +56,8 @@ const ALL_SPORTS = [
   {
     key: "fitness",
     name: "Fitness",
-    team: "Caiman Mode Fitness",
-    teamLines: ["Caiman Mode", "Fitness"],
+    team: "Caiman Mode",
+    teamLines: ["Caiman", "Mode"],
     href: null,
     logo: `<img src="assets/logos/gym.png" alt="" class="sp-logo sp-logo--fitness" />`,
   },

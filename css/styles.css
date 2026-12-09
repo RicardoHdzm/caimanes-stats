@@ -10705,9 +10705,8 @@ body.is-sport-picker main {
   background: url("../assets/gym-home.jpg") 50% 50% / cover no-repeat;
 }
 
-/* Runners todavía sin foto: solo el fondo oscuro. */
 .sp-media--runners {
-  background: #10141c;
+  background: url("../assets/runners-home.jpg") 50% 50% / cover no-repeat;
 }
 
 /* ---- Barra de arriba: organización y redes ---- */
