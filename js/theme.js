@@ -89,8 +89,13 @@ function setTheme(theme) {
 export function initTheme() {
   applyTheme(currentTheme());
   document.getElementById("theme-toggle")?.addEventListener("click", advanceTheme);
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest?.("[data-set-theme]");
-    if (btn) setTheme(btn.dataset.setTheme);
-  });
+  // En fase de captura: el menú ☰ frena la propagación de sus clics.
+  document.addEventListener(
+    "click",
+    (e) => {
+      const btn = e.target.closest?.("[data-set-theme]");
+      if (btn) setTheme(btn.dataset.setTheme);
+    },
+    true
+  );
 }
