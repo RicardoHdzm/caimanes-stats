@@ -145,10 +145,12 @@ function loadAssets() {
       ...["600 40px", "700 40px", "italic 700 40px"].map((spec) => document.fonts?.load(`${spec} ${FONT}`).catch(() => null)),
       loadNumberFont(),
     ]);
-    const [logo, ...sponsors] = await Promise.all([
+    const [logo, orgLogo, ...sponsors] = await Promise.all([
       loadImage(asset("assets/logo.png")),
+      loadImage(asset("assets/logos/caimanes-team.png")),
       ...SPONSORS.map((s) => loadImage(asset(s.logo))),
     ]);
+    ORG_LOGO = orgLogo;
     return { logo, sponsors: sponsors.map(sponsorVariants).filter(Boolean) };
   })();
   return assetsPromise;
@@ -259,6 +261,27 @@ function playerById(id) {
 // debajo, y el resto del diseño se recorre STORY_SHIFT hacia abajo.
 
 const INSTAGRAM = "@CAIMANES.TEAM";
+
+// Logo de la organización (assets/logos/caimanes-team.png, blanco sobre
+// transparente) encima del Instagram, pintado del mismo color que ese texto
+// para que también se vea en los temas claros. Se carga en loadAssets().
+let ORG_LOGO = null;
+const orgLogoTints = new Map();
+function orgLogoTinted(color) {
+  if (!ORG_LOGO?.naturalWidth) return null;
+  if (!orgLogoTints.has(color)) {
+    const c = document.createElement("canvas");
+    c.width = ORG_LOGO.naturalWidth;
+    c.height = ORG_LOGO.naturalHeight;
+    const g = c.getContext("2d");
+    g.drawImage(ORG_LOGO, 0, 0);
+    g.globalCompositeOperation = "source-in";
+    g.fillStyle = color;
+    g.fillRect(0, 0, c.width, c.height);
+    orgLogoTints.set(color, c);
+  }
+  return orgLogoTints.get(color);
+}
 const STORY_SHIFT = 500;
 
 function drawBackground(ctx, CH) {
@@ -300,10 +323,16 @@ function drawLogo(ctx, logo, cx, y, size) {
   ctx.restore();
 }
 
-// Instagram + sitio y la tira de patrocinadores, siempre pegados a la orilla
+// Logo de la organización, Instagram + sitio y la tira de patrocinadores, siempre pegados a la orilla
 // de abajo del lienzo (también en historia: quita el desplazamiento).
 function drawFooter(ctx, sponsors, CH) {
   ctx.setTransform(1, 0, 0, 1, 0, CH - H);
+  const org = orgLogoTinted(P.muted);
+  if (org) {
+    const h = 42;
+    const w = (h * org.width) / org.height;
+    ctx.drawImage(org, (W - w) / 2, H - 284, w, h);
+  }
   text(ctx, INSTAGRAM, W / 2, H - 200, { size: 34, color: P.muted, weight: 600 });
   if (sponsors.length === 0) return;
 

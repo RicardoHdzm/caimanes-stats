@@ -182,7 +182,7 @@ moreSheet.innerHTML = `
       </a>`
           : ""
       }
-      <a href="https://www.youtube.com/playlist?list=PLE1uPsNTM7yc" target="_blank" rel="noopener noreferrer" aria-label="YouTube del equipo">
+      <a href="https://www.youtube.com/@caimanesteam" target="_blank" rel="noopener noreferrer" aria-label="YouTube del equipo">
         <span class="more-app-icon"><i class="fa-brands fa-youtube"></i></span>
         <span>YouTube</span>
       </a>

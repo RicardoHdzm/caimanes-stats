@@ -17,7 +17,7 @@ const ORG_NAME = "Caimanes.Team";
 // fa-whatsapp, fa-youtube...).
 const SOCIALS = [
   { label: "Instagram", icon: "fa-instagram", url: "https://www.instagram.com/caimanes.team/" },
-  { label: "YouTube", icon: "fa-youtube", url: "https://www.youtube.com/playlist?list=PLE1uPsNTM7yc" },
+  { label: "YouTube", icon: "fa-youtube", url: "https://www.youtube.com/@caimanesteam" },
 ];
 
 // Los deportes, en orden. `href: null` = todavía "Próximamente".
