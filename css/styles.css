@@ -4762,6 +4762,24 @@ button.mvp-vote-card:active {
   font-size: var(--text-xs);
 }
 
+/* Deportes que todavía no tienen sitio (Pádel, Fitness, Runners): sin link. */
+.footer-sport--soon {
+  cursor: default;
+}
+
+.footer-sport--soon:hover {
+  border-color: var(--border);
+  transform: none;
+}
+
+.footer-sport small.footer-sport-soon {
+  margin-top: 2px;
+  color: var(--accent-text);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .footer-sport b {
   display: block;
   font-family: var(--font-display);
