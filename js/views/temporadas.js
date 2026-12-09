@@ -1,3 +1,4 @@
+import { getSession } from "../auth.js";
 import { GAMES, PLAYOFFS, SEASONS, CURRENT_SEASON, STANDINGS, STANDINGS_HISTORY, TEAM, PLAYERS } from "../data.js";
 import {
   battingTotals,
@@ -130,6 +131,8 @@ function renderTopFive(container, statGames) {
 // y quitando lo que sale ahí. Starboy (top 3 en MVPs) se agrega aparte,
 // porque en el perfil sale de forma asíncrona.
 function renderSeasonMedals(container, statGames) {
+  // Medallas: solo con sesión iniciada (a petición expresa).
+  if (!getSession()) return;
   const mvpCounts = new Map();
   for (const g of statGames) {
     const id = gameMvp(g);

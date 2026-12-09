@@ -26,7 +26,7 @@ import { openVoteMatch, tally, myVote, castFcVote, removeFcVote } from "./votes.
 import { youtubeId } from "../ui.js";
 import { fcLogoHtml, sectionHead, matchCardHtml, emptyState, fmtDate, RESULT_LABEL, rivalInitials } from "./ui.js";
 import { escapeHtml, heading, renderSortableTable, renderGlossary, renderAvatar, formatGameTime, ordinalTemporada, twoLineName } from "../ui.js";
-import { getCurrentPlayerId, isAdmin, getSession } from "../auth.js";
+import { getCurrentPlayerId, isAdmin, getSession, requireSession } from "../auth.js";
 
 const POSITION_ORDER = ["POR", "DEF", "MED", "DEL"];
 
@@ -748,8 +748,9 @@ export function renderFcJugador(container, id) {
   const medals = fcMedalsFor(p);
   const medalStrip = document.createElement("div");
   medalStrip.className = "profile-medal-strip";
-  medalStrip.hidden = medals.length === 0;
-  if (medals.length) {
+  // Medallas solo con sesión iniciada (a petición expresa).
+  medalStrip.hidden = medals.length === 0 || !getSession();
+  if (!medalStrip.hidden) {
     const shown = medals.slice(0, 8);
     const more = medals.length - shown.length;
     medalStrip.innerHTML = `
@@ -803,7 +804,9 @@ export function renderFcJugador(container, id) {
   // Medallero: misma tarjeta que el del sóftbol (.medallero-card), con su
   // botón a la guía de medallas de fútbol (#/medallas/<id>).
   const guideBtn = `<a href="#/medallas/${encodeURIComponent(p.id)}" class="medallero-guide-btn">Guía de medallas</a>`;
-  if (medals.length) {
+  if (!getSession()) {
+    requireSession(panes.medallas, "Medallas");
+  } else if (medals.length) {
     const card = document.createElement("div");
     card.className = "leader-card player-standalone-card medallero-card";
     card.innerHTML = `
@@ -904,6 +907,7 @@ export function renderFcMedallas(container, fromId) {
   container.appendChild(back);
 
   heading(container, "Guía de medallas");
+  if (requireSession(container)) return;
   const chips = from ? fcMedalsFor(from) : [];
   const status = (m) =>
     hasMedal(chips, m)

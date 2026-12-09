@@ -26,7 +26,7 @@ import {
   ordinalTemporada,
 } from "../ui.js";
 import { renderTrendChart } from "../charts.js";
-import { getCurrentPlayerId, isAdmin, getSession } from "../auth.js";
+import { getCurrentPlayerId, isAdmin, getSession, requireSession } from "../auth.js";
 import { playerProfile, getDuesForPlayer, getAvatarUrl, getMvpVotes } from "../db.js";
 import { DEFENSE_POSITIONS } from "../lineup.js";
 import { renderLockedComparison } from "./comparar.js";
@@ -915,7 +915,11 @@ export function renderJugadorDetalle(container, playerId) {
   );
   const paneSeason = panes.temporada;
   const paneGames = panes.juegos;
-  const paneMedals = panes.medallas;
+  // Medallas solo con sesión iniciada (a petición expresa): sin ella la
+  // pestaña muestra el aviso y todo lo de abajo se arma en un elemento suelto
+  // que no se ve; la tira de medallas de arriba tampoco sale.
+  const paneMedals = getSession() ? panes.medallas : document.createElement("div");
+  if (!getSession()) requireSession(panes.medallas, "Medallas");
   function showPane(id) {
     for (const btn of tabsBar.querySelectorAll(".profile-tab")) {
       const on = btn.dataset.pane === id;
@@ -938,8 +942,8 @@ export function renderJugadorDetalle(container, playerId) {
     // Solo se llama después de que existe achievementChips (más abajo).
     const chips = achievementChips;
     medalsEmpty.hidden = chips.length > 0;
-    medalStrip.hidden = chips.length === 0;
-    if (!chips.length) return;
+    medalStrip.hidden = chips.length === 0 || !getSession();
+    if (medalStrip.hidden) return;
     const sorted = [...chips].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind));
     const shown = sorted.slice(0, 8);
     const more = sorted.length - shown.length;
@@ -953,9 +957,7 @@ export function renderJugadorDetalle(container, playerId) {
     });
   }
 
-  // Medallero visible para TODOS (con o sin sesión), a petición expresa —
-  // antes era exclusivo de cuentas. Excepción: la medalla de inscripción
-  // (Rich kid/Moroso, más abajo) sigue siendo solo con sesión. Tarjeta
+  // Medallero: solo con sesión iniciada (ver paneMedals arriba). Tarjeta
   // aparte (no dentro de .game-hero) — solo si hay algo que mostrar, para no dejar un encabezado "Logros"
   // vacío. `achievementChips` se queda vivo (no solo el HTML ya armado)
   // porque addAchievementMedal() de abajo sigue agregándole cosas después

@@ -19,7 +19,7 @@
 // de generarla sola sin duplicar la lógica de cálculo en sentido inverso.
 import { PLAYERS } from "../data.js";
 import { heading, escapeHtml } from "../ui.js";
-import { getCurrentPlayerId } from "../auth.js";
+import { getCurrentPlayerId, requireSession } from "../auth.js";
 import { rankAmong, seasonStatGames } from "../stats.js";
 import { getAvatarUrl, getDuesForPlayer, getMvpVotes, playerProfile } from "../db.js";
 import { renderAchievements, mvpCountsFromVotes } from "./jugador.js";
@@ -177,6 +177,7 @@ export function renderMedallasGuide(container, fromPlayerId) {
   const me = PLAYERS.find((p) => p.id === myId);
 
   heading(container, "Guía de medallas");
+  if (requireSession(container)) return;
 
   // Sin sesión vinculada no hay contra quién comprobar nada: el catálogo se
   // ve completo igual, pero todo en "No" — no hace falta esperar ninguna
