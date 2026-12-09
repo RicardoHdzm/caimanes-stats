@@ -18,6 +18,16 @@ import {
   renderFcMedallas,
 } from "./views.js";
 import { renderFcAlineacion } from "./alineacion.js";
+import {
+  renderFcResumen,
+  renderFcRecords,
+  renderFcTemporadas,
+  renderFcLiguilla,
+  renderFcPowerRanking,
+  renderFcVlogs,
+  renderFcWallpapers,
+} from "./temporada.js";
+import { loadFcVotes, applyVotedMvps } from "./votes.js";
 import { escapeHtml, formatGameTime } from "../ui.js";
 import { initTheme } from "../theme.js";
 import { initAuth, configureAuth, mountAuthControl, getCurrentPlayerId, getClient, hasStoredSession, isAdmin } from "../auth.js";
@@ -111,14 +121,30 @@ function renderFcEditarPerfil(container, otherId) {
 }
 import { initSportSwitch } from "../sport-switch.js";
 
+const HOME = { tab: "home", route: "#/", label: "Inicio", icon: "fa-house" };
 const NAV = [
-  { tab: "home", route: "#/", label: "Inicio", icon: "fa-house" },
+  { tab: "resumen", route: "#/resumen", label: "Resumen", icon: "fa-chart-line" },
   { tab: "partidos", route: "#/partidos", label: "Partidos", icon: "fa-futbol" },
   { tab: "tabla", route: "#/tabla", label: "Tabla", icon: "fa-ranking-star" },
+  { tab: "liguilla", route: "#/liguilla", label: "Liguilla", icon: "fa-trophy" },
   { tab: "plantilla", route: "#/plantilla", label: "Plantilla", icon: "fa-users" },
+  { tab: "power-ranking", route: "#/power-ranking", label: "Power Ranking", icon: "fa-bolt" },
   { tab: "alineacion", route: "#/alineacion", label: "Alineación", icon: "fa-clipboard-list" },
   { tab: "estadisticas", route: "#/estadisticas", label: "Estadísticas", icon: "fa-chart-simple" },
+  { tab: "records", route: "#/records", label: "Récords", icon: "fa-crown" },
+  { tab: "temporadas", route: "#/temporadas", label: "Historial", icon: "fa-clock-rotate-left" },
+  { tab: "caimavlogs", route: "#/caimavlogs", label: "Caimavlogs", icon: "fa-video" },
+  { tab: "wallpapers", route: "#/wallpapers", label: "Wallpapers", icon: "fa-image" },
 ];
+// Agrupadas por tema, como en el sóftbol: desplegables en la nav de
+// escritorio, secciones en el menú ☰ y columnas en el pie.
+const NAV_BY_TAB = new Map(NAV.map((t) => [t.tab, t]));
+const NAV_GROUPS = [
+  { label: "Temporada", tabs: ["resumen", "partidos", "tabla", "liguilla"] },
+  { label: "Equipo", tabs: ["plantilla", "power-ranking", "alineacion"] },
+  { label: "Stats", tabs: ["estadisticas", "records", "temporadas"] },
+  { label: "Multimedia", tabs: ["caimavlogs", "wallpapers"] },
+].map((g) => ({ ...g, tabs: g.tabs.map((id) => NAV_BY_TAB.get(id)) }));
 
 const routes = {
   home: renderFcHome,
@@ -127,6 +153,13 @@ const routes = {
   plantilla: renderFcPlantilla,
   estadisticas: renderFcEstadisticas,
   alineacion: renderFcAlineacion,
+  resumen: renderFcResumen,
+  records: renderFcRecords,
+  temporadas: renderFcTemporadas,
+  liguilla: renderFcLiguilla,
+  "power-ranking": renderFcPowerRanking,
+  caimavlogs: renderFcVlogs,
+  wallpapers: renderFcWallpapers,
   cuenta: renderCuenta,
   "editar-perfil": renderFcEditarPerfil,
 };
@@ -137,13 +170,16 @@ const moreSheet = document.getElementById("more-sheet");
 const menuToggle = document.getElementById("menu-toggle");
 
 function currentRoute() {
-  const [first, second] = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
+  const [first, second, third] = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
   if (!first) return { tab: "home", render: routes.home };
   if (first === "partidos" && second) return { tab: "partidos", render: (c) => renderFcPartido(c, second) };
   if (first === "jugador" && second) return { tab: "plantilla", render: (c) => renderFcJugador(c, second) };
   if (first === "editar-perfil") return { tab: second ? "plantilla" : "cuenta", render: (c) => renderFcEditarPerfil(c, second) };
   // Guía de medallas; el id (opcional) es el perfil desde el que se llegó.
   if (first === "medallas") return { tab: "plantilla", render: (c) => renderFcMedallas(c, second) };
+  // #/temporadas/<n>/<pestaña> y #/alineacion/<a>/<b> (el comparador).
+  if (first === "temporadas") return { tab: "temporadas", render: (c) => renderFcTemporadas(c, second, third) };
+  if (first === "alineacion") return { tab: "alineacion", render: (c) => renderFcAlineacion(c, second, third) };
   if (routes[first]) return { tab: first, render: routes[first] };
   return { tab: null, render: renderFcNotFound };
 }
@@ -152,7 +188,38 @@ function currentRoute() {
 const brandLogo = FC_TEAM.logoWhite ? `<img src="${FC_TEAM.logoWhite}" alt="" class="site-brand-logo fc-brand-white" />` : fcLogoHtml(40, "fc-brand-logo");
 // Solo el escudo, sin el nombre al lado (igual que el header del softbol).
 document.getElementById("fc-brand").innerHTML = brandLogo;
-tabs.innerHTML = NAV.map((t) => `<a href="${t.route}" data-route="${t.tab}">${t.label}</a>`).join("");
+tabs.innerHTML =
+  `<a href="${HOME.route}" data-route="${HOME.tab}">${HOME.label}</a>` +
+  NAV_GROUPS.map(
+    (g) => `
+      <div class="nav-group">
+        <button type="button" class="nav-group-btn" aria-expanded="false">${g.label} <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
+        <div class="nav-group-menu">${g.tabs.map((t) => `<a href="${t.route}" data-route="${t.tab}">${t.label}</a>`).join("")}</div>
+      </div>`
+  ).join("");
+
+// Desplegables (mismo comportamiento que en js/main.js): con mouse se abren
+// al pasar encima; el clic es para pantallas táctiles y teclado.
+function setNavGroupOpen(group, open) {
+  group.classList.toggle("open", open);
+  group.querySelector(".nav-group-btn")?.setAttribute("aria-expanded", String(open));
+}
+for (const group of tabs.querySelectorAll(".nav-group")) {
+  group.querySelector(".nav-group-btn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = !group.classList.contains("open");
+    for (const other of tabs.querySelectorAll(".nav-group")) setNavGroupOpen(other, false);
+    setNavGroupOpen(group, open);
+  });
+  group.addEventListener("mouseleave", () => setNavGroupOpen(group, false));
+}
+document.addEventListener("click", () => {
+  for (const group of tabs.querySelectorAll(".nav-group.open")) setNavGroupOpen(group, false);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  for (const group of tabs.querySelectorAll(".nav-group")) setNavGroupOpen(group, false);
+});
 
 const tile = (t) => `
         <a href="${t.route}" data-tab="${t.tab}">
@@ -166,8 +233,8 @@ moreSheet.innerHTML = `
         <i class="fa-solid fa-xmark"></i>
       </button>
     </div>
-    <h4 class="more-sheet-group">Caimanes FC</h4>
-    <div class="more-sheet-grid">${NAV.map(tile).join("")}</div>
+    <div class="more-sheet-grid">${tile(HOME)}</div>
+    ${NAV_GROUPS.map((g) => `<h4 class="more-sheet-group">${g.label}</h4><div class="more-sheet-grid">${g.tabs.map(tile).join("")}</div>`).join("")}
     <h4 class="more-sheet-group">Más</h4>
     <div class="more-sheet-grid">
       <a href="softbol" data-sport-switch="softbol">
@@ -200,8 +267,8 @@ moreSheet.innerHTML = `
       </button>
     </div>`;
 
-// Pocas secciones: cada link en su propia columna, en una sola fila.
-paintFooterNav(NAV.map((t) => [{ label: t.label, href: t.route }]));
+// Una columna por grupo; "Inicio" encabeza la primera (igual que el sóftbol).
+paintFooterNav(NAV_GROUPS.map((g, i) => [...(i === 0 ? [HOME] : []), ...g.tabs].map((t) => ({ label: t.label, href: t.route }))));
 document.getElementById("footer-year").textContent = new Date().getFullYear();
 document.getElementById("footer-logo").innerHTML = fcLogoHtml(64);
 function paintFooterData() {
@@ -264,6 +331,11 @@ function render() {
   const route = currentRoute();
   toggleMoreSheet(false);
   for (const link of tabs.querySelectorAll("a")) link.classList.toggle("active", link.dataset.route === route.tab);
+  for (const group of tabs.querySelectorAll(".nav-group")) {
+    group.classList.toggle("active", !!group.querySelector("a.active"));
+    setNavGroupOpen(group, false);
+  }
+  if (tabs.contains(document.activeElement)) document.activeElement.blur();
   for (const link of moreSheet.querySelectorAll("a[data-tab]")) link.classList.toggle("active", link.dataset.tab === route.tab);
   setFooterHome(route.tab === "home");
   app.innerHTML = "";
@@ -320,8 +392,18 @@ window.addEventListener("hashchange", () => {
 // Llegó una versión nueva de los datos (se abrió con la copia guardada y la
 // base traía cambios, ver js/remote-data.js): se repinta sin animación.
 window.addEventListener("caimanes:data-changed", () => {
+  applyVotedMvps();
   paintFooterData();
   buildTicker();
+  booted = false;
+  render();
+});
+
+// Votos del Jugador del partido (js/fc/votes.js): si el ganador de alguna
+// votación ya cerrada cambió, se repinta.
+loadFcVotes();
+window.addEventListener("caimanes:fc-votes", () => {
+  if (!booted) return;
   booted = false;
   render();
 });
