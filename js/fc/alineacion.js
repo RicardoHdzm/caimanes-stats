@@ -7,8 +7,9 @@
 // el número deciden. Se dibuja igual que la del sóftbol (js/views/alineacion.js:
 // fotos sobre la cancha y abajo la lista), con una cancha en vez de diamante.
 import { FC_PLAYERS, FC_POSITIONS } from "./data.js";
-import { playerStats } from "./stats.js";
+import { playerStats, findPlayer } from "./stats.js";
 import { emptyState } from "./ui.js";
+import { shareRow, shareLineup } from "./share.js";
 import { heading, renderAvatar, escapeHtml, renderGlossary } from "../ui.js";
 
 // Formaciones de fútbol 8 que se consideran, en orden de preferencia.
@@ -149,7 +150,7 @@ const GLOSSARY = [
   { label: "MVP", full: "Veces elegido el mejor del partido" },
 ];
 
-export function renderFcAlineacion(container) {
+export function renderFcAlineacion(container, compareLeft, compareRight) {
   heading(container, "Alineación ideal");
   if (!FC_PLAYERS.length) {
     container.insertAdjacentHTML("beforeend", emptyState("fa-clipboard-list", "Todavía no hay jugadores en la plantilla."));
@@ -163,14 +164,13 @@ export function renderFcAlineacion(container) {
   tag.innerHTML = `Fútbol 8 · <b>${formation.name}</b>`;
   container.appendChild(tag);
 
+  const spots = ["DEL", "MED", "DEF"].flatMap((pos) => rowXs(formation[pos]).map((x, i) => ({ x, y: ROW_Y[pos], pos, entry: lines[pos][i] })));
+  spots.push({ x: 50, y: ROW_Y.POR, pos: "POR", entry: lines.POR[0] });
+  container.appendChild(shareRow(() => shareLineup(formation.name, spots.map((s) => ({ ...s, player: s.entry?.player })))));
+
   const pitch = document.createElement("section");
   pitch.className = "lineup-field fc-lineup-pitch";
-  const spots = ["DEL", "MED", "DEF"].flatMap((pos) => {
-    const xs = rowXs(formation[pos]);
-    return xs.map((x, i) => pitchSpot(x, ROW_Y[pos], pos, lines[pos][i]));
-  });
-  spots.push(pitchSpot(50, ROW_Y.POR, "POR", lines.POR[0]));
-  pitch.innerHTML = PITCH_SVG + spots.join("");
+  pitch.innerHTML = PITCH_SVG + spots.map((s) => pitchSpot(s.x, s.y, s.pos, s.entry)).join("");
   container.appendChild(pitch);
 
   const startersHeading = document.createElement("h3");
@@ -195,4 +195,92 @@ export function renderFcAlineacion(container) {
   glossaryHeading.textContent = "Glosario";
   container.appendChild(glossaryHeading);
   renderGlossary(container, GLOSSARY);
+
+  renderFcComparar(container, compareLeft, compareRight);
+}
+
+// ---- Comparar jugadores (como el del sóftbol, js/views/comparar.js) ----
+// Dos selectores y los números de la temporada lado a lado; gana (en verde)
+// el mejor de cada renglón. Los dos van en la URL (#/alineacion/a/b) para
+// poder compartir la comparación.
+const COMPARE_ROWS = [
+  { key: "PJ", label: "Partidos", dir: 1 },
+  { key: "G", label: "Goles", dir: 1 },
+  { key: "A", label: "Asistencias", dir: 1 },
+  { key: "GA", label: "Goles + asistencias", dir: 1 },
+  { key: "GPJ", label: "Goles por partido", dir: 1, decimals: true },
+  { key: "MVP", label: "Jugador del partido", dir: 1 },
+  { key: "CS", label: "Porterías en cero", dir: 1 },
+  { key: "TA", label: "Amarillas", dir: -1 },
+  { key: "TR", label: "Rojas", dir: -1 },
+];
+
+function compareRow(row, l, r) {
+  const a = l[row.key];
+  const b = r[row.key];
+  let ca = "";
+  let cb = "";
+  if (a !== b) {
+    const leftWins = row.dir === 1 ? a > b : a < b;
+    ca = leftWins ? "compare-win" : "compare-lose";
+    cb = leftWins ? "compare-lose" : "compare-win";
+  }
+  const fmt = (v) => (row.decimals ? v.toFixed(2) : v);
+  return `
+    <div class="compare-row">
+      <span class="compare-value ${ca}">${fmt(a)}</span>
+      <span class="compare-label">${row.label}</span>
+      <span class="compare-value ${cb}">${fmt(b)}</span>
+    </div>`;
+}
+
+function compareHead(p, s) {
+  return `
+    <a class="compare-player" href="#/jugador/${encodeURIComponent(p.id)}">
+      ${avatar(p, 72)}
+      <span class="compare-name">${escapeHtml(p.name)}</span>
+      <span class="compare-number">#${p.number || "-"}</span>
+      <span class="compare-positions">${p.position ? `<span class="pos-badge">${escapeHtml(p.position)}</span>` : ""}</span>
+      <span class="compare-games">${s.PJ} partido${s.PJ === 1 ? "" : "s"}</span>
+    </a>`;
+}
+
+function renderFcComparar(container, leftId, rightId) {
+  if (FC_PLAYERS.length < 2) return;
+  const h3 = document.createElement("h3");
+  h3.textContent = "Comparar jugadores";
+  container.appendChild(h3);
+  const wrap = document.createElement("div");
+  container.appendChild(wrap);
+
+  const roster = [...FC_PLAYERS].sort((a, b) => (Number(a.number) || 999) - (Number(b.number) || 999) || a.name.localeCompare(b.name));
+  const stats = new Map(playerStats().map((r) => [r.playerId, { ...r, GA: r.G + r.A, GPJ: r.PJ ? r.G / r.PJ : 0 }]));
+  const select = (id, selected) =>
+    `<select class="compare-select" id="${id}">${roster
+      .map((p) => `<option value="${escapeHtml(p.id)}"${p.id === selected ? " selected" : ""}>${p.number ? `#${p.number} · ` : ""}${escapeHtml(p.name)}</option>`)
+      .join("")}</select>`;
+
+  function draw(wantLeft, wantRight) {
+    const left = findPlayer(wantLeft) ?? roster[0];
+    const right = (wantRight !== left.id && findPlayer(wantRight)) || roster.find((p) => p.id !== left.id);
+    const l = stats.get(left.id);
+    const r = stats.get(right.id);
+    wrap.innerHTML = `
+      <div class="compare-picker">
+        ${select("fc-compare-left", left.id)}
+        <span class="compare-vs">VS</span>
+        ${select("fc-compare-right", right.id)}
+      </div>
+      <div class="compare-heads">${compareHead(left, l)}${compareHead(right, r)}</div>
+      <div class="compare-block">${COMPARE_ROWS.map((row) => compareRow(row, l, r)).join("")}</div>`;
+    const onChange = () => {
+      const a = wrap.querySelector("#fc-compare-left").value;
+      const b = wrap.querySelector("#fc-compare-right").value;
+      history.replaceState(null, "", `#/alineacion/${encodeURIComponent(a)}/${encodeURIComponent(b)}`);
+      draw(a, b);
+    };
+    wrap.querySelector("#fc-compare-left").addEventListener("change", onChange);
+    wrap.querySelector("#fc-compare-right").addEventListener("change", onChange);
+  }
+  draw(leftId, rightId);
 }

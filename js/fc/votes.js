@@ -41,6 +41,12 @@ export function tally(m) {
   return { counts, leader };
 }
 
+// A quién votó el jugador de la sesión en un partido (o null).
+export function myVote(m) {
+  const me = getCurrentPlayerId();
+  return votes.find((v) => v.match_id === m.id && v.voter_player_id === me)?.voted_player_id ?? null;
+}
+
 // Pone `votedMvp` en cada partido con la votación ya cerrada. Hay que
 // volver a llamarla cuando llegan datos nuevos (los partidos se reemplazan).
 export function applyVotedMvps() {

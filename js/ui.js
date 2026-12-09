@@ -422,3 +422,20 @@ export function isSpotifyTrackUrl(raw) {
     return false;
   }
 }
+
+// Saca el id del video de cualquier link de YouTube: watch?v=, youtu.be/,
+// shorts/, live/ o embed/. Sin id válido el juego simplemente no sale.
+export function youtubeId(url) {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.replace(/^(www|m)\./, "");
+    let id = null;
+    if (host === "youtu.be") id = u.pathname.slice(1);
+    else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+      id = u.searchParams.get("v") ?? u.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)/)?.[1] ?? null;
+    }
+    return id && /^[\w-]{11}$/.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}

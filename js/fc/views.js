@@ -16,7 +16,14 @@ import {
   matchesOfPlayer,
   isPlayed,
   localToday,
+  matchMvp,
+  matchSeason,
+  appearedIn,
+  lineIn,
 } from "./stats.js";
+import { shareRow, shareNextMatch, shareResult, sharePlayer, shareStandings } from "./share.js";
+import { openVoteMatch, tally, myVote, castFcVote, removeFcVote } from "./votes.js";
+import { youtubeId } from "../ui.js";
 import { fcLogoHtml, sectionHead, matchCardHtml, emptyState, fmtDate, RESULT_LABEL, rivalInitials } from "./ui.js";
 import { escapeHtml, heading, renderSortableTable, renderGlossary, renderAvatar, formatGameTime, ordinalTemporada, twoLineName } from "../ui.js";
 import { getCurrentPlayerId, isAdmin } from "../auth.js";
@@ -235,6 +242,15 @@ export function renderFcHome(container) {
 
   container.appendChild(root);
 
+  // Compartir el próximo partido (o el último resultado) como imagen.
+  const heroCard = root.querySelector(".home-next:not(.home-next--season)");
+  if (heroCard) {
+    const btn = shareRow(() => (next ? shareNextMatch(next) : shareResult(last))).querySelector("button");
+    btn.textContent = "Compartir";
+    btn.classList.add("home-next-share");
+    heroCard.appendChild(btn);
+  }
+
   const countdownTo = next ?? (preseason ? seasonStart : null);
   if (countdownTo) {
     const el = root.querySelector("#fc-countdown");
@@ -310,8 +326,14 @@ export function renderFcPartido(container, id) {
         <div class="fc-match-goals">${played ? `<b>${m.goalsFor}</b><i>–</i><b>${m.goalsAgainst}</b>` : `<i>vs</i>`}</div>
         <div class="fc-match-team"><span class="fc-rival-badge">${escapeHtml(rivalInitials(m.opponent))}</span><span>${escapeHtml(m.opponent ?? "Rival")}</span></div>
       </div>
-      <p class="fc-match-meta">${escapeHtml(when)}${m.venue ? ` · ${escapeHtml(m.venue)}` : ""}${m.matchday ? ` · Jornada ${m.matchday}` : ""}</p>
+      <p class="fc-match-meta">${m.round ? `<b class="fc-round-tag"><i class="fa-solid fa-trophy"></i> Liguilla · ${escapeHtml(m.round)}</b> · ` : ""}${escapeHtml(when)}${m.venue ? ` · ${escapeHtml(m.venue)}` : ""}${m.matchday ? ` · Jornada ${m.matchday}` : ""}</p>
     </section>
+    <div data-fc-share></div>
+    ${
+      youtubeId(m.vlogUrl)
+        ? `<div class="vlog-card fc-match-vlog"><div class="vlog-card-video"><iframe src="https://www.youtube-nocookie.com/embed/${youtubeId(m.vlogUrl)}" title="Video del partido" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div></div>`
+        : ""
+    }
     ${
       played
         ? `
@@ -338,7 +360,7 @@ export function renderFcPartido(container, id) {
                 .join("")}</ul>`
             : `<p class="home-empty">Sin tarjetas.</p>`
         }
-        ${m.mvp ? `<span class="home-card-kicker fc-mvp-kicker">Jugador del partido</span><p class="fc-mvp"><i class="fa-solid fa-star"></i> ${playerLink(m.mvp)}</p>` : ""}
+        ${matchMvp(m) ? `<span class="home-card-kicker fc-mvp-kicker">Jugador del partido</span><p class="fc-mvp"><i class="fa-solid fa-star"></i> ${playerLink(matchMvp(m))}</p>` : ""}
       </section>
     </div>
     ${
@@ -351,6 +373,93 @@ export function renderFcPartido(container, id) {
         : ""
     }
   `;
+  container.querySelector("[data-fc-share]").replaceWith(shareRow(() => (played ? shareResult(m) : shareNextMatch(m))));
+  if (played) renderFcMvpVote(container, m);
+}
+
+// ---- Voto del Jugador del partido (ver js/fc/votes.js) ----
+// Tarjetas de quienes jugaron, con lo que hizo cada uno en el partido. Votan
+// (tocando una tarjeta) los jugadores con cuenta que jugaron, solo en el
+// partido más reciente; el ganador se revela al cerrar la votación.
+function renderFcMvpVote(container, m) {
+  const ids = [...appearedIn(m)].filter((id) => findPlayer(id));
+  if (ids.length < 2) return;
+  const open = openVoteMatch() === m;
+  if (!open && !matchMvp(m) && !tally(m).counts.size) return;
+
+  const h3 = document.createElement("h3");
+  h3.innerHTML = `<i class="fa-solid fa-star"></i> Jugador del partido`;
+  container.appendChild(h3);
+  const hint = document.createElement("p");
+  hint.className = "subtitle";
+  container.appendChild(hint);
+  const grid = document.createElement("div");
+  grid.className = "mvp-vote-grid";
+  container.appendChild(grid);
+
+  const score = (id) => {
+    const l = lineIn(m, id);
+    return l.G * 3 + l.A * 2 + l.CS * 2;
+  };
+  ids.sort((a, b) => score(b) - score(a) || playerName(a).localeCompare(playerName(b)));
+
+  function draw() {
+    const me = getCurrentPlayerId();
+    const canVote = open && !!me && ids.includes(me);
+    const { counts } = tally(m);
+    const mineVote = myVote(m);
+    const winner = open ? null : matchMvp(m);
+    hint.textContent = open
+      ? canVote
+        ? "Toca a quien merece ser el jugador del partido. El resultado sale cuando se juegue el siguiente."
+        : "Votan los jugadores que jugaron este partido. El resultado sale cuando se juegue el siguiente."
+      : "La votación de este partido ya cerró.";
+    grid.innerHTML = ids
+      .map((id) => {
+        const p = findPlayer(id);
+        const l = lineIn(m, id);
+        const mine = mineVote === id;
+        const interactive = canVote && id !== me;
+        const tag = interactive ? "button" : "div";
+        const badge =
+          winner === id
+            ? `<span class="mvp-vote-count mvp-vote-count--leader" title="Jugador del partido"><i class="fa-solid fa-star"></i></span>`
+            : counts.get(id)
+              ? `<span class="mvp-vote-count">${counts.get(id)}</span>`
+              : "";
+        const stats = [
+          [l.G, "G"],
+          [l.A, "A"],
+          ...(l.CS ? [[1, "PC"]] : []),
+          ...(l.TA || l.TR ? [[l.TA + l.TR, "TJ"]] : []),
+        ];
+        return `
+          <${tag} class="mvp-vote-card${mine ? " active" : ""}"${interactive ? ` type="button" data-vote-for="${escapeHtml(id)}"` : ""}>
+            ${badge}
+            <span class="mvp-vote-avatar">${avatar(p, 52)}</span>
+            <span class="mvp-vote-name">${escapeHtml(p.name)}</span>
+            <div class="mvp-vote-stats">${stats.map(([v, k]) => `<span class="mvp-vote-stat"><b>${v}</b><small>${k}</small></span>`).join("")}</div>
+          </${tag}>`;
+      })
+      .join("");
+  }
+
+  grid.addEventListener("click", async (e) => {
+    const card = e.target.closest("[data-vote-for]");
+    if (!card || card.disabled) return;
+    card.disabled = true;
+    try {
+      if (card.classList.contains("active")) {
+        await removeFcVote(m.id);
+      } else {
+        await castFcVote(m.id, card.dataset.voteFor);
+      }
+    } catch {
+      // Error de red: se puede volver a intentar.
+    }
+    draw();
+  });
+  draw();
 }
 
 // ============================== TABLA ==============================
@@ -369,45 +478,8 @@ export function renderFcTabla(container) {
   }
   const rows = teams.map((t) => ({ ...t, DIF: t.DIF ?? (t.GF ?? 0) - (t.GC ?? 0) }));
 
-  // Compartir la tabla como imagen: el mismo diseño que el Standing del
-  // sóftbol, con el escudo y los patrocinadores de FC (ver standingsFlyer en
-  // js/flyers.js). Ese módulo se carga hasta que se toca el botón: trae los
-  // datos del sóftbol y aquí no hacen falta para nada más.
-  const shareRow = document.createElement("div");
-  shareRow.className = "share-flyer-row";
-  shareRow.innerHTML = `<button type="button" class="share-flyer-btn"><i class="fa-solid fa-share-nodes"></i> Compartir</button>`;
-  shareRow.querySelector("button").addEventListener("click", async () => {
-    const { openFlyer, standingsFlyer } = await import("../flyers.js");
-    const dateLabel = FC_STANDINGS.updated ? `al ${fmtDate(FC_STANDINGS.updated, { day: "numeric", month: "long" })}` : "";
-    const ordered = [...rows].sort((a, b) => (a.pos ?? 99) - (b.pos ?? 99));
-    openFlyer(
-      (format, color) =>
-        standingsFlyer(
-          {
-            title: (FC_TEAM.season || "Caimanes FC").toUpperCase(),
-            league: (FC_TEAM.league ?? "").toUpperCase(),
-            dateLabel,
-            teams: ordered,
-            columns: [
-              { key: "PJ" },
-              { key: "PG" },
-              { key: "PE" },
-              { key: "PP" },
-              { key: "GF" },
-              { key: "GC" },
-              { key: "DIF", diff: true },
-              { key: "PTS", strong: true },
-            ],
-            brand: { key: "fc", logo: FC_TEAM.logo || "assets/logo-futbol.png", sponsors: FC_SPONSORS },
-          },
-          format,
-          color
-        ),
-      `tabla-caimanes-fc${FC_STANDINGS.updated ? `-${FC_STANDINGS.updated}` : ""}`,
-      "Tabla de posiciones — Caimanes FC"
-    );
-  });
-  container.appendChild(shareRow);
+  // Compartir la tabla como imagen (mismo diseño que el Standing del sóftbol).
+  container.appendChild(shareRow(() => shareStandings(rows)));
   const columns = [
     { key: "pos", label: "#", full: "Lugar en la tabla", numeric: true, sticky: true },
     { key: "team", label: "Equipo", sticky: true },
@@ -645,6 +717,7 @@ export function renderFcJugador(container, id) {
     </div>
   `;
   container.appendChild(hero);
+  if (s.PJ) container.appendChild(shareRow(() => sharePlayer(p, s)));
 
   // ---- Último partido en que jugó ----
   const last = log[0];
@@ -656,7 +729,7 @@ export function renderFcJugador(container, id) {
     const line = [
       goals ? plural(goals, "gol", "goles") : "",
       assists ? plural(assists, "asistencia", "asistencias") : "",
-      last.mvp === p.id ? "Jugador del partido" : "",
+      matchMvp(last) === p.id ? "Jugador del partido" : "",
       cards.some((c) => c.type === "red") ? "Roja" : cards.length ? "Amarilla" : "",
     ]
       .filter(Boolean)
@@ -793,7 +866,7 @@ export function renderFcJugador(container, id) {
       A: (m.goals ?? []).filter((g) => g.assist === p.id).length,
       TA: myCards.filter((c) => c.type !== "red").length,
       TR: myCards.filter((c) => c.type === "red").length,
-      MVP: m.mvp === p.id ? 1 : 0,
+      MVP: matchMvp(m) === p.id ? 1 : 0,
     };
   });
   const columns = [

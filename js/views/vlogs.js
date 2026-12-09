@@ -4,24 +4,11 @@
 // página los muestra del más nuevo al más viejo.
 import { GAMES } from "../data.js";
 import { gameResult } from "../stats.js";
-import { escapeHtml } from "../ui.js";
+import { escapeHtml, youtubeId } from "../ui.js";
 
-// Saca el id del video de cualquier link de YouTube: watch?v=, youtu.be/,
-// shorts/, live/ o embed/. Sin id válido el juego simplemente no sale.
-export function youtubeId(url) {
-  try {
-    const u = new URL(url);
-    const host = u.hostname.replace(/^(www|m)\./, "");
-    let id = null;
-    if (host === "youtu.be") id = u.pathname.slice(1);
-    else if (host === "youtube.com" || host === "youtube-nocookie.com") {
-      id = u.searchParams.get("v") ?? u.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)/)?.[1] ?? null;
-    }
-    return id && /^[\w-]{11}$/.test(id) ? id : null;
-  } catch {
-    return null;
-  }
-}
+// Ahora vive en js/ui.js (también la usa Caimanes FC); se re-exporta por
+// js/views/juego.js.
+export { youtubeId };
 
 // Juegos con vlog, ya numerados, del más viejo al más nuevo.
 export function vlogGames(games = GAMES) {
