@@ -1,5 +1,6 @@
 import { initAppRefresh } from "./app-refresh.js";
-import { TEAM, SCHEDULE, PLAYERS, ROSTER } from "./data.js";
+import { TEAM, SCHEDULE, PLAYERS, ROSTER, SPONSORS } from "./data.js";
+import { paintFooterNav, paintFooterSponsors, paintFooterSeason, setFooterHome } from "./footer.js";
 import { renderHome } from "./views/home.js";
 import { renderSportPicker } from "./views/sports.js";
 import { renderResumen } from "./views/resumen.js";
@@ -119,27 +120,17 @@ const miPerfilLink = document.getElementById("nav-mi-perfil");
 const bottomTabs = document.getElementById("bottom-tabs");
 const moreSheet = document.getElementById("more-sheet");
 
-function paintSeasonLabel() {
-  document.getElementById("season-label").textContent = TEAM.league
-    ? `${TEAM.league} ${ordinalTemporada(TEAM.seasonsInLeague)} Temporada - ${ordinalTemporada(TEAM.seasonsTotal)} Temporada`
-    : "";
+// Temporada y patrocinadores del pie (ver js/footer.js); se repintan cuando
+// llegan datos nuevos.
+function paintFooterData() {
+  paintFooterSeason(TEAM.league ? `${ordinalTemporada(TEAM.seasonsTotal)} Temporada · ${TEAM.league}` : "");
+  paintFooterSponsors(SPONSORS);
 }
-paintSeasonLabel();
+paintFooterData();
 
 document.getElementById("footer-year").textContent = new Date().getFullYear();
 
-document.getElementById("footer-nav").innerHTML = NAV_GROUPS.map(
-  (g) => `
-    <div class="footer-col">
-      <h3 class="footer-col-title">${g.label}</h3>
-      ${g.tabs.map((t) => `<a href="${t.route}">${t.label}</a>`).join("")}
-    </div>`
-).join("") + `
-    <div class="footer-col">
-      <h3 class="footer-col-title">Otros deportes</h3>
-      <a href="futbol" data-sport-switch="futbol">Fútbol · Caimanes FC</a>
-      <a href="#/">Cambiar deporte</a>
-    </div>`;
+paintFooterNav(NAV_GROUPS.map((g) => g.tabs.map((t) => ({ label: t.label, href: t.route }))));
 
 function renderNotFound(container) {
   container.innerHTML = `
@@ -495,6 +486,7 @@ function render({ animate = false } = {}) {
   // El selector de deporte (#/) es pantalla completa: sin barra de juegos,
   // header ni footer (ver .is-sport-picker en css/styles.css).
   document.body.classList.toggle("is-sport-picker", route.tab === "home");
+  setFooterHome(route.tab === "softbol");
 
   cleanUrl(route.tab);
   document.title = route.tab === "home" ? PICKER_TITLE : SOFTBOL_TITLE;
@@ -629,7 +621,7 @@ window.addEventListener("caimanes:auth-changed", () => {
 // base traía cambios, ver js/remote-data.js): se repinta todo con lo nuevo,
 // sin mover el scroll.
 window.addEventListener("caimanes:data-changed", () => {
-  paintSeasonLabel();
+  paintFooterData();
   buildTicker();
   if (appStarted) render();
 });

@@ -4456,88 +4456,54 @@ button.mvp-vote-card:active {
   }
 }
 
-/* Fondo opaco propio: sin esto la piel de caimán del body se vería a través
-   del footer, y la idea es que quede solo en el cuerpo. */
+/* Pie de página (ver js/footer.js), con la estructura del de realmadrid.com:
+   links → Caimanes.Team y sus deportes → patrocinadores → redes → escudo,
+   temporada y legal; todo centrado, separado por líneas. Fondo opaco propio:
+   sin esto la piel de caimán del body se vería a través del footer. Es
+   oscuro en todos los temas (ver :root[data-theme="light"] .footer). */
 .footer {
   color: var(--muted);
   font-size: var(--text-sm);
-  padding: 44px 24px 28px;
+  padding: 56px 24px 36px;
   border-top: 1px solid var(--border);
   background: var(--bg);
 }
 
 .footer-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   max-width: calc(var(--content-max) - 48px);
   margin-inline: auto;
+  text-align: center;
 }
 
-.footer-main {
-  display: grid;
-  grid-template-columns: minmax(260px, 1.3fr) 3fr;
-  gap: 40px 56px;
-  padding-bottom: 32px;
+.footer-nav,
+.footer-family,
+.footer-socials {
+  width: 100%;
   border-bottom: 1px solid var(--border);
 }
 
-.footer-logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--text);
-  text-decoration: none;
-}
-
-.footer-logo img {
-  width: 52px;
-  height: 52px;
-  object-fit: contain;
-}
-
-.footer-wordmark {
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.footer-wordmark span {
-  color: var(--accent-text);
-}
-
-.footer-about {
-  max-width: 320px;
-  margin: 14px 0 16px;
-  line-height: 1.5;
-}
-
 .footer-nav {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 28px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 28px 88px;
+  padding-bottom: 44px;
 }
 
 .footer-col {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
-}
-
-/* El ::before y el margen de "main h3" no aplican: esto vive fuera de main. */
-.footer-col-title {
-  margin: 0 0 6px;
-  color: var(--text);
-  font-family: var(--font-display);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  gap: 16px;
+  text-align: left;
 }
 
 .footer-col a {
-  color: var(--muted);
+  color: var(--text);
+  font-weight: 600;
   text-decoration: none;
   transition: color 0.15s;
 }
@@ -4546,66 +4512,164 @@ button.mvp-vote-card:active {
   color: var(--accent-text);
 }
 
-.footer-bottom {
+/* Caimanes.Team: su logo y los dos deportes como botones (el de este sitio
+   marcado en rojo). Los PNG de los logos son blancos o a color. */
+.footer-family {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-  padding-top: 20px;
+  align-items: center;
+  gap: 20px;
+  padding: 40px 0;
+}
+
+.footer-family-logo img {
+  display: block;
+  width: auto;
+  height: 40px;
+  opacity: 0.9;
+  transition: opacity 0.15s;
+}
+
+.footer-family-logo:hover img {
+  opacity: 1;
+}
+
+.footer-family-sports {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+.footer-sport {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 230px;
+  padding: 10px 22px 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.footer-sport:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.footer-sport.is-current {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.footer-sport-logo,
+.footer-sport-logo img {
+  display: block;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.footer-sport small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.footer-sport b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Patrocinadores: blancos (los PNG son negros), sin tarjetas. Tamaño parejo
+   con fitSponsorLogo(img, 56) de js/sponsors.js. En la portada del equipo
+   no van: ahí ya está la sección de patrocinadores. */
+.footer-sponsors {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 28px 52px;
+  max-width: 900px;
+  padding: 44px 0 12px;
+}
+
+.footer-sponsors[hidden],
+body.is-team-home .footer-sponsors {
+  display: none;
+}
+
+.footer-sponsor-logo {
+  display: block;
+  height: 48px;
+  width: auto;
+  filter: invert(1);
+  opacity: 0.7;
+  transition: opacity 0.15s;
+}
+
+.footer-sponsors a:hover .footer-sponsor-logo {
+  opacity: 1;
 }
 
 .footer-socials {
   display: flex;
-  gap: 8px;
+  justify-content: center;
+  gap: 32px;
+  padding: 32px 0;
 }
 
 .footer-social {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  border: 1px solid var(--border);
-  border-radius: 50%;
   color: var(--text);
-  text-decoration: none;
-  transition: border-color 0.15s, color 0.15s;
-}
-
-.footer-social:hover {
-  border-color: var(--accent);
-  color: var(--accent-text);
-}
-
-/* "Parte de Caimanes.Team": el logo de la organización, lleva a la portada
-   con los dos deportes. El PNG es blanco (el pie es oscuro en los dos temas). */
-.footer-org {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--muted);
-  font-size: var(--text-xs);
+  font-size: 1.35rem;
   text-decoration: none;
   transition: color 0.15s;
 }
 
-.footer-org img {
-  width: auto;
-  height: 24px;
-  opacity: 0.85;
-  transition: opacity 0.15s;
-}
-
-.footer-org b {
-  color: var(--text);
-}
-
-.footer-org:hover {
+.footer-social:hover {
   color: var(--accent-text);
 }
 
-.footer-org:hover img {
-  opacity: 1;
+.footer-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-top: 32px;
+}
+
+.footer-crest {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.footer-crest img {
+  display: block;
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+}
+
+.footer-season {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.footer-season[hidden] {
+  display: none;
 }
 
 .footer-legal {
@@ -4623,38 +4687,64 @@ button.mvp-vote-card:active {
   color: var(--accent-text);
 }
 
-@media (max-width: 860px) {
-  .footer-main {
-    grid-template-columns: 1fr;
-  }
-}
-
 @media (max-width: 640px) {
   .footer {
-    text-align: center;
-  }
-
-  .footer-logo {
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .footer-logo img {
-    width: 84px;
-    height: 84px;
-  }
-
-  .footer-about {
-    margin-inline: auto;
+    padding-top: 44px;
   }
 
   .footer-nav {
-    grid-template-columns: 1fr;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 24px;
+    padding-bottom: 36px;
   }
 
-  .footer-col,
-  .footer-bottom {
-    align-items: center;
+  .footer-family {
+    padding: 32px 0;
+  }
+
+  .footer-family-sports {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+  }
+
+  .footer-sport {
+    min-width: 0;
+    gap: 10px;
+    padding: 10px 12px 10px 10px;
+  }
+
+  .footer-sport-logo,
+  .footer-sport-logo img {
+    flex: none;
+    width: 36px;
+    height: 36px;
+  }
+
+  .footer-sport small {
+    font-size: 0.68rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .footer-sport span:last-child {
+    min-width: 0;
+  }
+
+  .footer-sport b {
+    font-size: 1.15rem;
+  }
+
+  .footer-sponsors {
+    gap: 22px 36px;
+    padding-top: 36px;
+  }
+
+  .footer-sponsor-logo {
+    height: 40px;
   }
 }
 
@@ -10815,12 +10905,6 @@ body.is-sport-picker main {
 
 .fc-brand-name b {
   color: var(--accent-text);
-}
-
-/* Sin liga/torneo capturado todavía (FC_TEAM.league/season), la etiqueta
-   del footer no se muestra. */
-.footer .season[hidden] {
-  display: none;
 }
 
 .fc-site .site-brand .fc-crest {

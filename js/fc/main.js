@@ -2,7 +2,8 @@
 // header, menú ☰, temas y estilos. Se llega desde el selector de deporte de
 // la portada (index.html#/, ver js/views/sports.js).
 import { initAppRefresh } from "../app-refresh.js";
-import { FC_TEAM, FC_PLAYERS } from "./data.js";
+import { FC_TEAM, FC_PLAYERS, FC_SPONSORS } from "./data.js";
+import { paintFooterNav, paintFooterSponsors, paintFooterSeason, setFooterHome } from "../footer.js";
 import { playedMatches, upcomingMatches, matchResult } from "./stats.js";
 import { fmtDate, RESULT_LABEL, fcLogoHtml } from "./ui.js";
 import {
@@ -196,22 +197,15 @@ moreSheet.innerHTML = `
       </button>
     </div>`;
 
-document.getElementById("footer-nav").innerHTML = `
-    <div class="footer-col">
-      <h3 class="footer-col-title">Caimanes FC</h3>
-      ${NAV.map((t) => `<a href="${t.route}">${t.label}</a>`).join("")}
-    </div>
-    <div class="footer-col">
-      <h3 class="footer-col-title">Otros deportes</h3>
-      <a href="softbol" data-sport-switch="softbol">Sóftbol · Caimanes de Villas</a>
-      <a href="./#/">Cambiar deporte</a>
-    </div>`;
+// Pocas secciones: cada link en su propia columna, en una sola fila.
+paintFooterNav(NAV.map((t) => [{ label: t.label, href: t.route }]));
 document.getElementById("footer-year").textContent = new Date().getFullYear();
-document.getElementById("footer-logo").innerHTML = fcLogoHtml(44);
-const leagueLabel = [FC_TEAM.league, FC_TEAM.season].filter(Boolean).join(" · ");
-const seasonLabel = document.getElementById("season-label");
-seasonLabel.textContent = leagueLabel;
-seasonLabel.hidden = !leagueLabel;
+document.getElementById("footer-logo").innerHTML = fcLogoHtml(64);
+function paintFooterData() {
+  paintFooterSeason([FC_TEAM.season, FC_TEAM.league].filter(Boolean).join(" · "));
+  paintFooterSponsors(FC_SPONSORS);
+}
+paintFooterData();
 
 function toggleMoreSheet(forceOpen) {
   const open = forceOpen ?? moreSheet.hidden;
@@ -268,6 +262,7 @@ function render() {
   toggleMoreSheet(false);
   for (const link of tabs.querySelectorAll("a")) link.classList.toggle("active", link.dataset.route === route.tab);
   for (const link of moreSheet.querySelectorAll("a[data-tab]")) link.classList.toggle("active", link.dataset.tab === route.tab);
+  setFooterHome(route.tab === "home");
   app.innerHTML = "";
   route.render(app);
   // La primera pintada (al abrir la página o al cambiar de deporte) va sin
@@ -322,6 +317,7 @@ window.addEventListener("hashchange", () => {
 // Llegó una versión nueva de los datos (se abrió con la copia guardada y la
 // base traía cambios, ver js/remote-data.js): se repinta sin animación.
 window.addEventListener("caimanes:data-changed", () => {
+  paintFooterData();
   buildTicker();
   booted = false;
   render();

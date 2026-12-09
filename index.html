@@ -189,30 +189,36 @@
        NAV_GROUPS, los mismos grupos de la nav y del menú ☰. -->
   <footer class="footer">
     <div class="footer-inner">
-      <div class="footer-main">
-        <div class="footer-brand">
-          <a href="#/softbol" class="footer-logo" aria-label="Caimanes de Villas — ir al inicio">
-            <img src="assets/logo.png" alt="" />
-            <span class="footer-wordmark">Caimanes <span>de Villas</span></span>
+      <nav class="footer-nav" id="footer-nav" aria-label="Secciones del sitio"></nav>
+      <div class="footer-family">
+        <a href="#/" class="footer-family-logo" aria-label="Caimanes.Team — todos los equipos">
+          <img src="assets/logos/caimanes-team.png" alt="" width="100" height="40">
+        </a>
+        <div class="footer-family-sports">
+          <a href="#/softbol" class="footer-sport is-current" aria-current="page">
+            <img src="assets/logo.png" alt="" class="footer-sport-logo" width="44" height="44">
+            <span><small>Caimanes de Villas</small><b>Sóftbol</b></span>
           </a>
-          <p class="footer-about">Equipo de sóftbol. Roster, estadísticas y resultados de cada temporada.</p>
-          <span class="season" id="season-label"></span>
+          <a href="futbol" class="footer-sport" data-sport-switch="futbol">
+            <span class="footer-sport-logo" id="footer-fc-chip-logo"><img src="assets/logo-futbol.png" alt="" width="44" height="44"></span>
+            <span><small>Caimanes FC</small><b>Fútbol</b></span>
+          </a>
         </div>
-        <nav class="footer-nav" id="footer-nav" aria-label="Secciones del sitio"></nav>
+      </div>
+      <div class="footer-sponsors" id="footer-sponsors" hidden></div>
+      <div class="footer-socials">
+        <a href="https://www.instagram.com/caimanes.team/" target="_blank" rel="noopener noreferrer" class="footer-social" aria-label="Instagram">
+          <i class="fa-brands fa-instagram"></i>
+        </a>
+        <a href="https://www.youtube.com/@caimanesteam" target="_blank" rel="noopener noreferrer" class="footer-social" aria-label="YouTube">
+          <i class="fa-brands fa-youtube"></i>
+        </a>
       </div>
       <div class="footer-bottom">
-        <div class="footer-socials">
-          <a href="https://www.instagram.com/caimanes.team/" target="_blank" rel="noopener noreferrer" class="footer-social" aria-label="Instagram del equipo">
-            <i class="fa-brands fa-instagram"></i>
-          </a>
-          <a href="https://www.youtube.com/@caimanesteam" target="_blank" rel="noopener noreferrer" class="footer-social" aria-label="YouTube del equipo">
-            <i class="fa-brands fa-youtube"></i>
-          </a>
-        </div>
-        <a href="#/" class="footer-org" aria-label="Caimanes.Team — todos los equipos">
-          <img src="assets/logos/caimanes-team.png" alt="" width="60" height="24">
-          <span>Parte de <b>Caimanes.Team</b></span>
+        <a href="#/softbol" class="footer-crest footer-logo" aria-label="Caimanes de Villas — ir al inicio">
+          <img src="assets/logo.png" alt="" />
         </a>
+        <p class="footer-season" id="season-label" hidden></p>
         <p class="footer-legal">Caimanes de Villas © <span id="footer-year"></span> · Diseñado por <a href="https://jrhm.studio/" target="_blank" rel="noopener noreferrer">JRHM.STUDIO</a></p>
       </div>
     </div>

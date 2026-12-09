@@ -13,7 +13,8 @@
 const SPONSOR_LOGO_BASE_H = 80; // alto de un logo cuadrado
 const SPONSOR_LOGO_EXPONENT = 0.6;
 
-export function fitSponsorLogo(img) {
+// `base`: alto de un logo cuadrado (el pie de página los usa más chicos).
+export function fitSponsorLogo(img, base = SPONSOR_LOGO_BASE_H) {
   if (img.dataset.fitted) return;
   img.dataset.fitted = "1";
   const w = img.naturalWidth;
@@ -51,7 +52,7 @@ export function fitSponsorLogo(img) {
     // nomás con el tamaño parejo de abajo.
   }
   const ratio = box.w / box.h;
-  const height = Math.min(SPONSOR_LOGO_BASE_H / ratio ** SPONSOR_LOGO_EXPONENT, SPONSOR_LOGO_BASE_H);
+  const height = Math.min(base / ratio ** SPONSOR_LOGO_EXPONENT, base);
   img.style.height = `${height.toFixed(1)}px`;
   img.style.width = `${(height * ratio).toFixed(1)}px`;
 }
