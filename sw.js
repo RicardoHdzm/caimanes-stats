@@ -36,6 +36,8 @@ const APP_SHELL = [
   "./js/footer.js",
   "./js/fc/alineacion.js",
   "./js/sport-switch.js",
+  "./js/menu-sheet.js",
+  "./js/push.js",
   "./futbol",
   "./js/fc/main.js",
   "./js/fc/data.js",
