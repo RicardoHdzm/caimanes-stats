@@ -9,13 +9,48 @@ export function localToday() {
 
 export const isPlayed = (m) => m.goalsFor != null && m.goalsAgainst != null;
 
+// Temporada de un partido (`season` en js/fc/data.js); sin dato es la 1ª.
+export const matchSeason = (m) => Number(m.season) || 1;
+
+// La temporada en curso: la más alta que tenga partidos capturados.
+export function currentSeason() {
+  return Math.max(1, ...FC_MATCHES.map(matchSeason));
+}
+
+// Temporadas con al menos un partido, de la más nueva a la más vieja.
+export function seasonsList() {
+  return [...new Set([currentSeason(), ...FC_MATCHES.map(matchSeason)])].sort((a, b) => b - a);
+}
+
+// Partido de liguilla: trae `round` ("Cuartos de final", "Semifinal", "Final").
+export const isLiguilla = (m) => !!m.round;
+
+// Jugador del partido: el que puso el admin (`mvp`) o, si no, el que ganó
+// la votación ya cerrada (`votedMvp`, lo pone js/fc/votes.js).
+export const matchMvp = (m) => m.mvp || m.votedMvp || null;
+
+// Quién jugó un partido: alineación + quien anotó, asistió o vio tarjeta.
+export function appearedIn(m) {
+  const ids = new Set(m.lineup ?? []);
+  for (const g of m.goals ?? []) {
+    if (g.player && g.player !== "og") ids.add(g.player);
+    if (g.assist) ids.add(g.assist);
+  }
+  for (const c of m.cards ?? []) ids.add(c.player);
+  return ids;
+}
+
 export function matchResult(m) {
   if (!isPlayed(m)) return null;
   return m.goalsFor > m.goalsAgainst ? "W" : m.goalsFor < m.goalsAgainst ? "L" : "T";
 }
 
-export function playedMatches() {
-  return FC_MATCHES.filter(isPlayed).sort((a, b) => b.date.localeCompare(a.date));
+// Partidos jugados de una temporada (la actual si no se dice; `null` = de
+// todas), del más reciente al más viejo.
+export function playedMatches(season = currentSeason()) {
+  return FC_MATCHES.filter((m) => isPlayed(m) && (season == null || matchSeason(m) === season)).sort(
+    (a, b) => b.date.localeCompare(a.date) || (b.time ?? "").localeCompare(a.time ?? "")
+  );
 }
 
 export function upcomingMatches() {
@@ -69,13 +104,7 @@ export function playerStats(matches = playedMatches()) {
   const row = (id) => rows.get(id);
   for (const m of matches) {
     if (!isPlayed(m)) continue;
-    const appeared = new Set(m.lineup ?? []);
-    for (const g of m.goals ?? []) {
-      if (g.player && g.player !== "og") appeared.add(g.player);
-      if (g.assist) appeared.add(g.assist);
-    }
-    for (const c of m.cards ?? []) appeared.add(c.player);
-    for (const id of appeared) {
+    for (const id of appearedIn(m)) {
       const r = row(id);
       if (!r) continue;
       r.PJ++;
@@ -92,7 +121,8 @@ export function playerStats(matches = playedMatches()) {
       if (c.type === "red") r.TR++;
       else r.TA++;
     }
-    if (m.mvp && row(m.mvp)) row(m.mvp).MVP++;
+    const mvp = matchMvp(m);
+    if (mvp && row(mvp)) row(mvp).MVP++;
   }
   return [...rows.values()];
 }
@@ -105,12 +135,99 @@ export function leaders(key, n = 5, matches) {
     .slice(0, n);
 }
 
-// Partidos en los que apareció un jugador (para su perfil).
-export function matchesOfPlayer(id) {
-  return playedMatches().filter(
-    (m) =>
-      (m.lineup ?? []).includes(id) ||
-      (m.goals ?? []).some((g) => g.player === id || g.assist === id) ||
-      (m.cards ?? []).some((c) => c.player === id)
-  );
+// Partidos en los que apareció un jugador (para su perfil), de la temporada
+// actual (o la que se pida; `null` = de todas).
+export function matchesOfPlayer(id, season) {
+  return playedMatches(season).filter((m) => appearedIn(m).has(id));
+}
+
+// Lo que hizo un jugador en un partido.
+export function lineIn(m, id) {
+  const cards = (m.cards ?? []).filter((c) => c.player === id);
+  return {
+    G: (m.goals ?? []).filter((g) => g.player === id).length,
+    A: (m.goals ?? []).filter((g) => g.assist === id).length,
+    TA: cards.filter((c) => c.type !== "red").length,
+    TR: cards.filter((c) => c.type === "red").length,
+    MVP: matchMvp(m) === id ? 1 : 0,
+    CS: m.goalsAgainst === 0 && (m.positions?.[id] ?? findPlayer(id)?.position) === "POR" ? 1 : 0,
+  };
+}
+
+// Racha vigente del equipo (W/L/T seguidos desde el último partido).
+export function currentStreak(matches = playedMatches()) {
+  const list = [...matches].sort((a, b) => b.date.localeCompare(a.date));
+  if (!list.length) return null;
+  const type = matchResult(list[0]);
+  let count = 0;
+  for (const m of list) {
+    if (matchResult(m) !== type) break;
+    count++;
+  }
+  return { type, count };
+}
+
+// ---- Power Ranking: quién viene más fuerte ahora ----
+// Mismo esquema que el del sóftbol (powerRanking en js/stats.js): puntos por
+// partido, 60% forma (últimos 4, el más reciente pesa más), 30% promedio de
+// la temporada y 10% asistencia; con menos de la mitad de los partidos, 20%
+// de descuento. La flecha compara contra el ranking antes del último partido.
+export const FC_POWER_WEIGHTS = { form: 0.6, season: 0.3, attendance: 0.1 };
+const FORM_WEIGHTS = [0.4, 0.3, 0.2, 0.1];
+
+export function matchImpact(m) {
+  const pts = new Map();
+  const won = matchResult(m) === "W";
+  const tied = matchResult(m) === "T";
+  for (const id of appearedIn(m)) {
+    const l = lineIn(m, id);
+    pts.set(id, 1 + l.G * 3 + l.A * 2 + l.MVP * 2 + l.CS * 3 + (won ? 1 : tied ? 0.5 : 0) - l.TA * 0.5 - l.TR * 2);
+  }
+  return pts;
+}
+
+function rankFromMatches(matches) {
+  const ordered = [...matches].sort((a, b) => a.date.localeCompare(b.date));
+  const perPlayer = new Map();
+  for (const m of ordered) {
+    for (const [id, pts] of matchImpact(m)) {
+      if (!perPlayer.has(id)) perPlayer.set(id, []);
+      perPlayer.get(id).push({ match: m, pts });
+    }
+  }
+  const rows = [];
+  for (const [playerId, list] of perPlayer) {
+    if (!findPlayer(playerId)) continue;
+    const recent = list.slice(-4).reverse();
+    const used = FORM_WEIGHTS.slice(0, recent.length);
+    const form = recent.reduce((sum, r, i) => sum + r.pts * used[i], 0) / used.reduce((a, b) => a + b, 0);
+    const seasonAvg = list.reduce((sum, r) => sum + r.pts, 0) / list.length;
+    rows.push({ playerId, name: playerName(playerId), games: list.length, form, seasonAvg, last: list[list.length - 1] });
+  }
+  const maxForm = Math.max(0.0001, ...rows.map((r) => r.form));
+  const maxSeason = Math.max(0.0001, ...rows.map((r) => r.seasonAvg));
+  for (const r of rows) {
+    const attendance = ordered.length ? r.games / ordered.length : 0;
+    const raw =
+      100 *
+      (FC_POWER_WEIGHTS.form * (Math.max(0, r.form) / maxForm) +
+        FC_POWER_WEIGHTS.season * (Math.max(0, r.seasonAvg) / maxSeason) +
+        FC_POWER_WEIGHTS.attendance * attendance);
+    r.score = Math.round(attendance < 0.5 ? raw * 0.8 : raw);
+  }
+  rows.sort((a, b) => b.score - a.score || b.form - a.form || a.name.localeCompare(b.name));
+  rows.forEach((r, i) => (r.rank = i + 1));
+  return rows;
+}
+
+export function fcPowerRanking(season = currentSeason()) {
+  const matches = playedMatches(season).reverse();
+  const now = rankFromMatches(matches);
+  const prev = matches.length > 1 ? rankFromMatches(matches.slice(0, -1)) : [];
+  const prevRank = new Map(prev.map((r) => [r.playerId, r.rank]));
+  for (const r of now) {
+    r.prevRank = prevRank.get(r.playerId) ?? null;
+    r.move = r.prevRank == null ? null : r.prevRank - r.rank;
+  }
+  return { rows: now, matchesCount: matches.length, early: matches.length < 4 };
 }

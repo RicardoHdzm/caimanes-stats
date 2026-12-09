@@ -8,7 +8,7 @@
 // { label?, desc } si sí (label cambia solo en las de oro/plata/bronce).
 // Todo sale de js/fc/data.js; no depende de sesión.
 import { FC_PLAYERS, FC_MATCHES } from "./data.js";
-import { isPlayed, playerStats, localToday } from "./stats.js";
+import { isPlayed, playerStats, localToday, matchSeason, currentSeason } from "./stats.js";
 import { escapeHtml } from "../ui.js";
 
 // Mismo orden de categorías que el sóftbol (KIND_ORDER en js/views/jugador.js).
@@ -17,9 +17,10 @@ const PODIUM_KIND = { 1: "gold", 2: "silver", 3: "bronze" };
 const NEG_PODIUM_KIND = { 1: "neg-gold", 2: "neg-silver", 3: "neg-bronze" };
 const METAL = { 1: "Golden", 2: "Silver", 3: "Bronze" };
 
-// Partidos jugados, del más viejo al más reciente.
+// Partidos jugados de la temporada en curso, del más viejo al más reciente.
 function playedAsc() {
-  return FC_MATCHES.filter(isPlayed).sort((a, b) => a.date.localeCompare(b.date));
+  const season = currentSeason();
+  return FC_MATCHES.filter((m) => isPlayed(m) && matchSeason(m) === season).sort((a, b) => a.date.localeCompare(b.date));
 }
 
 // Quién jugó un partido: alineación + quien anotó, asistió o vio tarjeta.

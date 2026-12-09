@@ -17,9 +17,13 @@
 //   goalsAgainst (null los dos = próximo), goals: [{ player, assist?, minute? }]
 //   (player "og" = autogol del rival), cards: [{ player, type: "yellow"|"red" }],
 //   lineup: [ids], positions?: { [id]: "POR"|"DEF"|"MED"|"DEL" } (en qué
-//   jugó ese partido; sin dato, la de su perfil), mvp? }
+//   jugó ese partido; sin dato, la de su perfil), mvp?, season? (número de
+//   temporada; sin dato = 1ª), round? (liguilla: "Cuartos de final",
+//   "Semifinal", "Final"), vlogUrl? (video de YouTube: sale en Caimavlogs) }
 // FC_SPONSORS: [{ name, logo, url? }]
 // FC_STANDINGS: { updated, teams: [{ pos, team, PJ, PG, PE, PP, GF, GC, PTS, us? }] }
+//   (la de la temporada en curso). FC_STANDINGS_HISTORY: { [temporada]:
+//   { updated, teams } } — la tabla final de cada temporada ya cerrada.
 // FC_DUES_FEE: cuota por jugador. FC_DUES_PAID: { [FC_TEAM.season]: {
 //   [id]: true | false | cantidad } } — independiente del sóftbol; quien no
 //   aparece cuenta como pendiente. Se edita en admin.html → Fútbol → Pagos.
@@ -32,6 +36,7 @@ export const FC_PLAYERS = [];
 export const FC_MATCHES = [];
 export const FC_SPONSORS = [];
 export const FC_STANDINGS = { updated: null, teams: [] };
+export const FC_STANDINGS_HISTORY = {};
 export const FC_DUES_PAID = {};
 export let FC_DUES_FEE = 0;
 export let FC_DATA_READY = false;
@@ -85,6 +90,7 @@ function apply(snap) {
   refill(FC_SPONSORS, site.FC_SPONSORS);
   refill(FC_STANDINGS, site.FC_STANDINGS ?? { updated: null, teams: [] });
   FC_STANDINGS.teams ??= [];
+  refill(FC_STANDINGS_HISTORY, site.FC_STANDINGS_HISTORY);
   refill(FC_DUES_PAID, site.FC_DUES_PAID);
   FC_DUES_FEE = site.FC_DUES_FEE ?? 0;
 
