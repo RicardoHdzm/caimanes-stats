@@ -11,6 +11,10 @@
 //     Culiacán). Avisa, una sola vez por día, si hoy hay juego en el
 //     calendario y si hoy cumple años alguien del roster (al festejado le
 //     llega "¡Feliz cumpleaños!", a los demás que lo feliciten).
+//   · { action: "new-signup", user_id } → lo llama la base sola al crearse
+//     una cuenta (supabase/v17.sql). Avisa a los admins de ese deporte, una
+//     sola vez por cuenta y solo si la cuenta es nueva (de los últimos 10
+//     minutos), así que llamarlo a mano no sirve para mandar spam.
 //
 // Las suscripciones (push_subscriptions) solo cuentan si la cuenta está
 // ligada a un jugador de Sóftbol (accounts.player_id). Las que el navegador
@@ -63,6 +67,19 @@ async function loadSubscriptions(): Promise<Sub[]> {
     .map((s) => ({ endpoint: s.endpoint, p256dh: s.p256dh, auth: s.auth, playerId: playerOf.get(s.user_id)! }));
 }
 
+// Aparatos de los admins (de cualquier deporte en el que se hayan
+// suscrito). sport: el deporte del aviso; los admins de "todo"
+// (admin_sport null) también lo reciben.
+async function loadAdminSubscriptions(sport: string): Promise<Sub[]> {
+  const { data: admins, error } = await admin.from("accounts").select("user_id, admin_sport").eq("is_admin", true);
+  if (error) throw error;
+  const ids = (admins ?? []).filter((a) => !a.admin_sport || a.admin_sport === sport).map((a) => a.user_id);
+  if (!ids.length) return [];
+  const { data: subs, error: subErr } = await admin.from("push_subscriptions").select("endpoint, user_id, p256dh, auth").in("user_id", ids);
+  if (subErr) throw subErr;
+  return (subs ?? []).map((s) => ({ endpoint: s.endpoint, p256dh: s.p256dh, auth: s.auth, playerId: s.user_id }));
+}
+
 // Un mensaje a un aparato. Regresa false si el aparato ya no existe.
 async function sendOne(sub: Sub, msg: Message): Promise<"ok" | "gone" | "error"> {
   const payload = JSON.stringify({ title: msg.title, body: msg.body ?? "", url: msg.url ?? "./softbol", tag: msg.tag });
@@ -82,8 +99,8 @@ async function sendOne(sub: Sub, msg: Message): Promise<"ok" | "gone" | "error">
   }
 }
 
-async function deliver(messages: Message[]) {
-  const subs = await loadSubscriptions();
+async function deliver(messages: Message[], subsOverride?: Sub[]) {
+  const subs = subsOverride ?? (await loadSubscriptions());
   const gone = new Set<string>();
   let sent = 0;
   let failed = 0;
@@ -206,11 +223,42 @@ async function birthdays() {
   return deliver(messages);
 }
 
+// Alguien se acaba de registrar: avisa a los admins para que liguen su
+// cuenta con su jugador (admin.html → Cuentas).
+async function newSignup(userId?: string) {
+  if (!userId) return { skipped: "sin usuario" };
+  const { data: acc } = await admin
+    .from("accounts")
+    .select("user_id, email, display_name, signup_sport, created_at, player_id, fc_player_id, is_admin")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!acc) return { skipped: "no existe" };
+  if (Date.now() - new Date(acc.created_at).getTime() > 10 * 60 * 1000) return { skipped: "no es nueva" };
+  if (acc.player_id || acc.fc_player_id || acc.is_admin) return { skipped: "ya ligada" };
+
+  const { error: logErr } = await admin.from("push_log").insert({ key: `signup:${userId}` });
+  if (logErr) return { skipped: "ya avisado" };
+
+  const sport = acc.signup_sport === "futbol" ? "futbol" : "softbol";
+  const who = acc.display_name?.trim() || acc.email;
+  return deliver(
+    [
+      {
+        title: "Nueva cuenta por aprobar",
+        body: `${who} se registró en ${sport === "futbol" ? "Fútbol" : "Sóftbol"}. Liga su cuenta con su jugador.`,
+        url: sport === "futbol" ? "./admin.html#fc-cuentas" : "./admin.html#cuentas",
+        tag: `signup-${userId}`,
+      },
+    ],
+    await loadAdminSubscriptions(sport)
+  );
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "Usa POST" }, 405);
 
-  let body: { action?: string; messages?: Message[] } = {};
+  let body: { action?: string; messages?: Message[]; user_id?: string } = {};
   try {
     body = await req.json();
   } catch {
@@ -224,6 +272,7 @@ Deno.serve(async (req) => {
     }
     if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return json({ error: "Faltan las llaves VAPID en los secrets" }, 500);
 
+    if (body.action === "new-signup") return json(await newSignup(body.user_id));
     if (body.action === "game-day") return json({ gameDay: await gameDay(), birthdays: await birthdays() });
 
     if (body.action === "send") {
