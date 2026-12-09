@@ -4725,6 +4725,10 @@ body.is-team-home .footer-sponsors-block {
 
 /* Lugar del interruptor de tema cuando se acomoda en el pie (ver
    dockThemeSwitch en js/footer.js); guarda su alto para que no brinque. */
+.footer-bottom {
+  width: 100%;
+}
+
 .footer-theme-slot {
   align-self: flex-end;
   min-height: 34px;
@@ -4735,6 +4739,7 @@ body.is-team-home .footer-sponsors-block {
 @media (min-width: 641px) {
   .footer-bottom {
     position: relative;
+    width: 100%;
   }
 
   .footer-theme-slot {
