@@ -1204,15 +1204,19 @@ export async function standingsFlyer(data, format = "post", color) {
   const nameX = left + 96;
   const nameMax = colX(0) - colW / 2 - 16 - nameX;
 
+  // Con pocos equipos (renglones al máximo) la tabla se centra en el
+  // espacio entre el título y el pie, en vez de dejar el hueco abajo.
+  const gap = 5;
+  const bottom = FOOTER_TOP - 20;
+  const rowH = Math.min(58, (bottom - 428) / Math.max(teams.length, 1));
+  const shift = Math.max(0, (bottom - 428 - rowH * teams.length) / 2);
+  const top = 428 + shift;
+
   // Encabezado de las columnas.
-  const headY = 412;
+  const headY = 412 + shift;
   text(ctx, "EQUIPO", nameX, headY, { size: 22, color: P.muted, weight: 700, align: "left" });
   cols.forEach((c, i) => text(ctx, c.label ?? c.key, colX(i), headY, { size: 22, color: c.strong ? P.text : P.muted, weight: 700 }));
 
-  const top = 428;
-  const bottom = FOOTER_TOP - 20;
-  const gap = 5;
-  const rowH = Math.min(58, (bottom - top) / Math.max(teams.length, 1));
   const size = Math.min(30, Math.round(rowH * 0.6));
   teams.forEach((t, i) => {
     const y = top + i * rowH;
