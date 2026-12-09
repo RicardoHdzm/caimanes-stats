@@ -82,11 +82,12 @@ function renderBracket(container, started) {
   // Orden de llave (para 8: 1-8, 4-5, 2-7, 3-6).
   const order = n === 8 ? [0, 3, 1, 2] : pairs.map((_, i) => i);
 
-  const teamRow = (t) => `
+  // Cada cruce: equipo · VS · equipo, con su lugar en el standing (sin
+  // récord: parecía marcador).
+  const side = (t) => `
     <div class="po-team${t.us ? " is-us" : ""}">
-      <span class="po-seed">${t.pos}</span>
+      <span class="po-seed">${t.pos}.º</span>
       <span class="po-name">${escapeHtml(t.team)}</span>
-      <span class="po-rec">${t.JG}-${t.JP}${t.JE ? `-${t.JE}` : ""}</span>
     </div>`;
 
   const h3 = document.createElement("h3");
@@ -97,9 +98,13 @@ function renderBracket(container, started) {
   const grid = document.createElement("div");
   grid.className = "po-bracket";
   grid.innerHTML = order
-    .map((i) => {
+    .map((i, k) => {
       const [a, b] = pairs[i];
-      return `<div class="po-match${a.us || b.us ? " has-us" : ""}">${teamRow(a)}${teamRow(b)}</div>`;
+      return `
+        <div class="po-match${a.us || b.us ? " has-us" : ""}">
+          <span class="po-match-label">Serie ${k + 1}</span>
+          <div class="po-match-teams">${side(a)}<span class="po-vs">VS</span>${side(b)}</div>
+        </div>`;
     })
     .join("");
   container.appendChild(grid);

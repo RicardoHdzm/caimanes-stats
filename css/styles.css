@@ -2440,50 +2440,72 @@ main h3::before {
 
 .po-bracket {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 12px;
   margin-bottom: 26px;
+  max-width: 760px;
 }
 
 .po-match {
   display: flex;
   flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 16px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface);
-  overflow: hidden;
 }
 
 .po-match.has-us {
   border-color: var(--accent);
 }
 
-.po-team {
-  display: grid;
-  grid-template-columns: 30px 1fr auto;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
+.po-match-label {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
-.po-team + .po-team {
-  border-top: 1px solid var(--border);
+.po-match-teams {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+}
+
+.po-team {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 6px;
+  border-radius: var(--radius-md);
+  background: var(--surface-alt);
+  text-align: center;
 }
 
 .po-team.is-us {
-  background: rgba(191, 15, 53, 0.1);
+  background: rgba(191, 15, 53, 0.14);
 }
 
 .po-seed {
   font-family: var(--font-jersey);
-  font-size: 1.5rem;
+  font-size: 1.6rem;
   line-height: 1;
   color: var(--muted);
-  text-align: center;
+}
+
+.po-team.is-us .po-seed {
+  color: var(--accent-text);
 }
 
 .po-name {
+  max-width: 100%;
   font-weight: 800;
+  font-size: var(--text-sm);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2493,11 +2515,11 @@ main h3::before {
   color: var(--accent-text);
 }
 
-.po-rec {
-  color: var(--muted);
+.po-vs {
+  font-family: var(--font-display);
+  font-weight: 800;
   font-size: var(--text-sm);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  color: var(--accent-text);
 }
 
 /* Standing: los que clasifican a playoffs (ver renderStandingsTable). */
