@@ -63,7 +63,7 @@ const ALL_SPORTS = [
   },
   {
     key: "runners",
-    name: "Runners",
+    name: "Running",
     team: "Caimanes Runners Club",
     teamLines: ["Caimanes", "Runners Club"],
     href: null,
