@@ -7209,6 +7209,53 @@ body.is-sport-picker .theme-switch {
   }
 }
 
+/* ---- Alineación ideal de FC (js/fc/alineacion.js): cancha vertical de
+   fútbol 8 con los mismos colores del diamante del sóftbol. ---- */
+.fc-lineup-formation {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.fc-lineup-formation b {
+  color: var(--accent-text);
+}
+
+.lineup-field.fc-lineup-pitch {
+  max-width: 560px;
+  aspect-ratio: 100 / 130;
+  margin-bottom: 24px;
+}
+
+.pitch-grass {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 0.6;
+}
+
+.pitch-line {
+  fill: none;
+  stroke: color-mix(in srgb, var(--accent) 60%, transparent);
+  stroke-width: 0.5;
+}
+
+.pitch-area-own {
+  fill: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.pitch-spot {
+  fill: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+@media (max-width: 640px) {
+  .lineup-field.fc-lineup-pitch {
+    aspect-ratio: 100 / 130;
+  }
+}
+
 /* ---- Roster en tarjetas (js/views/roster.js) ----
    La foto es la protagonista y se funde con la tarjeta hacia abajo; encima,
    posiciones, número y nombre. Debajo, una sola fila de stats. En celular van

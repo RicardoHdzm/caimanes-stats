@@ -17,6 +17,7 @@ import {
   renderFcNotFound,
   renderFcMedallas,
 } from "./views.js";
+import { renderFcAlineacion } from "./alineacion.js";
 import { escapeHtml, formatGameTime } from "../ui.js";
 import { initTheme } from "../theme.js";
 import { initAuth, configureAuth, mountAuthControl, getCurrentPlayerId, getClient, hasStoredSession, isAdmin } from "../auth.js";
@@ -115,6 +116,7 @@ const NAV = [
   { tab: "partidos", route: "#/partidos", label: "Partidos", icon: "fa-futbol" },
   { tab: "tabla", route: "#/tabla", label: "Tabla", icon: "fa-ranking-star" },
   { tab: "plantilla", route: "#/plantilla", label: "Plantilla", icon: "fa-users" },
+  { tab: "alineacion", route: "#/alineacion", label: "Alineación", icon: "fa-clipboard-list" },
   { tab: "estadisticas", route: "#/estadisticas", label: "Estadísticas", icon: "fa-chart-simple" },
 ];
 
@@ -124,6 +126,7 @@ const routes = {
   tabla: renderFcTabla,
   plantilla: renderFcPlantilla,
   estadisticas: renderFcEstadisticas,
+  alineacion: renderFcAlineacion,
   cuenta: renderCuenta,
   "editar-perfil": renderFcEditarPerfil,
 };

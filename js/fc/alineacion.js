@@ -1,0 +1,198 @@
+// Alineación ideal de CAIMANES FC (#/alineacion), acorde a fútbol 8: un
+// portero y 7 de campo. La formación (defensas-medios-delanteros) se elige
+// según cuántos hay de cada posición en la plantilla (3-3-1 si alcanza, que
+// es la más común en fútbol 8), y en cada puesto entran los que mejor rinden
+// ahí con los números de la temporada: partidos, goles, asistencias,
+// porterías en cero y MVPs. Sin partidos jugados todavía, el capitán y luego
+// el número deciden. Se dibuja igual que la del sóftbol (js/views/alineacion.js:
+// fotos sobre la cancha y abajo la lista), con una cancha en vez de diamante.
+import { FC_PLAYERS, FC_POSITIONS } from "./data.js";
+import { playerStats } from "./stats.js";
+import { emptyState } from "./ui.js";
+import { heading, renderAvatar, escapeHtml, renderGlossary } from "../ui.js";
+
+// Formaciones de fútbol 8 que se consideran, en orden de preferencia.
+const FORMATIONS = [
+  { name: "3-3-1", DEF: 3, MED: 3, DEL: 1 },
+  { name: "3-2-2", DEF: 3, MED: 2, DEL: 2 },
+  { name: "2-3-2", DEF: 2, MED: 3, DEL: 2 },
+  { name: "2-4-1", DEF: 2, MED: 4, DEL: 1 },
+];
+const FIELD_POSITIONS = ["DEF", "MED", "DEL"];
+
+// Altura (en % de la cancha, el arco propio abajo) de cada línea.
+const ROW_Y = { DEL: 17, MED: 42, DEF: 66, POR: 88 };
+
+// Qué tan bien rinde alguien en un puesto con sus números de la temporada.
+function fitScore(r, pos) {
+  const base = r.PJ + r.MVP * 3 - r.TR * 2 - r.TA * 0.5;
+  if (pos === "POR") return base + r.CS * 4;
+  if (pos === "DEF") return base + r.CS * 1.5 + r.G + r.A;
+  if (pos === "MED") return base + r.G * 1.5 + r.A * 2;
+  return base + r.G * 3 + r.A * 1.5;
+}
+
+// Desempate: capitán primero, luego el número más bajo y el nombre.
+function tieBreak(a, b) {
+  return Number(!!b.player.captain) - Number(!!a.player.captain) || (a.player.number || 99) - (b.player.number || 99) || a.player.name.localeCompare(b.player.name);
+}
+
+export function idealLineup() {
+  const stats = new Map(playerStats().map((r) => [r.playerId, r]));
+  const pool = FC_PLAYERS.map((p) => ({ player: p, stats: stats.get(p.id) }));
+  const best = (list, pos) => [...list].sort((a, b) => fitScore(b.stats, pos) - fitScore(a.stats, pos) || tieBreak(a, b));
+
+  // La formación a la que menos jugadores le falten en su puesto natural.
+  const count = (pos) => pool.filter((x) => x.player.position === pos).length;
+  const formation = FORMATIONS.map((f) => ({ f, short: FIELD_POSITIONS.reduce((sum, pos) => sum + Math.max(0, f[pos] - count(pos)), 0) })).sort(
+    (a, b) => a.short - b.short
+  )[0].f;
+
+  const used = new Set();
+  const take = (x) => {
+    used.add(x.player.id);
+    return x;
+  };
+  const free = () => pool.filter((x) => !used.has(x.player.id));
+
+  // Portero: el mejor portero natural (si no hay, se queda vacío).
+  const keeper = best(free().filter((x) => x.player.position === "POR"), "POR")[0];
+  const lines = { POR: keeper ? [take(keeper)] : [] };
+
+  // Cada línea primero con los de su posición…
+  for (const pos of FIELD_POSITIONS) {
+    lines[pos] = best(free().filter((x) => x.player.position === pos), pos)
+      .slice(0, formation[pos])
+      .map(take);
+  }
+  // …y lo que falte, con el que mejor rinda ahí de los que sobran (menos
+  // porteros, que se quedan de reserva).
+  for (const pos of FIELD_POSITIONS) {
+    while (lines[pos].length < formation[pos]) {
+      const next = best(free().filter((x) => x.player.position !== "POR"), pos)[0];
+      if (!next) break;
+      lines[pos].push(take(next));
+    }
+  }
+
+  const order = ["POR", "DEF", "MED", "DEL"];
+  const bench = free().sort(
+    (a, b) => order.indexOf(a.player.position) - order.indexOf(b.player.position) || fitScore(b.stats, b.player.position) - fitScore(a.stats, a.player.position) || tieBreak(a, b)
+  );
+  return { formation, lines, bench };
+}
+
+// Cancha vertical (viewBox 100×130, mismo alto/ancho que .fc-lineup-pitch):
+// líneas de banda, media cancha, círculo central y las dos áreas.
+const PITCH_SVG = `
+  <svg class="field-lines" viewBox="0 0 100 130" aria-hidden="true">
+    <rect class="pitch-grass" x="2" y="2" width="96" height="126" rx="2" />
+    <line class="pitch-line" x1="2" y1="65" x2="98" y2="65" />
+    <circle class="pitch-line" cx="50" cy="65" r="11" />
+    <circle class="pitch-spot" cx="50" cy="65" r="0.9" />
+    <rect class="pitch-line" x="26" y="2" width="48" height="17" />
+    <rect class="pitch-line" x="38" y="2" width="24" height="6" />
+    <rect class="pitch-line pitch-area-own" x="26" y="111" width="48" height="17" />
+    <rect class="pitch-line" x="38" y="122" width="24" height="6" />
+  </svg>
+`;
+
+const avatar = (p, size) => renderAvatar({ name: p.name, number: p.number, photo: p.photo }, size);
+
+function pitchSpot(x, y, pos, entry) {
+  if (!entry) {
+    return `<div class="field-spot field-spot--empty" style="left:${x}%;top:${y}%"><span class="field-pos">${pos}</span></div>`;
+  }
+  const p = entry.player;
+  return `
+    <a class="field-spot" href="#/jugador/${encodeURIComponent(p.id)}" style="left:${x}%;top:${y}%">
+      ${avatar(p, 84)}
+      <span class="field-pos">${pos}</span>
+      <span class="field-name">${escapeHtml(p.name)}</span>
+    </a>`;
+}
+
+// x de cada jugador de una línea: repartidos a lo ancho (uno solo, al centro).
+function rowXs(n) {
+  if (n <= 1) return [50];
+  const span = n === 2 ? 40 : n === 3 ? 64 : 76;
+  return Array.from({ length: n }, (_, i) => 50 - span / 2 + (span * i) / (n - 1));
+}
+
+function statLine({ player, stats: s }, pos) {
+  if (!s?.PJ) return `<span class="lineup-stat-empty">Sin partidos esta temporada</span>`;
+  const items = [[s.PJ, "PJ"]];
+  if (pos === "POR") items.push([s.CS, "en cero"]);
+  else items.push([s.G, s.G === 1 ? "gol" : "goles"], [s.A, "asist."]);
+  if (s.MVP) items.push([s.MVP, "MVP"]);
+  return items.map(([v, l]) => `<span><b>${v}</b> ${l}</span>`).join("");
+}
+
+function listRow(entry, pos) {
+  const p = entry.player;
+  return `
+    <li>
+      <a href="#/jugador/${encodeURIComponent(p.id)}" class="lineup-order-row">
+        ${avatar(p, 42)}
+        <span class="lineup-order-info">
+          <span class="lineup-order-name">${escapeHtml(p.name)}${p.number ? ` <small>#${p.number}</small>` : ""}</span>
+          <span class="lineup-order-stats">${statLine(entry, pos)}</span>
+        </span>
+        <span class="lineup-order-pos">${escapeHtml(FC_POSITIONS[pos] ?? pos)}</span>
+      </a>
+    </li>`;
+}
+
+const GLOSSARY = [
+  { label: "PJ", full: "Partidos jugados" },
+  { label: "En cero", full: "Partidos sin recibir gol (porteros)" },
+  { label: "MVP", full: "Veces elegido el mejor del partido" },
+];
+
+export function renderFcAlineacion(container) {
+  heading(container, "Alineación ideal");
+  if (!FC_PLAYERS.length) {
+    container.insertAdjacentHTML("beforeend", emptyState("fa-clipboard-list", "Todavía no hay jugadores en la plantilla."));
+    return;
+  }
+
+  const { formation, lines, bench } = idealLineup();
+
+  const tag = document.createElement("p");
+  tag.className = "fc-lineup-formation";
+  tag.innerHTML = `Fútbol 8 · <b>${formation.name}</b>`;
+  container.appendChild(tag);
+
+  const pitch = document.createElement("section");
+  pitch.className = "lineup-field fc-lineup-pitch";
+  const spots = ["DEL", "MED", "DEF"].flatMap((pos) => {
+    const xs = rowXs(formation[pos]);
+    return xs.map((x, i) => pitchSpot(x, ROW_Y[pos], pos, lines[pos][i]));
+  });
+  spots.push(pitchSpot(50, ROW_Y.POR, "POR", lines.POR[0]));
+  pitch.innerHTML = PITCH_SVG + spots.join("");
+  container.appendChild(pitch);
+
+  const startersHeading = document.createElement("h3");
+  startersHeading.textContent = "Titulares";
+  container.appendChild(startersHeading);
+  const starters = document.createElement("ul");
+  starters.className = "lineup-order";
+  starters.innerHTML = ["POR", "DEF", "MED", "DEL"].flatMap((pos) => lines[pos].map((e) => listRow(e, pos))).join("");
+  container.appendChild(starters);
+
+  if (bench.length) {
+    const benchHeading = document.createElement("h3");
+    benchHeading.textContent = "Reservas";
+    container.appendChild(benchHeading);
+    const benchEl = document.createElement("ul");
+    benchEl.className = "lineup-order";
+    benchEl.innerHTML = bench.map((e) => listRow(e, e.player.position)).join("");
+    container.appendChild(benchEl);
+  }
+
+  const glossaryHeading = document.createElement("h3");
+  glossaryHeading.textContent = "Glosario";
+  container.appendChild(glossaryHeading);
+  renderGlossary(container, GLOSSARY);
+}
