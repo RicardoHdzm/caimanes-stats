@@ -7,8 +7,10 @@
 //     las confirma al guardar, ver js/admin-push.js). Cada mensaje:
 //     { title, body, url?, tag?, to?: [playerId], except?: [playerId] }
 //     Sin `to` va a todos; `except` saca a esos jugadores.
-//   · { action: "game-day" } → la tarea diaria de supabase/v16.sql: si hoy
-//     (hora de Culiacán) hay juego en el calendario, avisa una sola vez.
+//   · { action: "game-day" } → la tarea diaria de supabase/v16.sql (9 am de
+//     Culiacán). Avisa, una sola vez por día, si hoy hay juego en el
+//     calendario y si hoy cumple años alguien del roster (al festejado le
+//     llega "¡Feliz cumpleaños!", a los demás que lo feliciten).
 //
 // Las suscripciones (push_subscriptions) solo cuentan si la cuenta está
 // ligada a un jugador de Sóftbol (accounts.player_id). Las que el navegador
@@ -162,6 +164,48 @@ async function gameDay() {
   ]);
 }
 
+// Cumpleaños de hoy entre los jugadores del roster actual (los que tienen la
+// temporada actual en `seasons`, igual que ROSTER en js/data.js).
+async function birthdays() {
+  const { date, hour } = todayInCuliacan();
+  if (hour < 8) return { skipped: "temprano" };
+  const [, month, day] = date.split("-").map(Number);
+
+  const { data: site } = await admin.from("site_data").select("key, data").in("key", ["TEAM", "SEASONS"]);
+  const team = site?.find((r) => r.key === "TEAM")?.data ?? {};
+  const seasons = site?.find((r) => r.key === "SEASONS")?.data ?? [];
+  const current = team.seasonsTotal ?? seasons.length;
+
+  const { data: players, error } = await admin.from("players").select("id, data");
+  if (error) throw error;
+  const today = (players ?? [])
+    .map((p) => ({ id: p.id as string, ...(p.data as { name?: string; seasons?: number[]; birthdayMonth?: number; birthdayDay?: number }) }))
+    .filter((p) => p.seasons?.includes(current) && Number(p.birthdayMonth) === month && Number(p.birthdayDay) === day);
+  if (!today.length) return { skipped: "sin cumpleaños" };
+
+  const { error: logErr } = await admin.from("push_log").insert({ key: `birthday:${date}` });
+  if (logErr) return { skipped: "ya avisado" };
+
+  const ids = today.map((p) => p.id);
+  const names = today.map((p) => p.name ?? "un Caimán");
+  const who = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} y ${names.at(-1)}`;
+  const messages: Message[] = today.map((p) => ({
+    title: "¡Feliz cumpleaños! 🎂",
+    body: `Todos los Caimanes te desean un gran día, ${(p.name ?? "").split(" ")[0] || "Caimán"}.`,
+    url: `./softbol#/jugador/${p.id}`,
+    tag: `birthday-${date}`,
+    to: [p.id],
+  }));
+  messages.push({
+    title: "Hoy hay cumpleañero 🎂",
+    body: `Hoy ${today.length === 1 ? "cumple" : "cumplen"} años ${who}. ¡Felicítalo${today.length === 1 ? "" : "s"}!`,
+    url: today.length === 1 ? `./softbol#/jugador/${today[0].id}` : "./softbol#/roster",
+    tag: `birthday-${date}`,
+    except: ids,
+  });
+  return deliver(messages);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "Usa POST" }, 405);
@@ -180,7 +224,7 @@ Deno.serve(async (req) => {
     }
     if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return json({ error: "Faltan las llaves VAPID en los secrets" }, 500);
 
-    if (body.action === "game-day") return json(await gameDay());
+    if (body.action === "game-day") return json({ gameDay: await gameDay(), birthdays: await birthdays() });
 
     if (body.action === "send") {
       if (!(await isSoftbolAdmin(req))) return json({ error: "Solo un admin de Sóftbol puede mandar notificaciones" }, 403);
