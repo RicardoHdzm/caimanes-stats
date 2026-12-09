@@ -51,7 +51,7 @@ function rosterCard(player, stats) {
       <div class="roster-card-inner">
         <div class="roster-card-face roster-card-front" role="button" tabindex="0" aria-label="Ver los números de ${escapeHtml(player.name)}">
           <span class="roster-card-photo">
-            <span class="roster-card-img" data-avatar="${player.id}" data-size="280">${renderAvatar(player, 280)}</span>
+            <span class="roster-card-img" data-avatar="${player.id}" data-size="280">${renderAvatar(player, 280, { jerseyInitials: true })}</span>
             <span class="roster-card-positions">${playerPositions(player).map((pos) => `<span>${pos}</span>`).join("")}</span>
             ${player.number ? `<span class="roster-card-number">${player.number}</span>` : ""}
             <span class="roster-card-who">

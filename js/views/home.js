@@ -440,7 +440,7 @@ export function renderHome(container) {
           ({ player: p, pos }) => `
         <a class="home-player" href="#/jugador/${p.id}">
           <span class="home-player-photo">
-            ${renderAvatar(p, 220)}
+            ${renderAvatar(p, 220, { jerseyInitials: true })}
             ${p.number ? `<span class="home-player-num">${p.number}</span>` : ""}
           </span>
           <span class="home-player-info">

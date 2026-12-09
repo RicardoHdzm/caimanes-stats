@@ -241,9 +241,10 @@ if (typeof window !== "undefined") {
     const span = document.createElement("span");
     // Con número de jersey: el número (ver .avatar-number en styles.css);
     // sin número, las iniciales de siempre.
-    span.className = `avatar avatar-initials${img.dataset.number ? " avatar-number" : ""}`;
+    const jersey = !!img.dataset.number || !!img.dataset.jerseyInitials;
+    span.className = `avatar avatar-initials${jersey ? " avatar-number" : ""}`;
     span.style.cssText = img.style.cssText;
-    span.textContent = img.dataset.number || img.dataset.initials || "";
+    span.textContent = (img.dataset.jerseyInitials ? "" : img.dataset.number) || img.dataset.initials || "";
     img.replaceWith(span);
   };
 }
@@ -274,12 +275,15 @@ export function setPhotosVisible(on) {
 
 // Avatar de un jugador: la foto que subió y, si no tiene (o no carga, o no
 // hay sesión), un círculo con su número o sus iniciales. `size` en px.
-export function renderAvatar(player, size = 40) {
+// `jerseyInitials`: sin foto, sus iniciales con el diseño de jersey (rojo
+// con escamas, ver .avatar-number) — para las tarjetas del roster, que ya
+// traen el número en su esquina.
+export function renderAvatar(player, size = 40, { jerseyInitials = false } = {}) {
   const style = `width:${size}px;height:${size}px;font-size:${size * 0.4}px;`;
   const initials = initialsOf(player);
   const alt = escapeHtml(player.name ?? "");
   // El 0 es "todavía sin número": ese sigue con iniciales.
-  const numberAttr = player.number ? ` data-number="${player.number}"` : "";
+  const numberAttr = jerseyInitials ? ' data-jersey-initials="1"' : player.number ? ` data-number="${player.number}"` : "";
   const id = player.id ?? player.playerId;
   // La foto que subió el propio jugador (sóftbol: players.data.avatar, ver
   // supabase/v4.sql; fútbol: player.photo).
@@ -287,6 +291,7 @@ export function renderAvatar(player, size = 40) {
   if (photo) {
     return `<img class="avatar" src="${escapeHtml(photo)}" alt="${alt}" style="${style}"${id ? ` data-player="${id}"` : ""} data-initials="${initials}"${numberAttr} onerror="window.__avatarFallback(this)">`;
   }
+  if (jerseyInitials) return `<span class="avatar avatar-initials avatar-number" style="${style}">${initials}</span>`;
   return player.number
     ? `<span class="avatar avatar-initials avatar-number" style="${style}">${player.number}</span>`
     : `<span class="avatar avatar-initials" style="${style}">${initials}</span>`;

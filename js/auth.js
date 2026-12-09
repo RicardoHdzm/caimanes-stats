@@ -523,14 +523,10 @@ function loggedInMarkup() {
       ${pill}
       ${
         isAdmin()
-          ? `<a href="${adminHref()}" class="auth-btn auth-btn-icon" id="auth-admin-btn" aria-label="Ir al Admin">
-               <i class="fa-solid fa-user-gear"></i>
-             </a>`
+          ? `<a href="${adminHref()}" class="auth-btn auth-btn-login" id="auth-admin-btn">Admin</a>`
           : ""
       }
-      <button type="button" class="auth-btn auth-btn-icon" id="auth-signout-btn" aria-label="Cerrar sesión">
-        <i class="fa-solid fa-right-from-bracket"></i>
-      </button>
+      <button type="button" class="auth-btn auth-btn-login" id="auth-signout-btn">Salir</button>
     </div>
   `;
 }

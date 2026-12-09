@@ -31,7 +31,7 @@ import { getCurrentPlayerId, isAdmin, getSession, requireSession } from "../auth
 const POSITION_ORDER = ["POR", "DEF", "MED", "DEL"];
 
 // Avatar: la foto que subió si hay, si no su número (o iniciales).
-const avatar = (p, size) => renderAvatar({ name: p.name, number: p.number, photo: p.photo }, size);
+const avatar = (p, size, opts) => renderAvatar({ name: p.name, number: p.number, photo: p.photo }, size, opts);
 
 function playerLink(id) {
   const p = findPlayer(id);
@@ -271,7 +271,7 @@ function playerCardHtml(p) {
   return `
         <a class="home-player" href="#/jugador/${encodeURIComponent(p.id)}">
           <span class="home-player-photo">
-            ${avatar(p, 220)}
+            ${avatar(p, 220, { jerseyInitials: true })}
             ${p.number ? `<span class="home-player-num">${p.number}</span>` : ""}
           </span>
           <span class="home-player-info">
@@ -533,7 +533,7 @@ function fcRosterCard(p, s) {
       <div class="roster-card-inner">
         <div class="roster-card-face roster-card-front" role="button" tabindex="0" aria-label="Ver los números de ${escapeHtml(p.name)}">
           <span class="roster-card-photo">
-            <span class="roster-card-img">${avatar(p, 280)}</span>
+            <span class="roster-card-img">${avatar(p, 280, { jerseyInitials: true })}</span>
             <span class="roster-card-positions">${p.position ? `<span>${escapeHtml(p.position)}</span>` : ""}</span>
             ${p.number ? `<span class="roster-card-number">${p.number}</span>` : ""}
             <span class="roster-card-who">
