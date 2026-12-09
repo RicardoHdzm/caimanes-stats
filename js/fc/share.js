@@ -11,7 +11,7 @@ import { ordinalTemporada } from "../ui.js";
 export const fcBrand = () => ({ key: "fc", logo: FC_TEAM.logo || "assets/logo-futbol.png", sponsors: FC_SPONSORS });
 
 export const seasonTitle = (n = currentSeason()) => `${ordinalTemporada(n)} Temporada`;
-const league = () => (FC_TEAM.league || "Caimanes FC").toUpperCase();
+const league = () => (FC_TEAM.league ?? "").toUpperCase();
 
 const slug = (str) =>
   String(str ?? "")
