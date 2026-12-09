@@ -1208,6 +1208,71 @@ export async function standingsFlyer(data, format = "post", color) {
   return canvas;
 }
 
+// Roster / Plantilla: número, nombre y posiciones de cada jugador, en dos
+// columnas (tres si son muchos; ahí sin posiciones). `data`: { title?,
+// sub?, league?, bigTitle ("ROSTER" / "PLANTILLA"), players: [{ number,
+// name, positions }] (ya en orden), brand? (FC: ver loadBrandAssets) }.
+export async function rosterFlyer(data, format = "post", color) {
+  const { canvas, ctx, story, CH, logo, sponsors } = await newFlyer(format, color, data.brand ?? null);
+  drawHeader(ctx, logo, story, {
+    title: data.title ?? seasonTitle(),
+    sub: data.sub?.toUpperCase(),
+    league: data.league ?? seasonLeague(),
+  });
+
+  bigTitle(ctx, data.bigTitle ?? "ROSTER", 345, 170);
+
+  const players = data.players.slice(0, 45);
+  const cols = players.length > 24 ? 3 : players.length > 8 ? 2 : 1;
+  const perCol = Math.ceil(players.length / cols) || 1;
+  const left = 70;
+  const right = W - 70;
+  const colGap = 18;
+  const colW = (right - left - colGap * (cols - 1)) / cols;
+  const top0 = 410;
+  const bottom = FOOTER_TOP - 20;
+  const gap = 8;
+  const rowH = Math.min(cols === 1 ? 74 : 64, (bottom - top0) / perCol);
+  // Pocos jugadores: la lista se centra entre el título y el pie.
+  const top = top0 + Math.max(0, (bottom - top0 - rowH * perCol) / 2);
+  const size = Math.min(32, Math.round(rowH * 0.5));
+  const numW = Math.round(size * 2.4);
+
+  players.forEach((p, i) => {
+    const col = Math.floor(i / perCol);
+    const x = left + col * (colW + colGap);
+    const y = top + (i % perCol) * rowH;
+    const h = rowH - gap;
+    const mid = y + h / 2;
+    roundRect(ctx, x, y, colW, h, 10);
+    ctx.fillStyle = P.tint(i % 2 === 0 ? 0.08 : 0.05);
+    ctx.fill();
+    // Número en la franja roja de la izquierda.
+    roundRect(ctx, x, y, numW, h, 10);
+    ctx.fillStyle = rgba(P.accent, P.light ? 0.9 : 0.85);
+    ctx.fill();
+    const num = p.number != null && p.number !== "" && p.number !== 0 ? String(p.number) : "–";
+    jerseyText(ctx, num, x + numW / 2, mid + size * 0.45, { size: Math.round(size * 1.05), color: "#fff", shadow: false, maxWidth: numW - 10 });
+
+    const showPos = cols < 3 && p.positions;
+    const posW = showPos ? Math.min(150, colW * 0.3) : 0;
+    const nameX = x + numW + 16;
+    text(ctx, (p.name ?? "").toUpperCase(), nameX, mid + size * 0.36, {
+      size,
+      italic: true,
+      align: "left",
+      maxWidth: colW - numW - 32 - posW,
+      color: P.text,
+    });
+    if (showPos) {
+      text(ctx, p.positions, x + colW - 14, mid + size * 0.3, { size: Math.round(size * 0.68), weight: 700, align: "right", maxWidth: posW, color: P.muted });
+    }
+  });
+
+  drawFooter(ctx, sponsors, CH);
+  return canvas;
+}
+
 // ---- Caimanes FC (js/fc/share.js arma los datos) ----
 //
 // Mismo diseño que los del sóftbol, con el escudo y los patrocinadores de FC

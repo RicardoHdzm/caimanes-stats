@@ -3,6 +3,7 @@ import { gamesPlayedByPlayer, currentSeasonGames, displayPositions, seasonStatGa
 import { heading, renderAvatar, renderGlossary, escapeHtml, ordinalTemporada, twoLineName } from "../ui.js";
 import { getCurrentPlayerId } from "../auth.js";
 import { hydrateAvatars } from "./resumen.js";
+import { openFlyer, shareButton, rosterFlyer } from "../flyers.js";
 
 // Apariciones mínimas para tener derecho a jugar playoffs en esta liga.
 const PLAYOFF_MIN_GAMES = 5;
@@ -97,6 +98,24 @@ export function renderRoster(container) {
     position: displayPositions(p.id, p.position, { withDH: true }),
     gamesPlayed: played.get(p.id) ?? 0,
   })).sort((a, b) => (a.number || Infinity) - (b.number || Infinity));
+
+  // Compartir el roster como imagen (ver rosterFlyer en js/flyers.js). Sale
+  // lo que está a la vista: con un filtro puesto, solo esa posición.
+  const shareRow = document.createElement("div");
+  shareRow.className = "share-flyer-row";
+  shareRow.appendChild(
+    shareButton(() => {
+      const group = POSITION_GROUPS.find((g) => g.id === activeGroup) ?? POSITION_GROUPS[0];
+      const list = group.id === "ALL" ? rows : rows.filter((row) => playerPositions(row).some((pos) => group.codes.includes(pos)));
+      const players = list.map((r) => ({ number: r.number, name: r.name, positions: playerPositions(r).join(" · ") }));
+      openFlyer(
+        (format, color) => rosterFlyer({ players, sub: group.id === "ALL" ? "" : group.label }, format, color),
+        `roster-temporada-${CURRENT_SEASON}${group.id === "ALL" ? "" : `-${group.label.toLowerCase()}`}`,
+        "Roster de Caimanes de Villas"
+      );
+    })
+  );
+  container.appendChild(shareRow);
 
   const filterRow = document.createElement("div");
   filterRow.className = "pos-filter-row";

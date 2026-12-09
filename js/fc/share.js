@@ -158,6 +158,23 @@ export function sharePlayer(p, s) {
   );
 }
 
+// Plantilla: `players` ya en orden; `groupLabel` si hay un filtro puesto.
+export function shareRoster(players, groupLabel = "") {
+  return open(
+    "rosterFlyer",
+    {
+      title: seasonTitle().toUpperCase(),
+      league: league(),
+      sub: groupLabel,
+      bigTitle: "PLANTILLA",
+      players,
+      brand: fcBrand(),
+    },
+    `plantilla-caimanes-fc${groupLabel ? `-${slug(groupLabel)}` : ""}`,
+    "Plantilla de Caimanes FC"
+  );
+}
+
 export function shareStandings(rows) {
   const dateLabel = FC_STANDINGS.updated ? `al ${fmtDate(FC_STANDINGS.updated, { day: "numeric", month: "long" })}` : "";
   return open(
