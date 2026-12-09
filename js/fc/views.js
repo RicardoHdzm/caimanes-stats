@@ -59,6 +59,11 @@ export function renderFcHome(container) {
   const rec = teamRecord(played);
   const leagueLine = [FC_TEAM.sport, FC_TEAM.league, FC_TEAM.season].filter(Boolean).join(" · ");
   const gameDay = next?.date === localToday();
+  // Sin partido próximo capturado y antes del arranque de la temporada
+  // (FC_TEAM.seasonStart, "AAAA-MM-DD"; si no está, el 1 de enero de 2027):
+  // el hero cuenta los días que faltan.
+  const seasonStart = { date: FC_TEAM.seasonStart || "2027-01-01", time: "00:00" };
+  const preseason = !next && gameStart(seasonStart) > Date.now();
 
   const root = document.createElement("div");
   root.className = "home fc-home";
@@ -80,7 +85,15 @@ export function renderFcHome(container) {
         </div>
       </div>
       ${
-        next
+        preseason
+          ? `
+        <div class="home-next home-next--season">
+          <span class="home-next-label">Cuenta regresiva</span>
+          <span class="home-next-match">Arranca la <em>temporada</em> ${seasonStart.date.slice(0, 4)}</span>
+          ${FC_TEAM.seasonStart ? `<span class="home-next-when">${escapeHtml(fmtDate(seasonStart.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" }))}</span>` : ""}
+          <span class="home-next-countdown" id="fc-countdown">${countdownText(seasonStart)}</span>
+        </div>`
+          : next
           ? `
         <div class="home-next${gameDay ? " home-next--gameday" : ""}">
           <a class="home-next-link" href="#/partidos/${encodeURIComponent(next.id)}" aria-label="Ver partido"></a>
@@ -222,11 +235,12 @@ export function renderFcHome(container) {
 
   container.appendChild(root);
 
-  if (next) {
+  const countdownTo = next ?? (preseason ? seasonStart : null);
+  if (countdownTo) {
     const el = root.querySelector("#fc-countdown");
     const timer = setInterval(() => {
       if (!el.isConnected) return clearInterval(timer);
-      el.textContent = countdownText(next);
+      el.textContent = countdownText(countdownTo);
     }, 1000);
   }
 }
@@ -354,6 +368,46 @@ export function renderFcTabla(container) {
     container.appendChild(p);
   }
   const rows = teams.map((t) => ({ ...t, DIF: t.DIF ?? (t.GF ?? 0) - (t.GC ?? 0) }));
+
+  // Compartir la tabla como imagen: el mismo diseño que el Standing del
+  // sóftbol, con el escudo y los patrocinadores de FC (ver standingsFlyer en
+  // js/flyers.js). Ese módulo se carga hasta que se toca el botón: trae los
+  // datos del sóftbol y aquí no hacen falta para nada más.
+  const shareRow = document.createElement("div");
+  shareRow.className = "share-flyer-row";
+  shareRow.innerHTML = `<button type="button" class="share-flyer-btn"><i class="fa-solid fa-share-nodes"></i> Compartir</button>`;
+  shareRow.querySelector("button").addEventListener("click", async () => {
+    const { openFlyer, standingsFlyer } = await import("../flyers.js");
+    const dateLabel = FC_STANDINGS.updated ? `al ${fmtDate(FC_STANDINGS.updated, { day: "numeric", month: "long" })}` : "";
+    const ordered = [...rows].sort((a, b) => (a.pos ?? 99) - (b.pos ?? 99));
+    openFlyer(
+      (format, color) =>
+        standingsFlyer(
+          {
+            title: (FC_TEAM.season || "Caimanes FC").toUpperCase(),
+            league: (FC_TEAM.league ?? "").toUpperCase(),
+            dateLabel,
+            teams: ordered,
+            columns: [
+              { key: "PJ" },
+              { key: "PG" },
+              { key: "PE" },
+              { key: "PP" },
+              { key: "GF" },
+              { key: "GC" },
+              { key: "DIF", diff: true },
+              { key: "PTS", strong: true },
+            ],
+            brand: { key: "fc", logo: FC_TEAM.logo || "assets/logo-futbol.png", sponsors: FC_SPONSORS },
+          },
+          format,
+          color
+        ),
+      `tabla-caimanes-fc${FC_STANDINGS.updated ? `-${FC_STANDINGS.updated}` : ""}`,
+      "Tabla de posiciones — Caimanes FC"
+    );
+  });
+  container.appendChild(shareRow);
   const columns = [
     { key: "pos", label: "#", full: "Lugar en la tabla", numeric: true, sticky: true },
     { key: "team", label: "Equipo", sticky: true },

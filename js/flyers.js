@@ -156,6 +156,28 @@ function loadAssets() {
   return assetsPromise;
 }
 
+// Escudo y patrocinadores de OTRO equipo (Caimanes FC): `brand` = { key,
+// logo, sponsors: [{ logo }] }. Las fuentes y el logo de la organización
+// salen de loadAssets(). Imágenes de otro dominio (Supabase) con CORS.
+const brandAssets = new Map();
+function loadBrandAssets(brand) {
+  if (!brandAssets.has(brand.key)) {
+    brandAssets.set(
+      brand.key,
+      (async () => {
+        const base = await loadAssets();
+        const load = (src) => {
+          const url = asset(src);
+          return loadImage(url, { cors: new URL(url).origin !== location.origin });
+        };
+        const [logo, ...sponsors] = await Promise.all([brand.logo ? load(brand.logo) : null, ...(brand.sponsors ?? []).map((s) => load(s.logo))]);
+        return { logo: logo ?? base.logo, sponsors: sponsors.map(sponsorVariants).filter(Boolean) };
+      })()
+    );
+  }
+  return brandAssets.get(brand.key);
+}
+
 // Logo de patrocinador (negro sobre transparente, ver SPONSORS en data.js)
 // → recortado a su contenido, en dos versiones: negro (tema claro) y
 // blanco (temas oscuros).
@@ -365,8 +387,10 @@ function drawFooter(ctx, sponsors, CH) {
 
 // Lienzo del formato pedido con la paleta elegida y el fondo ya pintado.
 // También espera la fuente de jersey y regresa logo + patrocinadores.
-async function newFlyer(format, color) {
-  const [{ logo, sponsors }] = await Promise.all([loadAssets(), loadWallpaperAssets()]);
+// `brand` (opcional): escudo y patrocinadores de otro equipo (ver
+// loadBrandAssets).
+async function newFlyer(format, color, brand = null) {
+  const [{ logo, sponsors }] = await Promise.all([brand ? loadBrandAssets(brand) : loadAssets(), loadWallpaperAssets()]);
   P = flyerPalette(color);
   const canvas = document.createElement("canvas");
   canvas.width = W;
@@ -1142,23 +1166,40 @@ export async function powerRankingFlyer(data, format = "post", color) {
   return canvas;
 }
 
-// ---- Tabla de posiciones (Standing, ver js/views/standing.js) ----
+// ---- Tabla de posiciones (Standing del sóftbol y Tabla de FC) ----
 
-// `data`: { dateLabel ("al 9 de diciembre"), teams } — los equipos ya
-// ordenados (rankedTeams), con pos, JJ, JG, JE, JP, CF, CC, DIF y `us`. Cada
-// renglón: lugar, equipo y los números; el de Caimanes resaltado en rojo.
+// Columnas del sóftbol (js/views/standing.js); FC manda las suyas. `strong`:
+// la columna que decide (en blanco y negritas); `diff`: con signo y en
+// verde/rojo.
+const SOFTBOL_STANDING_COLS = [
+  { key: "JJ" },
+  { key: "JG", strong: true },
+  { key: "JE" },
+  { key: "JP" },
+  { key: "CF" },
+  { key: "CC" },
+  { key: "DIF", diff: true },
+];
+
+// `data`: { dateLabel ("al 9 de diciembre"), teams (ya en orden, con pos y
+// `us`), columns?, title?, league?, brand? (FC: ver loadBrandAssets) }.
+// Cada renglón: lugar, equipo y los números; el nuestro resaltado en rojo.
 // El alto de los renglones se ajusta a cuántos equipos haya.
 export async function standingsFlyer(data, format = "post", color) {
-  const { canvas, ctx, story, CH, logo, sponsors } = await newFlyer(format, color);
-  drawHeader(ctx, logo, story, { title: seasonTitle(), sub: data.dateLabel?.toUpperCase(), league: seasonLeague() });
+  const { canvas, ctx, story, CH, logo, sponsors } = await newFlyer(format, color, data.brand ?? null);
+  drawHeader(ctx, logo, story, {
+    title: data.title ?? seasonTitle(),
+    sub: data.dateLabel?.toUpperCase(),
+    league: data.league ?? seasonLeague(),
+  });
 
   bigTitle(ctx, "STANDING", 345, 170);
 
   const teams = data.teams.slice(0, 20);
+  const cols = data.columns ?? SOFTBOL_STANDING_COLS;
   const left = 80;
   const right = W - 80;
-  const cols = ["JJ", "JG", "JE", "JP", "CF", "CC", "DIF"];
-  const colW = 70;
+  const colW = cols.length > 7 ? 62 : 70;
   const colX = (i) => right - 20 - (cols.length - 1 - i) * colW - colW / 2;
   const nameX = left + 96;
   const nameMax = colX(0) - colW / 2 - 16 - nameX;
@@ -1166,7 +1207,7 @@ export async function standingsFlyer(data, format = "post", color) {
   // Encabezado de las columnas.
   const headY = 412;
   text(ctx, "EQUIPO", nameX, headY, { size: 22, color: P.muted, weight: 700, align: "left" });
-  cols.forEach((c, i) => text(ctx, c, colX(i), headY, { size: 22, color: P.muted, weight: 700 }));
+  cols.forEach((c, i) => text(ctx, c.label ?? c.key, colX(i), headY, { size: 22, color: c.strong ? P.text : P.muted, weight: 700 }));
 
   const top = 428;
   const bottom = FOOTER_TOP - 20;
@@ -1185,12 +1226,13 @@ export async function standingsFlyer(data, format = "post", color) {
       ctx.lineWidth = 2.5;
       ctx.stroke();
     }
-    jerseyText(ctx, String(t.pos), left + 48, mid + size * 0.42, { size: Math.round(size * 1.05), color: t.us || t.pos === 1 ? P.accentText : P.text, shadow: false, maxWidth: 70 });
+    jerseyText(ctx, String(t.pos ?? i + 1), left + 48, mid + size * 0.42, { size: Math.round(size * 1.05), color: t.us || i === 0 ? P.accentText : P.text, shadow: false, maxWidth: 70 });
     text(ctx, (t.team ?? "").toUpperCase(), nameX, mid + size * 0.36, { size, italic: true, align: "left", maxWidth: nameMax, color: P.text });
     cols.forEach((c, j) => {
-      const v = c === "DIF" ? (t.DIF > 0 ? `+${t.DIF}` : String(t.DIF ?? 0)) : String(t[c] ?? 0);
-      const col = c === "DIF" ? (t.DIF > 0 ? "#3fb56f" : t.DIF < 0 ? P.accentText : P.muted) : c === "JG" ? P.text : P.muted;
-      text(ctx, v, colX(j), mid + size * 0.34, { size: Math.round(size * 0.9), weight: c === "JG" ? 700 : 600, color: col, maxWidth: colW - 6 });
+      const raw = Number(t[c.key] ?? 0);
+      const v = c.diff && raw > 0 ? `+${raw}` : String(raw);
+      const col = c.diff ? (raw > 0 ? "#3fb56f" : raw < 0 ? P.accentText : P.muted) : c.strong ? P.text : P.muted;
+      text(ctx, v, colX(j), mid + size * 0.34, { size: Math.round(size * 0.9), weight: c.strong ? 700 : 600, color: col, maxWidth: colW - 6 });
     });
   });
 

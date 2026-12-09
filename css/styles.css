@@ -6903,24 +6903,27 @@ a.home-sponsor-card:hover {
   background: var(--surface);
 }
 
-/* Interruptor de tema: fijo en la esquina inferior derecha, en todas las
+/* Interruptor de tema: fijo en la esquina inferior IZQUIERDA, en todas las
    pantallas (a petición expresa; antes vivía en el header). Debajo del
    menú ☰ (z-index 200) y del minireproductor (150). */
 .theme-switch {
   position: fixed;
   top: auto;
-  left: auto;
-  right: calc(16px + env(safe-area-inset-right, 0px));
+  right: auto;
+  left: calc(16px + env(safe-area-inset-left, 0px));
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   z-index: 140;
   box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.55);
 }
 
-/* Con el minireproductor abierto (abajo a la derecha, o a lo ancho en
-   celular) el interruptor se queda a la derecha pero se sube justo encima
-   de él (--mini-player-h lo pone js/miniplayer.js). */
-body.mini-player-open .theme-switch {
-  bottom: calc(12px + var(--mini-player-h, 0px) + 10px + env(safe-area-inset-bottom, 0px));
+/* En celular el minireproductor va a lo ancho abajo: mientras suena, el
+   interruptor se sube justo encima de él (--mini-player-h lo pone
+   js/miniplayer.js). En escritorio el reproductor va a la derecha y no
+   estorba. */
+@media (max-width: 899px) {
+  body.mini-player-open .theme-switch {
+    bottom: calc(12px + var(--mini-player-h, 0px) + 10px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /* En el selector de deporte (#/) no va: esa pantalla siempre es oscura. */
@@ -6929,12 +6932,7 @@ body.is-sport-picker .theme-switch {
   display: none;
 }
 
-@media (min-width: 900px) {
-  body.mini-player-open .theme-switch {
-    right: 24px;
-    bottom: calc(24px + var(--mini-player-h, 0px) + 12px);
-  }
-}
+
 
 @media (min-width: 1100px) {
   .menu-toggle {

@@ -5,7 +5,9 @@
 // carga al abrir fc.html (ver js/remote-data.js) con los nombres de siempre.
 //
 // ---- Formato ----
-// FC_TEAM: { name, sport, city, league, season, logo, logoWhite, instagram }
+// FC_TEAM: { name, sport, city, league, season, logo, logoWhite, instagram,
+//   seasonStart? ("AAAA-MM-DD": arranque de la temporada, cuenta regresiva
+//   del hero mientras no haya partidos capturados) }
 // FC_POSITIONS: { POR: "Portero", DEF: "Defensa", MED: "Medio", DEL: "Delantero" }
 // FC_PLAYERS: { id (sin espacios, sale en la URL), name, number, position
 //   (POR/DEF/MED/DEL), photo, softbolId? (su id del sóftbol: medalla
