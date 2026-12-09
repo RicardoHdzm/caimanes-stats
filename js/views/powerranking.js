@@ -6,6 +6,7 @@ import { PLAYERS, CURRENT_SEASON } from "../data.js";
 import { powerRanking, battingTotals, pitchingTotals, POWER_WEIGHTS } from "../stats.js";
 import { heading, renderAvatar, escapeHtml, ordinalTemporada } from "../ui.js";
 import { openFlyer, shareButton, powerRankingFlyer } from "../flyers.js";
+import { getSession, requireSession } from "../auth.js";
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -62,6 +63,7 @@ function rowHtml(row) {
 
 // Top 5 compacto para la portada.
 export function powerRankingTopHtml() {
+  if (!getSession()) return "";
   const { rows } = powerRanking();
   if (!rows.length) return "";
   return `
@@ -71,6 +73,8 @@ export function powerRankingTopHtml() {
 
 export function renderPowerRanking(container) {
   heading(container, "Power Ranking");
+  // Solo con sesión iniciada (a petición expresa).
+  if (requireSession(container, "Power Ranking")) return;
   const { rows, gamesCount, early } = powerRanking();
 
   const meta = document.createElement("p");

@@ -8184,6 +8184,11 @@ body.is-sport-picker .theme-switch {
 }
 
 /* ---- Pestañas del perfil ---- */
+/* Con una sola pestaña (sin sesión) la barra no sale. */
+.profile-tabs[hidden] {
+  display: none;
+}
+
 .profile-tabs {
   display: flex;
   gap: 4px;

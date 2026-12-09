@@ -487,6 +487,8 @@ function prMove(row) {
 
 export function renderFcPowerRanking(container) {
   heading(container, "Power Ranking");
+  // Solo con sesión iniciada (a petición expresa).
+  if (requireSession(container, "Power Ranking")) return;
   const { rows, matchesCount, early } = fcPowerRanking();
   const meta = document.createElement("p");
   meta.className = "pr-meta";

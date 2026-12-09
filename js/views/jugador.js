@@ -890,11 +890,16 @@ export function renderJugadorDetalle(container, playerId) {
   container.appendChild(medalStrip);
 
   // ---- Pestañas: Temporada | Juego por juego | Medallas ----
-  // Sin sesión no hay pestaña de Medallas (solo las ven los jugadores).
+  // Sin sesión no hay pestañas de Juego por juego ni Medallas (solo las ven
+  // los jugadores); con una sola pestaña, la barra tampoco sale.
   const PANES = [
     { id: "temporada", label: "Temporada" },
-    { id: "juegos", label: "Juego por juego" },
-    ...(getSession() ? [{ id: "medallas", label: "Medallas" }] : []),
+    ...(getSession()
+      ? [
+          { id: "juegos", label: "Juego por juego" },
+          { id: "medallas", label: "Medallas" },
+        ]
+      : []),
   ];
   const tabsBar = document.createElement("div");
   tabsBar.className = "profile-tabs";
@@ -902,6 +907,7 @@ export function renderJugadorDetalle(container, playerId) {
   tabsBar.innerHTML = PANES.map(
     (p, i) => `<button type="button" class="profile-tab${i === 0 ? " active" : ""}" role="tab" data-pane="${p.id}" aria-selected="${i === 0}">${p.label}</button>`
   ).join("");
+  tabsBar.hidden = PANES.length < 2;
   container.appendChild(tabsBar);
   const panes = Object.fromEntries(
     PANES.map((p, i) => {
@@ -915,7 +921,7 @@ export function renderJugadorDetalle(container, playerId) {
     })
   );
   const paneSeason = panes.temporada;
-  const paneGames = panes.juegos;
+  const paneGames = panes.juegos ?? document.createElement("div");
   // Medallas solo con sesión iniciada (a petición expresa): sin ella no hay
   // pestaña, todo lo de abajo se arma en un elemento suelto que no se ve y
   // la tira de medallas de arriba tampoco sale.

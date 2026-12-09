@@ -761,11 +761,16 @@ export function renderFcJugador(container, id) {
   container.appendChild(medalStrip);
 
   // ---- Pestañas: Temporada | Partido por partido | Medallas ----
-  // Sin sesión no hay pestaña de Medallas (solo las ven los jugadores).
+  // Sin sesión no hay pestañas de Partido por partido ni Medallas (solo las
+  // ven los jugadores); con una sola pestaña, la barra tampoco sale.
   const PANES = [
     { id: "temporada", label: "Temporada" },
-    { id: "partidos", label: "Partido por partido" },
-    ...(getSession() ? [{ id: "medallas", label: "Medallas" }] : []),
+    ...(getSession()
+      ? [
+          { id: "partidos", label: "Partido por partido" },
+          { id: "medallas", label: "Medallas" },
+        ]
+      : []),
   ];
   const tabsBar = document.createElement("div");
   tabsBar.className = "profile-tabs";
@@ -773,6 +778,7 @@ export function renderFcJugador(container, id) {
   tabsBar.innerHTML = PANES.map(
     (t, i) => `<button type="button" class="profile-tab${i === 0 ? " active" : ""}" role="tab" data-pane="${t.id}" aria-selected="${i === 0}">${t.label}</button>`
   ).join("");
+  tabsBar.hidden = PANES.length < 2;
   container.appendChild(tabsBar);
   const panes = Object.fromEntries(
     PANES.map((t, i) => {
@@ -785,6 +791,7 @@ export function renderFcJugador(container, id) {
       return [t.id, el];
     })
   );
+  panes.partidos ??= document.createElement("div");
   function showPane(id) {
     for (const b of tabsBar.querySelectorAll(".profile-tab")) {
       const on = b.dataset.pane === id;
