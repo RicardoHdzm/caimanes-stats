@@ -160,7 +160,7 @@ const PICKER_TITLE = document.querySelector('meta[property="og:title"]')?.conten
 const SOFTBOL_TITLE = "Caimanes de Villas";
 // Ícono de la pestaña: el de caimanes.team en el selector; el del equipo en
 // el resto del sóftbol.
-const FAVICON = document.querySelector(link[rel=icon]);
+const FAVICON = document.querySelector('link[rel="icon"]');
 const SOFTBOL_ICON = FAVICON?.getAttribute("href");
 const ORG_ICON = "assets/caimanes-team-icon.png";
 function cleanUrl(tab) {
