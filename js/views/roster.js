@@ -100,11 +100,9 @@ export function renderRoster(container) {
   })).sort((a, b) => (a.number || Infinity) - (b.number || Infinity));
 
   // Compartir el roster como imagen (ver rosterFlyer en js/flyers.js). Sale
-  // lo que está a la vista: con un filtro puesto, solo esa posición.
-  const shareRow = document.createElement("div");
-  shareRow.className = "share-flyer-row";
-  shareRow.appendChild(
-    shareButton(() => {
+  // lo que está a la vista: con un filtro puesto, solo esa posición. Va en
+  // el renglón de los filtros, junto al conteo.
+  const shareBtn = shareButton(() => {
       const group = POSITION_GROUPS.find((g) => g.id === activeGroup) ?? POSITION_GROUPS[0];
       const list = group.id === "ALL" ? rows : rows.filter((row) => playerPositions(row).some((pos) => group.codes.includes(pos)));
       const players = list.map((r) => ({ number: r.number, name: r.name, positions: playerPositions(r).join(" · ") }));
@@ -113,9 +111,7 @@ export function renderRoster(container) {
         `roster-temporada-${CURRENT_SEASON}${group.id === "ALL" ? "" : `-${group.label.toLowerCase()}`}`,
         "Roster de Caimanes de Villas"
       );
-    })
-  );
-  container.appendChild(shareRow);
+  });
 
   const filterRow = document.createElement("div");
   filterRow.className = "pos-filter-row";
@@ -127,6 +123,7 @@ export function renderRoster(container) {
   const countEl = document.createElement("span");
   countEl.className = "roster-count";
   filterRow.appendChild(countEl);
+  filterRow.appendChild(shareBtn);
   container.appendChild(filterRow);
 
   const gridEl = document.createElement("div");

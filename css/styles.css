@@ -12417,3 +12417,9 @@ body.menu-open .theme-switch {
   flex-basis: 100%;
   margin-bottom: 18px;
 }
+
+/* Compartir en el renglón de los filtros de Roster/Plantilla, después del
+   conteo (que ya se va a la derecha con margin-left:auto). */
+.pos-filter-row .share-flyer-btn {
+  padding: 6px 14px;
+}

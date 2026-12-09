@@ -575,13 +575,12 @@ export function renderFcPlantilla(container) {
   const rows = [...FC_PLAYERS].sort((a, b) => (a.number || Infinity) - (b.number || Infinity) || a.name.localeCompare(b.name));
 
   // Compartir la plantilla como imagen (lo que está a la vista, con filtro).
-  container.appendChild(
-    shareRow(() => {
+  // El botón va en el renglón de los filtros, junto al conteo.
+  const shareBtn = shareRow(() => {
       const list = activeGroup === "ALL" ? rows : rows.filter((p) => p.position === activeGroup);
       const label = activeGroup === "ALL" ? "" : FC_POSITION_GROUPS.find((g) => g.id === activeGroup)?.label ?? "";
       shareRoster(list.map((p) => ({ number: p.number, name: p.name, positions: FC_POSITION_GROUPS.some((g) => g.id !== "ALL" && g.id === p.position) ? p.position : "" })), label);
-    })
-  );
+  }).querySelector("button");
 
   const filterRow = document.createElement("div");
   filterRow.className = "pos-filter-row";
@@ -591,6 +590,7 @@ export function renderFcPlantilla(container) {
   const countEl = document.createElement("span");
   countEl.className = "roster-count";
   filterRow.appendChild(countEl);
+  filterRow.appendChild(shareBtn);
   container.appendChild(filterRow);
 
   const gridEl = document.createElement("div");
