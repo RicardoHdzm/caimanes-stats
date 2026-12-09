@@ -283,6 +283,9 @@ function orgLogoTinted(color) {
   return orgLogoTints.get(color);
 }
 const STORY_SHIFT = 500;
+// Donde empieza el pie (logo, Instagram y patrocinadores): el contenido de
+// cada imagen se acomoda arriba de esta línea.
+const FOOTER_TOP = 1110;
 
 function drawBackground(ctx, CH) {
   ctx.fillStyle = P.bg;
@@ -328,19 +331,20 @@ function drawLogo(ctx, logo, cx, y, size) {
 function drawFooter(ctx, sponsors, CH) {
   ctx.setTransform(1, 0, 0, 1, 0, CH - H);
   const org = orgLogoTinted(P.muted);
-  // Pie compacto (el contenido de cada imagen llega hasta ~y 1090): logo,
-  // Instagram y patrocinadores, de arriba hacia abajo.
+  // El contenido de cada imagen termina antes de FOOTER_TOP. Debajo: logo e
+  // Instagram juntos (como una firma) y los patrocinadores centrados entre
+  // la firma y la franja roja de abajo.
   if (org) {
-    const h = 32;
+    const h = 38;
     const w = (h * org.width) / org.height;
-    ctx.drawImage(org, (W - w) / 2, H - 242, w, h);
+    ctx.drawImage(org, (W - w) / 2, FOOTER_TOP + 14, w, h);
   }
-  text(ctx, INSTAGRAM, W / 2, H - 172, { size: 30, color: P.muted, weight: 600 });
+  text(ctx, INSTAGRAM, W / 2, FOOTER_TOP + 88, { size: 30, color: P.muted, weight: 600 });
   if (sponsors.length === 0) return;
 
   // Mismo criterio que fitSponsorLogo() de la portada: peso visual
   // parejo (alto = base / proporción^0.6) en vez de altura pareja.
-  const BASE = 78;
+  const BASE = 72;
   const GAP = 48;
   let items = sponsors.map((s) => {
     const h = Math.min(BASE / s.ratio ** 0.6, BASE);
@@ -350,7 +354,7 @@ function drawFooter(ctx, sponsors, CH) {
   const scale = Math.min(1, (W - 140) / total);
   items = items.map((i) => ({ ...i, w: i.w * scale, h: i.h * scale }));
   let x = (W - total * scale) / 2;
-  const midY = H - 88;
+  const midY = FOOTER_TOP + 160;
   ctx.globalAlpha = 0.85;
   for (const i of items) {
     ctx.drawImage(i.c, x, midY - i.h / 2, i.w, i.h);
@@ -768,7 +772,7 @@ export async function resultFlyer(game, playoffRound = null, format = "post", co
         { value: sum("RBI"), label: "IMPULSADAS" },
         { value: sum("SB"), label: "ROBADAS" },
       ],
-      840
+      Math.round(713 + (FOOTER_TOP - 10 - 713 - SECTION_LABEL - TILE_H) / 2 + SECTION_LABEL)
     );
   }
 
@@ -828,11 +832,24 @@ function statTiles(ctx, label, tiles, top, cols = Math.min(4, tiles.length)) {
   return top + rows * (TILE_H + TILE_GAP) - TILE_GAP;
 }
 
-// Hasta dos bloques, uno debajo del otro.
-function statSections(ctx, sections) {
-  let top = TILE_TOP;
-  for (const s of sections.slice(0, 2)) {
-    top = statTiles(ctx, s.label, s.tiles, top, s.cols) + 70;
+// Alto de un bloque de fichas (sin su etiqueta).
+function tilesHeight(count, cols = Math.min(4, count)) {
+  const rows = Math.ceil(count / cols);
+  return rows * (TILE_H + TILE_GAP) - TILE_GAP;
+}
+
+// Hasta dos bloques, uno debajo del otro, centrados entre `from` y el pie
+// (con pocas fichas ya no queda el hueco abajo). TILE_TOP es lo más arriba
+// que pueden empezar.
+const SECTION_LABEL = 46; // etiqueta (BATEO…) arriba del primer bloque
+const SECTION_GAP = 70; // del fin de un bloque al siguiente (con su etiqueta)
+function statSections(ctx, sections, from = 640) {
+  const list = sections.slice(0, 2);
+  if (!list.length) return;
+  const total = SECTION_LABEL + list.reduce((sum, s) => sum + tilesHeight(s.tiles.length, s.cols), 0) + SECTION_GAP * (list.length - 1);
+  let top = Math.max(TILE_TOP, from + (FOOTER_TOP - 10 - from - total) / 2 + SECTION_LABEL);
+  for (const s of list) {
+    top = statTiles(ctx, s.label, s.tiles, top, s.cols) + SECTION_GAP;
   }
 }
 
