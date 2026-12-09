@@ -8,7 +8,7 @@
 //
 // Al cambiar cualquier archivo del proyecto sube CACHE_VERSION: eso tira la
 // caché vieja completa y evita mezclas de versiones.
-const CACHE_VERSION = "v794";
+const CACHE_VERSION = "v795";
 const CACHE_NAME = `caimanes-${CACHE_VERSION}`;
 
 // Lo mínimo para que la app arranque estando offline desde cero.
@@ -69,6 +69,7 @@ const APP_SHELL = [
   "./js/views/vlogs.js",
   "./js/views/powerranking.js",
   "./assets/logo.png",
+  "./assets/logos/caimanes-team.png",
   "./assets/sponsors/sponsor00.png",
   "./assets/sponsors/sponsor002.png",
   "./assets/sponsors/sponsor003.png",

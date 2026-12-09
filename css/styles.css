@@ -4577,6 +4577,37 @@ button.mvp-vote-card:active {
   color: var(--accent-text);
 }
 
+/* "Parte de Caimanes.Team": el logo de la organización, lleva a la portada
+   con los dos deportes. El PNG es blanco (el pie es oscuro en los dos temas). */
+.footer-org {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.footer-org img {
+  width: auto;
+  height: 24px;
+  opacity: 0.85;
+  transition: opacity 0.15s;
+}
+
+.footer-org b {
+  color: var(--text);
+}
+
+.footer-org:hover {
+  color: var(--accent-text);
+}
+
+.footer-org:hover img {
+  opacity: 1;
+}
+
 .footer-legal {
   margin: 0;
   font-size: var(--text-xs);
@@ -10312,6 +10343,12 @@ body.is-sport-picker main {
 }
 
 
+/* Logo de la organización (caimanes.team), junto al nombre. */
+.sp-org-logo {
+  width: auto;
+  height: 32px;
+}
+
 .sp-socials {
   display: flex;
   gap: 8px;
@@ -10641,6 +10678,10 @@ body.is-sport-picker main {
 
   .sp-org {
     font-size: 1rem;
+  }
+
+  .sp-org-logo {
+    height: 26px;
   }
 
 

@@ -80,6 +80,7 @@ export function renderSportPicker(container) {
       </div>
       <header class="sp-top">
         <span class="sp-org">
+          <img src="assets/logos/caimanes-team.png" alt="" class="sp-org-logo" width="80" height="32">
           <span>${ORG_NAME}</span>
         </span>
         <span class="sp-socials">${socials}</span>
