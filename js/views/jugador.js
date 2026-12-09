@@ -811,8 +811,7 @@ export function renderJugadorDetalle(container, playerId) {
         </div>
         <div class="profile-hero-name">${escapeHtml(nameWords.join(" "))}${lastName ? ` <span>${escapeHtml(lastName)}</span>` : ""}</div>
         <div class="profile-hero-name-positions" id="position-display">${shownPositions(currentPosition)}</div>
-        <div class="profile-hero-meta-row" id="profile-birthday-slot">${renderBirthday(profile)}</div>
-        <div id="walkup-display">${renderWalkup(player.walkup)}</div>
+        <div class="profile-hero-meta-row" id="profile-birthday-slot">${renderBirthday(profile)}<span id="walkup-display">${renderWalkup(player.walkup)}</span></div>
         <div class="profile-attendance">
           <div class="profile-attendance-label">
             <span>${played}/${TEAM.gamesInSeason} juegos jugados</span>
@@ -1129,41 +1128,15 @@ export function renderJugadorDetalle(container, playerId) {
   }
 
   // ---- Tu propio perfil: "Editar perfil" (página aparte, #/editar-perfil,
-  // ver js/views/editar-perfil.js) y "Compartir mi perfil". ----
+  // ver js/views/editar-perfil.js) y el switch de notificaciones. ----
   if (isOwnProfile) {
     const slot = hero.querySelector("#profile-edit-slot");
     slot.innerHTML = `
       <a href="#/editar-perfil" class="walkup-edit-btn">
         <i class="fa-solid fa-pen"></i> Editar perfil
       </a>
-      <button type="button" class="walkup-edit-btn" id="share-profile-btn">
-        <i class="fa-solid fa-share-nodes"></i> Compartir mi perfil
-      </button>
     `;
     mountPushSwitch(slot);
-
-    const shareBtn = slot.querySelector("#share-profile-btn");
-    shareBtn.addEventListener("click", async () => {
-      const url = `${location.origin}${location.pathname}#/jugador/${player.id}`;
-      if (navigator.share) {
-        try {
-          await navigator.share({ title: `${player.name} — Caimanes de Villas`, url });
-        } catch {
-          // El usuario canceló el share nativo — no es un error real.
-        }
-        return;
-      }
-      try {
-        await navigator.clipboard.writeText(url);
-        const original = shareBtn.innerHTML;
-        shareBtn.innerHTML = '<i class="fa-solid fa-check"></i> Link copiado';
-        setTimeout(() => {
-          shareBtn.innerHTML = original;
-        }, 1800);
-      } catch {
-        // Sin Web Share ni Clipboard disponible no hay mucho más que hacer.
-      }
-    });
   } else if (isAdmin()) {
     // Un admin viendo el perfil de otro: puede editarlo (#/editar-perfil/<id>).
     hero.querySelector("#profile-edit-slot").innerHTML = `

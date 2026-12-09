@@ -1876,6 +1876,56 @@ main h3::before {
   justify-content: flex-start;
 }
 
+/* En el perfil la walkup song va junto al cumpleaños, como un chip más
+   (mismo tamaño que .profile-meta-chip). */
+.profile-hero-meta-row:not(:has(*)),
+#walkup-display:empty {
+  display: none;
+}
+
+#walkup-display {
+  display: contents;
+}
+
+.profile-hero-meta-row .walkup {
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin: 0;
+  padding: 5px 12px;
+  max-width: 100%;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.profile-hero-meta-row .walkup-label,
+.profile-hero-meta-row .walkup-title,
+.profile-hero-meta-row .walkup-artist,
+.profile-hero-meta-row .walkup-sep {
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+.profile-hero-meta-row .walkup-title {
+  color: var(--text);
+}
+
+.profile-hero-meta-row .walkup-title,
+.profile-hero-meta-row .walkup-artist {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-hero-meta-row .walkup-icon,
+.profile-hero-meta-row .walkup-play {
+  font-size: inherit;
+}
+
 @media (max-width: 640px) {
   .profile-hero-top {
     flex-direction: column;
@@ -8890,8 +8940,8 @@ body.is-sport-picker .theme-switch {
 
 /* ---- Botones rectangulares con esquinas redondeadas (a petición
    expresa: antes en forma de píldora; así combinan con las tarjetas,
-   tablas y demás elementos del sitio). Las etiquetas (posiciones, badges,
-   chips de datos) se quedan como píldora: no son botones. ---- */
+   tablas y demás elementos del sitio). Las etiquetas también: ver
+   --radius-badge más abajo. ---- */
 :root {
   --radius-btn: 10px;
 }
@@ -12002,4 +12052,33 @@ button.playlist-card-play {
   to {
     transform: rotate(360deg);
   }
+}
+
+/* ---- Etiquetas (posiciones, chips de datos, badges): cuadradas con
+   esquinas redondeadas, no ovaladas (a petición expresa: un solo estilo en
+   todo el sitio, igual que los botones). Los contadores redondos
+   (.mvp-vote-count) se quedan circulares. ---- */
+:root {
+  --radius-badge: 6px;
+}
+
+.season,
+.game-hero-playoff-badge,
+.profile-meta-chip,
+.mvp-badge,
+.debut-badge,
+.card-rank,
+.playoff-season-status,
+.badge,
+.badge.form-chip,
+.pos-badge,
+.walkup,
+.playoff-tag,
+.season-medals-count,
+.field-pos,
+.roster-card-positions span,
+.pr-early,
+.pr-move,
+.sp-row-soon {
+  border-radius: var(--radius-badge);
 }
