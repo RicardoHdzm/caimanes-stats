@@ -1244,6 +1244,160 @@ export async function standingsFlyer(data, format = "post", color) {
   return canvas;
 }
 
+// ---- Caimanes FC (js/fc/share.js arma los datos) ----
+//
+// Mismo diseño que los del sóftbol, con el escudo y los patrocinadores de FC
+// (`brand`, ver loadBrandAssets). Aquí no se leen datos de fútbol: todo
+// llega ya armado en `d`. `d.header`: { title, sub?, league? }.
+
+// Foto de un jugador de FC (personaje o la que subió, en Supabase): null si
+// no carga.
+async function loadPhotoUrl(url) {
+  if (!url) return null;
+  const full = asset(url);
+  if (new URL(full).origin === location.origin) return loadImage(full);
+  return loadImage(`${full}${full.includes("?") ? "&" : "?"}cors=1`, { cors: true });
+}
+
+// `d`: { header, brand, opponent, date, time, venue? }.
+export async function fcNextMatchFlyer(d, format = "post", color) {
+  const { canvas, ctx, story, CH, logo, sponsors } = await newFlyer(format, color, d.brand);
+  drawHeader(ctx, logo, story, d.header);
+
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  bigTitle(ctx, d.date === today ? "HOY" : "PRÓXIMO PARTIDO", 395, 180);
+
+  redBand(ctx, 443, 270);
+  text(ctx, "CAIMANES", W * 0.27, 612, { size: 100, italic: true, color: "#fff", maxWidth: 400 });
+  text(ctx, (d.opponent ?? "RIVAL").toUpperCase(), W * 0.73, 612, { size: 100, italic: true, color: "#fff", maxWidth: 400 });
+  fadeLine(ctx, W / 2, 462, 548);
+  fadeLine(ctx, W / 2, 610, 696);
+  text(ctx, "VS", W / 2, 598, { size: 52, italic: true, color: "#fff" });
+
+  text(ctx, formatDate(d.date), W / 2, 840, { size: 78, italic: true, maxWidth: W - 140 });
+  if (d.time) jerseyText(ctx, formatTime(d.time), W / 2, d.venue ? 1000 : 1030, { size: 140, color: P.accentText, shadow: false, maxWidth: W - 200 });
+  if (d.venue) text(ctx, d.venue.toUpperCase(), W / 2, 1080, { size: 38, color: P.muted, weight: 600, maxWidth: W - 160 });
+
+  drawFooter(ctx, sponsors, CH);
+  return canvas;
+}
+
+// `d`: { header, brand, goalsFor, goalsAgainst, opponent, scorers: [{ name,
+// count }], mvp?: { name, photo, tiles: [{ value, label }] }, team: [{ value,
+// label }] (fichas si no hay MVP) }.
+export async function fcResultFlyer(d, format = "post", color) {
+  const mvpPhoto = d.mvp ? await loadPhotoUrl(d.mvp.photo) : null;
+  const { canvas, ctx, story, CH, logo, sponsors } = await newFlyer(format, color, d.brand);
+  drawHeader(ctx, logo, story, d.header);
+
+  const us = d.goalsFor;
+  const them = d.goalsAgainst;
+  bigTitle(ctx, us > them ? "VICTORIA" : us < them ? "DERROTA" : "EMPATE", 395, 210);
+
+  redBand(ctx, 443, 270);
+  fadeLine(ctx, W / 2, 468, 690);
+  scoreSide(ctx, "CAIMANES", us, W * 0.27, us >= them);
+  scoreSide(ctx, (d.opponent ?? "Rival").toUpperCase(), them, W * 0.73, them >= us);
+
+  // Goleadores en una línea, debajo del marcador.
+  const scorersLine = d.scorers.map((s) => `${s.name.toUpperCase()}${s.count > 1 ? ` ×${s.count}` : ""}`).join("  ·  ");
+
+  if (d.mvp) {
+    if (scorersLine) text(ctx, `⚽  ${scorersLine}`, W / 2, 768, { size: 32, color: P.muted, weight: 600, maxWidth: W - 140 });
+    const top = scorersLine ? 800 : 782;
+    drawSkewedPhoto(ctx, mvpPhoto, d.mvp.name, 110, top, 250, 270, 30, GOLD);
+    const tx = 430;
+    const maxW = W - tx - 70;
+    text(ctx, "★ JUGADOR DEL PARTIDO", tx, top + 36, { size: 34, color: P.gold, align: "left", maxWidth: maxW });
+    twoToneName(ctx, d.mvp.name, tx, top + 108, top + 178, 74, maxW);
+    if (d.mvp.tiles.length) miniTiles(ctx, d.mvp.tiles.slice(0, 4), tx, top + 192, maxW);
+  } else if (d.scorers.length) {
+    statSections(ctx, [{ label: "GOLES", tiles: d.scorers.slice(0, 8).map((s) => ({ value: s.count, label: s.name.toUpperCase() })) }], 713);
+  } else {
+    statSections(ctx, [{ label: "EL PARTIDO", tiles: d.team }], 713);
+  }
+
+  drawFooter(ctx, sponsors, CH);
+  return canvas;
+}
+
+// Alineación sobre una cancha dibujada. `d`: { header, brand, formation
+// ("3-3-1"), spots: [{ x, y (0-100, el arco propio abajo), pos, name,
+// number }] }.
+export async function fcLineupFlyer(d, format = "post", color) {
+  const { canvas, ctx, story, CH, logo, sponsors } = await newFlyer(format, color, d.brand);
+  drawHeader(ctx, logo, story, d.header);
+  bigTitle(ctx, "ALINEACIÓN", 330, 150);
+  text(ctx, `FÚTBOL 8 · ${d.formation}`, W / 2, 380, { size: 34, color: P.accentText, weight: 700 });
+
+  // Cancha: rectángulo, media cancha, círculo central y las dos áreas.
+  const px = 170;
+  const py = 405;
+  const pw = W - px * 2;
+  const ph = FOOTER_TOP - 22 - py;
+  ctx.save();
+  roundRect(ctx, px, py, pw, ph, 18);
+  ctx.fillStyle = P.tint(0.05);
+  ctx.fill();
+  ctx.strokeStyle = rgba(P.accent, 0.85);
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  ctx.strokeStyle = P.tint(0.22);
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(px, py + ph / 2);
+  ctx.lineTo(px + pw, py + ph / 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(W / 2, py + ph / 2, 70, 0, Math.PI * 2);
+  ctx.stroke();
+  const areaW = pw * 0.5;
+  const areaH = ph * 0.13;
+  ctx.strokeRect(W / 2 - areaW / 2, py, areaW, areaH);
+  ctx.strokeRect(W / 2 - areaW / 2, py + ph - areaH, areaW, areaH);
+  ctx.restore();
+
+  // Jugadores: círculo rojo con el número (o la posición) y el nombre abajo.
+  const r = 44;
+  for (const s of d.spots) {
+    const cx = px + (pw * s.x) / 100;
+    const cy = py + (ph * s.y) / 100 - 16;
+    ctx.save();
+    ctx.shadowColor = P.shade(0.5);
+    ctx.shadowBlur = 20;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = s.name ? P.accent : P.tint(0.12);
+    ctx.fill();
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    if (s.number) jerseyText(ctx, String(s.number), cx, cy + 22, { size: 48, color: "#fff", shadow: false, maxWidth: r * 1.7 });
+    else text(ctx, s.pos, cx, cy + 11, { size: 30, color: "#fff", maxWidth: r * 1.7 });
+    const surname = (s.name ?? "").split(" ").filter(Boolean).slice(-1)[0] ?? "";
+    text(ctx, (surname || s.pos).toUpperCase(), cx, cy + r + 38, { size: 32, italic: true, maxWidth: 210 });
+  }
+
+  drawFooter(ctx, sponsors, CH);
+  return canvas;
+}
+
+// Stats de un jugador (temporada). `d`: { header, brand, player: { name,
+// number, photo }, bandText, sections: [{ label, tiles, cols? }] }.
+export async function fcPlayerFlyer(d, format = "post", color) {
+  const photo = await loadPhotoUrl(d.player.photo);
+  const { canvas, ctx, story, CH, logo, sponsors } = await newFlyer(format, color, d.brand);
+  drawHeader(ctx, logo, story, d.header);
+  playerHero(ctx, d.player, photo, d.bandText);
+  statSections(ctx, d.sections);
+  drawFooter(ctx, sponsors, CH);
+  return canvas;
+}
+
 // ---- Estado de pago (Admin, ver js/admin-dues.js) ----
 
 const DUES_COLORS = { paid: "#3fb56f" };
@@ -1573,8 +1727,12 @@ const WALL_LAYOUTS = {
 // `name`: apellido (o lo que se quiera). `number`: texto del número.
 // `style`: { bg, fg, logo: "white" | "red", shadow, skin, textSkin } — ver STYLES en
 // js/views/fanzone.js. `format`: "phone" (celular) o "desktop" (escritorio).
+const extraLogos = new Map();
 export async function wallpaperCanvas({ name, number, style, format = "phone" }) {
   const { logos } = await loadWallpaperAssets();
+  // `style.logoSrc`: otro logo (el escudo de FC), en vez del caimán.
+  if (style.logoSrc && !extraLogos.has(style.logoSrc)) extraLogos.set(style.logoSrc, loadImage(asset(style.logoSrc)));
+  const customLogo = style.logoSrc ? await extraLogos.get(style.logoSrc) : null;
   const L = WALL_LAYOUTS[format] ?? WALL_LAYOUTS.phone;
   const canvas = document.createElement("canvas");
   canvas.width = L.w;
@@ -1595,17 +1753,18 @@ export async function wallpaperCanvas({ name, number, style, format = "phone" })
   const numText = String(number ?? "").trim();
   if (numText) wallText(ctx, numText, numY, { size: numSize, maxWidth: L.w * numMax, color: style.numberFg ?? style.fg, shadow: style.shadow, skin: textSkin });
 
-  const logo = logos[style.logo];
+  const logo = customLogo ?? logos[style.logo];
   if (logo) {
     // El logo también con la piel (a petición expresa), igual que las letras.
-    const [logoY, w] = L.logo;
+    const [logoY, fullW] = L.logo;
+    const w = fullW * (style.logoScale ?? 1);
     const h = (w * logo.naturalHeight) / logo.naturalWidth;
     const layer = document.createElement("canvas");
     layer.width = L.w;
     layer.height = L.h;
     const lctx = layer.getContext("2d");
     lctx.drawImage(logo, (L.w - w) / 2, logoY, w, h);
-    applySkin(lctx, textSkin);
+    applySkin(lctx, style.logoSkin ?? textSkin);
     ctx.drawImage(layer, 0, 0);
   }
   return canvas;
