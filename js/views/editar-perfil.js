@@ -15,7 +15,7 @@
 //   cfg.saveProfile({ number?, walkup?, birthdayMonth?, birthdayDay? })
 //                     guarda esos campos (solo los de cfg.fields)
 //   cfg.numberTakenBy(number)  opcional: nombre de quien ya trae ese número
-//                     en el equipo (o null), para avisar antes de guardar
+//                     en el equipo (o null); esos salen bloqueados en la lista
 //
 // La posición la pone el admin, no el jugador. Foto: se sube en cuanto se
 // elige. Número, canción y cumpleaños: un solo "Guardar cambios". De la
@@ -63,9 +63,23 @@ function showMsg(el, text, ok) {
 
 const sectionTitle = (text) => `<h3 class="profile-edit-title">${text}</h3>`;
 
-function numberSection(player) {
+// Todos los números posibles: 00–09 y luego 1–99.
+const JERSEYS = [...Array.from({ length: 10 }, (_, i) => `0${i}`), ...Array.from({ length: 99 }, (_, i) => i + 1)];
+
+// Lista para elegir el número: los que ya trae otro jugador salen
+// bloqueados con su nombre, así no se puede escoger uno ocupado.
+function numberSection(player, takenBy) {
+  const current = String(player.number ?? "");
+  const options = JERSEYS.map((n) => {
+    const value = String(n);
+    const owner = value === current ? null : takenBy?.(n);
+    return `<option value="${value}"${value === current ? " selected" : ""}${owner ? " disabled" : ""}>#${value}${owner ? ` — ${escapeHtml(owner)}` : ""}</option>`;
+  }).join("");
   return `${sectionTitle("Número")}
-      <label>Del 1 al 99<input type="text" name="number" inputmode="numeric" maxlength="2" required value="${escapeHtml(String(player.number ?? ""))}"></label>`;
+      <label>Tu número<select name="number" required>
+        ${current ? "" : '<option value="" selected disabled>Elige tu número</option>'}
+        ${options}
+      </select></label>`;
 }
 
 function walkupSection(walkup) {
@@ -138,7 +152,7 @@ export function renderProfileEditor(container, cfg) {
     ${
       fields.size
         ? `<form class="leader-card profile-edit-card auth-form" id="edit-profile-form">
-      ${fields.has("number") ? numberSection(player) : ""}
+      ${fields.has("number") ? numberSection(player, cfg.numberTakenBy) : ""}
       ${fields.has("walkup") ? walkupSection(player.walkup ?? {}) : ""}
       ${fields.has("birthday") ? birthdaySection(player) : ""}
       <p class="auth-error" data-msg hidden></p>
