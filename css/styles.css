@@ -3300,8 +3300,8 @@ img.avatar[data-player] {
   letter-spacing: 0.02em;
 }
 
-/* Sin foto pero con número: su número en fuente de jersey sobre rojo con
-   escamas, como un mini jersey (ver renderAvatar en js/ui.js). */
+/* Sin foto: sus iniciales en fuente de jersey sobre rojo con escamas, como
+   un mini jersey (ver renderAvatar en js/ui.js). */
 .avatar-number {
   position: relative;
   isolation: isolate;
@@ -3311,7 +3311,7 @@ img.avatar[data-player] {
   font-weight: 400;
   line-height: 1;
   /* Teko tiene más espacio abajo que arriba (ascent 0.96em, descent
-     0.47em): centrada "normal", la cifra queda 0.078em más arriba del
+     0.47em): centrada "normal", la letra queda 0.078em más arriba del
      centro. Este padding (en em, escala con el tamaño) la baja justo eso. */
   padding-top: 0.156em;
 }

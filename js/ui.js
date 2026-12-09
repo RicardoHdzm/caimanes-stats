@@ -233,18 +233,15 @@ export function formatGameTime(timeStr) {
   return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
 }
 
-// Si la foto de un jugador no carga, se cambia por el círculo con su número
-// (o sus iniciales). Se llama desde el onerror del <img>.
+// Si la foto de un jugador no carga, se cambia por el círculo con sus
+// iniciales (ver renderAvatar). Se llama desde el onerror del <img>.
 if (typeof window !== "undefined") {
   window.__avatarFallback = (img) => {
     img.onerror = null;
     const span = document.createElement("span");
-    // Con número de jersey: el número (ver .avatar-number en styles.css);
-    // sin número, las iniciales de siempre.
-    const jersey = !!img.dataset.number || !!img.dataset.jerseyInitials;
-    span.className = `avatar avatar-initials${jersey ? " avatar-number" : ""}`;
+    span.className = "avatar avatar-initials avatar-number";
     span.style.cssText = img.style.cssText;
-    span.textContent = (img.dataset.jerseyInitials ? "" : img.dataset.number) || img.dataset.initials || "";
+    span.textContent = img.dataset.initials || "";
     img.replaceWith(span);
   };
 }
@@ -274,27 +271,22 @@ export function setPhotosVisible(on) {
 }
 
 // Avatar de un jugador: la foto que subió y, si no tiene (o no carga, o no
-// hay sesión), un círculo con su número o sus iniciales. `size` en px.
-// `jerseyInitials`: sin foto, sus iniciales con el diseño de jersey (rojo
-// con escamas, ver .avatar-number) — para las tarjetas del roster, que ya
-// traen el número en su esquina.
-export function renderAvatar(player, size = 40, { jerseyInitials = false } = {}) {
+// hay sesión), sus iniciales con el diseño de jersey (rojo con escamas, ver
+// .avatar-number) — siempre iniciales, nunca el número (a petición
+// expresa). `size` en px. El tercer parámetro ({ jerseyInitials }) ya no
+// cambia nada; se deja para no tocar a quien lo pasa.
+export function renderAvatar(player, size = 40) {
   const style = `width:${size}px;height:${size}px;font-size:${size * 0.4}px;`;
   const initials = initialsOf(player);
   const alt = escapeHtml(player.name ?? "");
-  // El 0 es "todavía sin número": ese sigue con iniciales.
-  const numberAttr = jerseyInitials ? ' data-jersey-initials="1"' : player.number ? ` data-number="${player.number}"` : "";
   const id = player.id ?? player.playerId;
   // La foto que subió el propio jugador (sóftbol: players.data.avatar, ver
   // supabase/v4.sql; fútbol: player.photo).
   const photo = photosVisible ? player.avatar || player.photo : null;
   if (photo) {
-    return `<img class="avatar" src="${escapeHtml(photo)}" alt="${alt}" style="${style}"${id ? ` data-player="${id}"` : ""} data-initials="${initials}"${numberAttr} onerror="window.__avatarFallback(this)">`;
+    return `<img class="avatar" src="${escapeHtml(photo)}" alt="${alt}" style="${style}"${id ? ` data-player="${id}"` : ""} data-initials="${initials}" onerror="window.__avatarFallback(this)">`;
   }
-  if (jerseyInitials) return `<span class="avatar avatar-initials avatar-number" style="${style}">${initials}</span>`;
-  return player.number
-    ? `<span class="avatar avatar-initials avatar-number" style="${style}">${player.number}</span>`
-    : `<span class="avatar avatar-initials" style="${style}">${initials}</span>`;
+  return `<span class="avatar avatar-initials avatar-number" style="${style}">${initials}</span>`;
 }
 
 // Icono según de dónde venga el link de la canción de entrada (walk-up
