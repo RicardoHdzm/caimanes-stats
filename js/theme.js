@@ -15,16 +15,12 @@
 // el aria-label. Un clic siempre avanza al siguiente tema del ciclo
 // (sol → eclipse → luna → sol...).
 //
-// En celular ese interruptor se esconde (ver @media en css/styles.css) y su
-// lugar lo toma #more-tile-theme, un tile más dentro del menú de "apps" de
-// js/main.js — mismo ciclo, un solo ícono que va cambiando en vez del
-// círculo deslizante (no hay espacio para ese widget dentro de un tile
-// cuadrado). Ambos controles, si están presentes, avanzan el mismo ciclo.
+// Dentro del menú ☰ (js/menu-sheet.js) van tres botones para elegir el tema
+// directo; mientras el menú está abierto el interruptor flotante se esconde.
 const STORAGE_KEY = "caimanes-theme";
 // Sol ("light") regresó a petición expresa: el ciclo es sol → eclipse → luna.
 const THEMES = ["light", "eclipse", "dark"];
 const THEME_LABEL = { light: "Sol", eclipse: "Eclipse", dark: "Luna" };
-const THEME_ICON = { light: "fa-sun", eclipse: "fa-circle-half-stroke", dark: "fa-moon" };
 
 function currentTheme() {
   const attr = document.documentElement.dataset.theme;
@@ -39,11 +35,6 @@ function applyTheme(theme) {
   }
   document.getElementById("theme-toggle")?.setAttribute("aria-label", `Tema: ${THEME_LABEL[theme]} — clic para cambiar`);
 
-  const mobileIcon = document.getElementById("more-tile-theme-icon");
-  if (mobileIcon) {
-    mobileIcon.className = `fa-solid ${THEME_ICON[theme]}`;
-  }
-  document.getElementById("more-tile-theme")?.setAttribute("aria-label", `Tema: ${THEME_LABEL[theme]} — toca para cambiar`);
 }
 
 // Cambio de tema con transición suave (a petición expresa): un fundido de
@@ -81,13 +72,25 @@ function advanceTheme() {
   }
 }
 
-// Se llama una vez desde js/main.js al arrancar. No hace nada si la página
-// no trae el botón (admin.html, lineup/). #more-tile-theme vive dentro del
-// menú de "apps" (ver moreSheet.innerHTML en js/main.js), que se reconstruye
-// una sola vez al arrancar igual que el botón de escritorio — por eso basta
-// con conectar el listener aquí también, una sola vez.
+// Elegir un tema directo (los tres botones del pie del menú ☰, ver
+// js/menu-sheet.js). El activo se marca solo por CSS con [data-theme].
+function setTheme(theme) {
+  if (!THEMES.includes(theme) || theme === currentTheme()) return;
+  switchSmoothly(() => applyTheme(theme));
+  try {
+    localStorage.setItem(STORAGE_KEY, theme);
+  } catch {
+    // Sin localStorage el cambio funciona igual, solo no se recuerda.
+  }
+}
+
+// Se llama una vez al arrancar (js/main.js y js/fc/main.js). Sin el botón
+// flotante (admin.html, lineup/) solo aplica el tema guardado.
 export function initTheme() {
   applyTheme(currentTheme());
   document.getElementById("theme-toggle")?.addEventListener("click", advanceTheme);
-  document.getElementById("more-tile-theme")?.addEventListener("click", advanceTheme);
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest?.("[data-set-theme]");
+    if (btn) setTheme(btn.dataset.setTheme);
+  });
 }

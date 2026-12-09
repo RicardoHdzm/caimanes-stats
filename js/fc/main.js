@@ -35,6 +35,7 @@ import { adminSavePlayerFields } from "../player-admin.js";
 import { renderCuenta } from "../views/cuenta.js";
 import { renderProfileEditor } from "../views/editar-perfil.js";
 import { SUPABASE_CONFIGURED } from "../supabase-config.js";
+import { buildMenuSheet, paintMenuAccount, markMenuActive } from "../menu-sheet.js";
 
 // Cuentas del fútbol: la misma cuenta del sitio, ligada a un jugador de
 // FC_PLAYERS (accounts.fc_player_id) — independiente del sóftbol, con su
@@ -221,55 +222,18 @@ document.addEventListener("keydown", (e) => {
   for (const group of tabs.querySelectorAll(".nav-group")) setNavGroupOpen(group, false);
 });
 
-const tile = (t) => `
-        <a href="${t.route}" data-tab="${t.tab}">
-          <span class="more-app-icon"><i class="fa-solid ${t.icon}"></i></span>
-          <span>${t.label}</span>
-        </a>`;
-moreSheet.innerHTML = `
-    <div class="more-sheet-header">
-      <h3>Menú</h3>
-      <button type="button" class="more-sheet-close" id="more-sheet-close-btn" aria-label="Cerrar">
-        <i class="fa-solid fa-xmark"></i>
-      </button>
-    </div>
-    <div class="more-sheet-grid">${tile(HOME)}</div>
-    ${NAV_GROUPS.map((g) => `<h4 class="more-sheet-group">${g.label}</h4><div class="more-sheet-grid">${g.tabs.map(tile).join("")}</div>`).join("")}
-    <h4 class="more-sheet-group">Más</h4>
-    <div class="more-sheet-grid">
-      <a href="softbol" data-sport-switch="softbol">
-        <span class="more-app-icon"><i class="fa-solid fa-baseball-bat-ball"></i></span>
-        <span>Sóftbol</span>
-      </a>
-      <a href="./#/">
-        <span class="more-app-icon"><i class="fa-solid fa-shuffle"></i></span>
-        <span>Cambiar deporte</span>
-      </a>
-      ${
-        FC_TEAM.instagram
-          ? `<a href="${FC_TEAM.instagram}" target="_blank" rel="noopener noreferrer">
-        <span class="more-app-icon"><i class="fa-brands fa-instagram"></i></span>
-        <span>Instagram</span>
-      </a>`
-          : ""
-      }
-      <a href="https://www.youtube.com/@caimanesteam" target="_blank" rel="noopener noreferrer" aria-label="YouTube del equipo">
-        <span class="more-app-icon"><i class="fa-brands fa-youtube"></i></span>
-        <span>YouTube</span>
-      </a>
-      <a href="mailto:contacto@caimanes.team" aria-label="Correo del equipo">
-        <span class="more-app-icon"><i class="fa-solid fa-envelope"></i></span>
-        <span>Correo</span>
-      </a>
-      <a href="#/cuenta" data-tab="cuenta" id="more-tile-account">
-        <span class="more-app-icon"><i class="fa-solid fa-user"></i></span>
-        <span>Mi cuenta</span>
-      </a>
-      <button type="button" id="more-tile-theme">
-        <span class="more-app-icon"><i class="fa-solid fa-circle-half-stroke" id="more-tile-theme-icon"></i></span>
-        <span>Tema</span>
-      </button>
-    </div>`;
+buildMenuSheet(moreSheet, {
+  sport: "futbol",
+  home: HOME,
+  groups: NAV_GROUPS,
+  pickerHref: "./#/",
+  socials: [
+    ...(FC_TEAM.instagram ? [{ href: FC_TEAM.instagram, icon: "fa-brands fa-instagram", label: "Instagram" }] : []),
+    { href: "https://www.youtube.com/@caimanesteam", icon: "fa-brands fa-youtube", label: "YouTube" },
+    { href: "mailto:contacto@caimanes.team", icon: "fa-solid fa-envelope", label: "Correo" },
+  ],
+  onClose: () => toggleMoreSheet(false),
+});
 
 // Una columna por grupo; "Inicio" encabeza la primera (igual que el sóftbol).
 paintFooterNav(NAV_GROUPS.map((g, i) => ({ title: g.label, links: [...(i === 0 ? [HOME] : []), ...g.tabs].map((t) => ({ label: t.label, href: t.route })) })));
@@ -291,7 +255,6 @@ menuToggle?.addEventListener("click", (e) => {
   e.stopPropagation();
   toggleMoreSheet();
 });
-moreSheet.querySelector("#more-sheet-close-btn").addEventListener("click", () => toggleMoreSheet(false));
 moreSheet.addEventListener("click", (e) => e.stopPropagation());
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") toggleMoreSheet(false);
@@ -340,7 +303,8 @@ function render() {
     setNavGroupOpen(group, false);
   }
   if (tabs.contains(document.activeElement)) document.activeElement.blur();
-  for (const link of moreSheet.querySelectorAll("a[data-tab]")) link.classList.toggle("active", link.dataset.tab === route.tab);
+  markMenuActive(moreSheet, route.tab);
+  paintMenuAccount(moreSheet, { players: FC_PLAYERS, onClose: () => toggleMoreSheet(false) });
   setFooterHome(route.tab === "home");
   app.innerHTML = "";
   route.render(app);

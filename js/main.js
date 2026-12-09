@@ -22,10 +22,11 @@ import { renderJugadorDetalle } from "./views/jugador.js";
 import { renderMedallasGuide } from "./views/medallas.js";
 import { renderCuenta } from "./views/cuenta.js";
 import { renderProfileEditor } from "./views/editar-perfil.js";
-import { initAuth, configureAuth, getClient, mountAuthControl, getCurrentPlayerId, getSession, isAdmin, signOut, hasStoredSession } from "./auth.js";
+import { initAuth, configureAuth, getClient, mountAuthControl, getCurrentPlayerId, isAdmin, hasStoredSession } from "./auth.js";
 import { getAvatarUrl, saveMyProfile } from "./db.js";
 import { adminSavePlayerFields } from "./player-admin.js";
 import { syncPush } from "./push.js";
+import { buildMenuSheet, paintMenuAccount, markMenuActive } from "./menu-sheet.js";
 import { SUPABASE_CONFIGURED } from "./supabase-config.js";
 import { ordinalTemporada, escapeHtml, formatGameTime } from "./ui.js";
 import { allStatGames, gameResult } from "./stats.js";
@@ -88,15 +89,11 @@ const MORE_TABS = [
   { tab: "caimavlogs", route: "#/caimavlogs", label: "Caimavlogs", icon: "fa-video" },
 ];
 
-// El menú ☰ (pantalla completa) es el mapa completo del sitio: arriba
-// Inicio/Mi Perfil sueltos y abajo las secciones agrupadas por tema,
-// los mismos grupos que los desplegables de la nav de escritorio (ver
-// .nav-group en index.html), a petición expresa.
+// El menú ☰ (pantalla completa, ver js/menu-sheet.js) es el mapa completo
+// del sitio: las secciones agrupadas por tema, los mismos grupos que los
+// desplegables de la nav de escritorio (ver .nav-group en index.html).
 const ALL_TABS = new Map([...BOTTOM_TABS, ...MORE_TABS].map((t) => [t.tab, t]));
-const APPS_TOP = [
-  { tab: "softbol", route: "#/softbol", label: "Inicio", icon: "fa-house" },
-  { tab: "mi-perfil", route: "#", label: "Mi Perfil", icon: "fa-id-card" },
-];
+const APPS_TOP = [{ tab: "softbol", route: "#/softbol", label: "Inicio", icon: "fa-house" }];
 const NAV_GROUPS = [
   // Reacomodo (a petición expresa): Resumen es el tablero de la temporada en
   // curso → Temporada; Power Ranking habla de los jugadores → Equipo; y
@@ -107,13 +104,6 @@ const NAV_GROUPS = [
   { label: "Multimedia", tabs: ["caimavlogs", "playlist", "wallpapers"] },
 ].map((g) => ({ ...g, tabs: g.tabs.map((id) => ALL_TABS.get(id)) }));
 
-function appTile(t) {
-  return `
-        <a href="${t.route}" data-tab="${t.tab}"${t.tab === "mi-perfil" ? ' id="more-tile-mi-perfil" hidden' : ""}>
-          <span class="more-app-icon"><i class="fa-solid ${t.icon}"></i></span>
-          <span>${t.label}</span>
-        </a>`;
-}
 
 const app = document.getElementById("app");
 const tabs = document.getElementById("tabs");
@@ -286,69 +276,17 @@ function buildBottomTabs() {
   // encabezado y botón de cerrar porque, a diferencia del panelito chico de
   // antes, ya no queda nada de la página debajo para tocar "afuera" y
   // cerrarlo así.
-  moreSheet.innerHTML = `
-    <div class="more-sheet-header">
-      <h3>Menú</h3>
-      <button type="button" class="more-sheet-close" id="more-sheet-close-btn" aria-label="Cerrar">
-        <i class="fa-solid fa-xmark"></i>
-      </button>
-    </div>
-    <div class="more-sheet-grid">${APPS_TOP.map(appTile).join("")}
-    </div>
-    ${NAV_GROUPS.map(
-      (g) => `
-    <h4 class="more-sheet-group">${g.label}</h4>
-    <div class="more-sheet-grid">${g.tabs.map(appTile).join("")}
-    </div>`
-    ).join("")}
-    <h4 class="more-sheet-group">Más</h4>
-    <div class="more-sheet-grid">
-      <a href="futbol" data-sport-switch="futbol">
-        <span class="more-app-icon"><i class="fa-solid fa-futbol"></i></span>
-        <span>Caimanes FC</span>
-      </a>
-      <a href="#/">
-        <span class="more-app-icon"><i class="fa-solid fa-shuffle"></i></span>
-        <span>Cambiar deporte</span>
-      </a>
-      <a href="https://www.instagram.com/caimanes.team/" target="_blank" rel="noopener noreferrer" id="more-tile-instagram" aria-label="Instagram del equipo">
-        <span class="more-app-icon"><i class="fa-brands fa-instagram"></i></span>
-        <span>Instagram</span>
-      </a>
-      <a href="https://www.youtube.com/@caimanesteam" target="_blank" rel="noopener noreferrer" aria-label="YouTube del equipo">
-        <span class="more-app-icon"><i class="fa-brands fa-youtube"></i></span>
-        <span>YouTube</span>
-      </a>
-      <a href="mailto:contacto@caimanes.team" aria-label="Correo del equipo">
-        <span class="more-app-icon"><i class="fa-solid fa-envelope"></i></span>
-        <span>Correo</span>
-      </a>
-      <button type="button" id="more-tile-theme">
-        <span class="more-app-icon"><i class="fa-solid fa-circle-half-stroke" id="more-tile-theme-icon"></i></span>
-        <span>Tema</span>
-      </button>
-      <a href="admin.html" id="more-tile-admin" hidden>
-        <span class="more-app-icon"><i class="fa-solid fa-user-gear"></i></span>
-        <span>Admin</span>
-      </a>
-      <a href="#/cuenta" id="more-tile-login" data-tab="cuenta">
-        <span class="more-app-icon"><i class="fa-solid fa-right-to-bracket"></i></span>
-        <span>Acceder</span>
-      </a>
-      <button type="button" id="more-tile-logout" hidden>
-        <span class="more-app-icon"><i class="fa-solid fa-right-from-bracket"></i></span>
-        <span>Cerrar sesión</span>
-      </button>
-    </div>
-  `;
-  moreSheet.querySelector("#more-sheet-close-btn").addEventListener("click", () => toggleMoreSheet(false));
-
-  // Cierra el menú de inmediato en vez de esperar a que signOut() (async)
-  // dispare el re-render por "caimanes:auth-changed" — mismo trato que el
-  // botón de cerrar sesión del header (ver wireAuthControl en js/auth.js).
-  moreSheet.querySelector("#more-tile-logout").addEventListener("click", () => {
-    toggleMoreSheet(false);
-    signOut();
+  buildMenuSheet(moreSheet, {
+    sport: "softbol",
+    home: APPS_TOP[0],
+    groups: NAV_GROUPS,
+    pickerHref: "#/",
+    socials: [
+      { href: "https://www.instagram.com/caimanes.team/", icon: "fa-brands fa-instagram", label: "Instagram" },
+      { href: "https://www.youtube.com/@caimanesteam", icon: "fa-brands fa-youtube", label: "YouTube" },
+      { href: "mailto:contacto@caimanes.team", icon: "fa-solid fa-envelope", label: "Correo" },
+    ],
+    onClose: () => toggleMoreSheet(false),
   });
 }
 
@@ -449,10 +387,9 @@ let booted = false;
 // scroll) justo después de abrirla.
 function render({ animate = false } = {}) {
   const myId = getCurrentPlayerId();
-  // Los 3 lugares donde puede aparecer "Mi Perfil" (nav de escritorio,
-  // barra de abajo, y ahora también el grid de "Más" — ver APPS_TOP
-  // arriba): mismo trato para los tres, oculto sin sesión.
-  for (const el of [miPerfilLink, bottomTabs.querySelector('[data-tab="mi-perfil"]'), moreSheet.querySelector('[data-tab="mi-perfil"]')]) {
+  // "Mi Perfil" en la nav de escritorio y la barra de abajo: oculto sin
+  // sesión (en el menú ☰ va en la tarjeta de cuenta, ver js/menu-sheet.js).
+  for (const el of [miPerfilLink, bottomTabs.querySelector('[data-tab="mi-perfil"]')]) {
     if (!el) continue;
     el.hidden = !myId;
     if (myId) el.href = `#/jugador/${myId}`;
@@ -462,13 +399,7 @@ function render({ animate = false } = {}) {
   // estado que ya calcula js/auth.js para el botón del header, nomás
   // reflejado aquí también. Sin Supabase configurado no hay cuentas de
   // ningún tipo, así que los tres se quedan ocultos siempre.
-  const session = SUPABASE_CONFIGURED && getSession();
-  const loginTile = moreSheet.querySelector("#more-tile-login");
-  const logoutTile = moreSheet.querySelector("#more-tile-logout");
-  const adminTile = moreSheet.querySelector("#more-tile-admin");
-  if (loginTile) loginTile.hidden = !SUPABASE_CONFIGURED || !!session;
-  if (logoutTile) logoutTile.hidden = !session;
-  if (adminTile) adminTile.hidden = !session || !isAdmin();
+  paintMenuAccount(moreSheet, { players: PLAYERS, onClose: () => toggleMoreSheet(false) });
 
   const route = currentRoute();
   toggleMoreSheet(false);
@@ -490,9 +421,7 @@ function render({ animate = false } = {}) {
     const active = t === "more" ? MORE_TAB_IDS.has(route.tab) : t === route.tab;
     el.classList.toggle("active", active);
   }
-  for (const link of moreSheet.querySelectorAll("a")) {
-    link.classList.toggle("active", link.dataset.tab === route.tab);
-  }
+  markMenuActive(moreSheet, route.tab);
 
   // El selector de deporte (#/) es pantalla completa: sin barra de juegos,
   // header ni footer (ver .is-sport-picker en css/styles.css).
