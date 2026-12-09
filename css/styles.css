@@ -1591,7 +1591,7 @@ main h3::before {
 }
 
 /* Switch de notificaciones en tu propio perfil (mountPushSwitch en
-   js/views/jugador.js). Mismo contorno de pastilla que los botones de arriba. */
+   js/views/jugador.js). Mismo contorno que el botón de Editar perfil. */
 .push-switch {
   display: flex;
   align-items: center;
@@ -1599,7 +1599,7 @@ main h3::before {
   gap: 12px;
   padding: 6px 8px 6px 14px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-btn);
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: 600;
