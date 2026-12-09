@@ -12082,3 +12082,298 @@ button.playlist-card-play {
 .sp-row-soon {
   border-radius: var(--radius-badge);
 }
+
+/* ---- Menú ☰ (js/menu-sheet.js): cuenta arriba, selector de deporte,
+   secciones en mosaicos y pie con redes + tema. Todo cabe en una pantalla
+   de celular. ---- */
+.more-sheet:not([hidden]) {
+  align-items: center;
+}
+
+.more-sheet:not([hidden]) > * {
+  width: min(100%, 720px);
+}
+
+.more-sheet .more-sheet-header {
+  height: 56px;
+  margin: 4px 0 12px;
+}
+
+/* El interruptor de tema flotante tapaba el final del menú: mientras está
+   abierto se esconde (el tema se cambia en el pie del menú). */
+body.menu-open .theme-switch {
+  display: none;
+}
+
+.menu-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.menu-account[hidden] {
+  display: none;
+}
+
+.menu-account:has(.menu-login) {
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.menu-login {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 13px;
+  border-radius: var(--radius-btn);
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.menu-me {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.menu-me-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--surface-alt);
+  color: var(--accent-text);
+}
+
+.menu-me-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.menu-me-text b {
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.menu-me-text small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-me.active .menu-me-text small {
+  color: var(--accent-text);
+}
+
+.menu-me-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.menu-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-btn);
+  background: none;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.menu-chip-btn i {
+  color: var(--accent-text);
+}
+
+.menu-sports {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-btn);
+  background: var(--surface);
+}
+
+.menu-sport {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 7px;
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.menu-sport.is-current {
+  background: var(--accent);
+  color: #fff;
+}
+
+.more-sheet .more-sheet-group {
+  margin: 18px 0 8px;
+}
+
+.menu-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+@media (min-width: 560px) {
+  .menu-tiles {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.menu-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 74px;
+  padding: 12px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  text-align: center;
+  text-decoration: none;
+  animation: menu-row-in 0.3s ease backwards;
+  transition: border-color 0.15s, transform 0.1s;
+}
+
+.menu-tile i {
+  color: var(--accent-text);
+  font-size: 1.2rem;
+}
+
+.menu-tile span {
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+
+.menu-tile:hover,
+.menu-tile.active {
+  border-color: var(--accent);
+}
+
+.menu-tile.active span {
+  color: var(--accent-text);
+}
+
+.menu-tile:active {
+  transform: scale(0.97);
+}
+
+.menu-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.menu-socials {
+  display: flex;
+  gap: 8px;
+}
+
+.menu-socials a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-btn);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1.05rem;
+  text-decoration: none;
+}
+
+.menu-socials a:hover {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.menu-theme {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-btn);
+  background: var(--surface);
+}
+
+.menu-theme button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 34px;
+  border: none;
+  border-radius: 7px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+:root[data-theme="light"] .menu-theme [data-set-theme="light"],
+:root[data-theme="eclipse"] .menu-theme [data-set-theme="eclipse"],
+:root:not([data-theme]) .menu-theme [data-set-theme="dark"] {
+  background: var(--accent);
+  color: #fff;
+}
