@@ -62,7 +62,7 @@ export function renderStandingsTable(container, standings, emptyMessage = "Todav
   // Compartir la tabla como imagen (solo la de la temporada en curso, ver
   // standingsFlyer en js/flyers.js).
   if (rank) {
-    const dateLabel = standings.updated ? `al ${formatDate(standings.updated).replace(/ de d{4}$/, "")}` : "";
+    const dateLabel = standings.updated ? `al ${formatDate(standings.updated).replace(/ de \d{4}$/, "")}` : "";
     const shareRow = document.createElement("div");
     shareRow.className = "share-flyer-row";
     shareRow.appendChild(
