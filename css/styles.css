@@ -3179,9 +3179,7 @@ main h3::before {
   color: var(--tie);
 }
 
-/* Chips de filtro rápido por posición en Roster — mismo código de color que
-   los pos-badge de abajo, pero como control clicable en vez de solo
-   indicador. */
+/* Chips de filtro rápido por posición en Roster. */
 .pos-filter-row {
   display: flex;
   flex-wrap: wrap;
@@ -3207,29 +3205,6 @@ main h3::before {
   color: #fff;
 }
 
-.pos-filter-chip[data-group="P"].active {
-  background: var(--pos-pitcher);
-  border-color: var(--pos-pitcher);
-  color: var(--bg);
-}
-
-.pos-filter-chip[data-group="C"].active {
-  background: var(--pos-catcher);
-  border-color: var(--pos-catcher);
-  color: var(--bg);
-}
-
-.pos-filter-chip[data-group="IF"].active {
-  background: var(--pos-infield);
-  border-color: var(--pos-infield);
-  color: var(--bg);
-}
-
-.pos-filter-chip[data-group="OF"].active {
-  background: var(--pos-outfield);
-  border-color: var(--pos-outfield);
-  color: var(--bg);
-}
 
 .pos-badge {
   display: inline-flex;
@@ -3248,41 +3223,8 @@ main h3::before {
   color: var(--muted);
 }
 
-.pos-badge-p {
-  border-color: var(--pos-pitcher);
-  color: var(--pos-pitcher);
-  background: rgba(74, 158, 255, 0.12);
-}
-
-.pos-badge-c {
-  border-color: var(--pos-catcher);
-  color: var(--pos-catcher);
-  background: rgba(168, 85, 247, 0.12);
-}
-
-.pos-badge-if {
-  border-color: var(--pos-infield);
-  color: var(--pos-infield);
-  background: rgba(226, 201, 63, 0.12);
-}
-
-.pos-badge-of {
-  border-color: var(--pos-outfield);
-  color: var(--pos-outfield);
-  background: rgba(63, 181, 111, 0.12);
-}
-
-.pos-badge-jd {
-  border-color: var(--pos-dh);
-  color: var(--pos-dh);
-  background: rgba(255, 140, 51, 0.12);
-}
-
-.pos-badge-special {
-  border-color: var(--pos-special);
-  color: var(--pos-special);
-  background: rgba(255, 111, 181, 0.12);
-}
+/* Todas las posiciones con el mismo color (las clases pos-badge-p/-c/-if/
+   -of/-jd/-special siguen en el HTML, ya sin estilo propio). */
 
 .avatar {
   display: inline-flex;
