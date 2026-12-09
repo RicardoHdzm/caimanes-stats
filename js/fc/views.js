@@ -30,8 +30,7 @@ import { getCurrentPlayerId, isAdmin } from "../auth.js";
 
 const POSITION_ORDER = ["POR", "DEF", "MED", "DEL"];
 
-// Avatar sin buscar foto en assets/players/ (esa carpeta es la del softbol):
-// la foto de data.js si hay, si no las iniciales/número.
+// Avatar: la foto que subió si hay, si no su número (o iniciales).
 const avatar = (p, size) => renderAvatar({ name: p.name, number: p.number, photo: p.photo }, size);
 
 function playerLink(id) {

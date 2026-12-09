@@ -1004,13 +1004,8 @@ export async function playerGameFlyer(player, game, format = "post", color) {
 
 // ---- Líderes de la temporada (Resumen, ver js/views/resumen.js) ----
 
-// Foto del jugador: primero la que subió él mismo (Supabase Storage, la
-// misma de todo el sitio); si no tiene, la de assets/players/ (.png o .jpg);
-// null si no hay ninguna. La
-// PNG (sin fondo) se entrega ya con el fondo de las fotos (rojo oscuro al
-// centro que se va a azul noche, como img.avatar[data-player] en
-// css/styles.css), en un canvas con naturalWidth/naturalHeight para que
-// drawSkewedPhoto la trate igual que una imagen.
+// Foto del jugador: la que subió él mismo (Supabase Storage, la misma de
+// todo el sitio); null si no tiene.
 async function loadPlayerPhoto(playerId) {
   const uploaded = (await getAvatarUrl(playerId).catch(() => null)) ?? PLAYERS.find((p) => p.id === playerId)?.avatar;
   if (uploaded) {
@@ -1019,38 +1014,7 @@ async function loadPlayerPhoto(playerId) {
     const img = await loadImage(`${uploaded}${uploaded.includes("?") ? "&" : "?"}cors=1`, { cors: true });
     if (img) return img;
   }
-  for (const ext of ["png", "jpg"]) {
-    const img = await loadImage(asset(`assets/players/${playerId}.${ext}`));
-    if (img) return ext === "png" ? withPhotoBackground(img) : img;
-  }
   return null;
-}
-
-const PHOTO_BG_STOPS = [
-  [0, "rgb(84, 19, 42)"],
-  [0.41, "rgb(58, 19, 37)"],
-  [0.56, "rgb(40, 20, 31)"],
-  [0.7, "rgb(27, 20, 32)"],
-  [0.86, "rgb(14, 21, 30)"],
-];
-
-function withPhotoBackground(img) {
-  const w = img.naturalWidth;
-  const h = img.naturalHeight;
-  const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  const cx = c.getContext("2d");
-  const gx = w * 0.5;
-  const gy = h * 0.38;
-  const g = cx.createRadialGradient(gx, gy, 0, gx, gy, Math.hypot(w * 0.5, h * 0.62));
-  for (const [at, color] of PHOTO_BG_STOPS) g.addColorStop(at, color);
-  cx.fillStyle = g;
-  cx.fillRect(0, 0, w, h);
-  cx.drawImage(img, 0, 0);
-  c.naturalWidth = w;
-  c.naturalHeight = h;
-  return c;
 }
 
 // `data`: { seasonLabel ("9na Temporada"), leaders: [{ label, value,
@@ -1250,7 +1214,7 @@ export async function standingsFlyer(data, format = "post", color) {
 // (`brand`, ver loadBrandAssets). Aquí no se leen datos de fútbol: todo
 // llega ya armado en `d`. `d.header`: { title, sub?, league? }.
 
-// Foto de un jugador de FC (personaje o la que subió, en Supabase): null si
+// Foto de un jugador de FC (la que subió, en Supabase): null si no tiene o
 // no carga.
 async function loadPhotoUrl(url) {
   if (!url) return null;

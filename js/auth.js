@@ -130,8 +130,7 @@ export function getOtherSportPlayer() {
     label: other === "futbol" ? "Fútbol" : "Sóftbol",
     id,
     href: `/${other}#/jugador/${encodeURIComponent(id)}`,
-    // Sóftbol: foto subida o la fija de assets/players (con el id);
-    // fútbol: su foto/personaje. Si nada carga, iniciales.
+    // La foto que subió en ese deporte; si no tiene, su número o iniciales.
     avatar: other === "softbol" ? { name, id, avatar: p?.avatar } : { name, photo: p?.photo },
   };
 }

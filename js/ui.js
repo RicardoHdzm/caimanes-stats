@@ -233,29 +233,10 @@ export function formatGameTime(timeStr) {
   return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
 }
 
-// Fotos de perfil: un archivo por jugador en assets/players/, con el ID del
-// jugador como nombre — assets/players/p12.png (o .jpg). No hay que tocar
-// data.js: si el archivo existe se usa, si no salen las iniciales. Se
-// intenta .png, luego .jpg, y si ninguno existe se cambia por el círculo de
-// iniciales (ver avatarFallback abajo). `player.photo` en data.js, si
-// está, sigue teniendo prioridad. La ruta se arma desde este archivo (no
-// desde la página) para que funcione igual en lineup/, que vive en una
-// subcarpeta.
-const PLAYER_PHOTO_EXTS = ["png", "jpg"];
-function playerPhotoUrl(playerId, ext) {
-  return new URL(`../assets/players/${playerId}.${ext}`, import.meta.url).href;
-}
-
-// Se llama desde el onerror del <img>: prueba la siguiente extensión y, si
-// ya no hay, pone las iniciales en su lugar.
+// Si la foto de un jugador no carga, se cambia por el círculo con su número
+// (o sus iniciales). Se llama desde el onerror del <img>.
 if (typeof window !== "undefined") {
   window.__avatarFallback = (img) => {
-    const next = Number(img.dataset.ext ?? 0) + 1;
-    if (next < PLAYER_PHOTO_EXTS.length && img.dataset.player) {
-      img.dataset.ext = String(next);
-      img.src = playerPhotoUrl(img.dataset.player, PLAYER_PHOTO_EXTS[next]);
-      return;
-    }
     img.onerror = null;
     const span = document.createElement("span");
     // Con número de jersey: el número (ver .avatar-number en styles.css);
@@ -276,8 +257,6 @@ function initialsOf(player) {
     .join("");
 }
 
-// Avatar de un jugador: su foto (player.photo, o la de assets/players/) y,
-// si no hay, un círculo con sus iniciales. `size` en px (default 40).
 // Nombre en dos renglones: nombre(s) arriba y apellido abajo (la última
 // palabra, igual que en el perfil). Para las tarjetas del Roster/Plantilla.
 export function twoLineName(name) {
@@ -286,6 +265,8 @@ export function twoLineName(name) {
   return last ? `${escapeHtml(words.join(" "))}<br>${escapeHtml(last)}` : escapeHtml(words[0] ?? "");
 }
 
+// Avatar de un jugador: la foto que subió y, si no tiene (o no carga), un
+// círculo con su número o sus iniciales. `size` en px (default 40).
 export function renderAvatar(player, size = 40) {
   const style = `width:${size}px;height:${size}px;font-size:${size * 0.4}px;`;
   const initials = initialsOf(player);
@@ -294,16 +275,10 @@ export function renderAvatar(player, size = 40) {
   const numberAttr = player.number ? ` data-number="${player.number}"` : "";
   const id = player.id ?? player.playerId;
   // La foto que subió el propio jugador (sóftbol: players.data.avatar, ver
-  // supabase/v4.sql). Si no carga, sigue con la fija de siempre
-  // (data-ext="-1": __avatarFallback pasa a la primera extensión).
-  if (player.avatar) {
-    return `<img class="avatar" src="${escapeHtml(player.avatar)}" alt="${alt}" style="${style}"${id ? ` data-player="${id}" data-ext="-1"` : ""} data-initials="${initials}"${numberAttr} onerror="window.__avatarFallback(this)">`;
-  }
-  if (player.photo) {
-    return `<img class="avatar" src="${player.photo}" alt="${alt}" style="${style}" data-initials="${initials}"${numberAttr} onerror="window.__avatarFallback(this)">`;
-  }
-  if (id) {
-    return `<img class="avatar" src="${playerPhotoUrl(id, PLAYER_PHOTO_EXTS[0])}" alt="${alt}" style="${style}" data-player="${id}" data-ext="0" data-initials="${initials}"${numberAttr} onerror="window.__avatarFallback(this)">`;
+  // supabase/v4.sql; fútbol: player.photo).
+  const photo = player.avatar || player.photo;
+  if (photo) {
+    return `<img class="avatar" src="${escapeHtml(photo)}" alt="${alt}" style="${style}"${id ? ` data-player="${id}"` : ""} data-initials="${initials}"${numberAttr} onerror="window.__avatarFallback(this)">`;
   }
   return player.number
     ? `<span class="avatar avatar-initials avatar-number" style="${style}">${player.number}</span>`

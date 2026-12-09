@@ -37,8 +37,8 @@ import { renderProfileEditor } from "../views/editar-perfil.js";
 import { SUPABASE_CONFIGURED } from "../supabase-config.js";
 
 // Cuentas del fútbol: la misma cuenta del sitio, ligada a un jugador de
-// FC_PLAYERS (accounts.fc_player_id) — independiente del sóftbol. Foto sin
-// buscar en assets/players/ (esa carpeta es la del sóftbol).
+// FC_PLAYERS (accounts.fc_player_id) — independiente del sóftbol, con su
+// propia foto.
 const fcAvatarPlayer = (p) => ({ name: p.name, number: p.number, photo: p.photo });
 configureAuth({
   sport: "futbol",
