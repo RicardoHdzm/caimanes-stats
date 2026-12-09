@@ -373,7 +373,8 @@ export function renderFcPartido(container, id) {
     }
   `;
   container.querySelector("[data-fc-share]").replaceWith(shareRow(() => (played ? shareResult(m) : shareNextMatch(m))));
-  if (played) renderFcMvpVote(container, m);
+  // Jugador del partido: solo con sesión (a petición expresa).
+  if (played && getSession()) renderFcMvpVote(container, m);
 }
 
 // ---- Voto del Jugador del partido (ver js/fc/votes.js) ----

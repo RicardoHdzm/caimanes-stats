@@ -464,11 +464,12 @@ export function renderJuegoDetalle(container, gameId) {
       ...(game.fielding ?? []).map((l) => l.playerId),
     ]);
     // Juego perdido: sin MVP (a petición expresa) — ni sección ni votación.
-    if (gameHasMvp(game)) renderMvpVote(container, game, participantIds, hero.querySelector("#mvp-badge-slot"), isLatestGame(game));
+    // MVP del equipo (y su badge en el hero): solo con sesión (a petición expresa).
+    if (getSession() && gameHasMvp(game)) renderMvpVote(container, game, participantIds, hero.querySelector("#mvp-badge-slot"), isLatestGame(game));
   }
 
   // Las estadísticas del juego (bateo, pitcheo...) solo con sesión iniciada,
-  // a petición expresa; el marcador y el MVP siguen públicos.
+  // a petición expresa; el marcador sigue público.
   if (requireSession(container, "Estadísticas del juego")) return;
 
   // Tablas en pestañas (a petición expresa: una tras otra, la página pasaba
