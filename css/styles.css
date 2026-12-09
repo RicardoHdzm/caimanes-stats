@@ -4643,6 +4643,12 @@ body.is-team-home .footer-sponsors-block {
   color: var(--text);
 }
 
+/* Hasta que fitSponsorLogo les da su tamaño (al cargar) no se muestran:
+   si no, se ve un instante cada logo a 48px de alto y luego se acomoda. */
+.footer-sponsor-logo:not([data-fitted]) {
+  visibility: hidden;
+}
+
 .footer-sponsor-logo {
   display: block;
   height: 48px;
@@ -4721,40 +4727,6 @@ body.is-team-home .footer-sponsors-block {
 
 .footer-legal a:hover {
   color: var(--accent-text);
-}
-
-/* Lugar del interruptor de tema cuando se acomoda en el pie (ver
-   dockThemeSwitch en js/footer.js); guarda su alto para que no brinque. */
-.footer-bottom {
-  width: 100%;
-}
-
-.footer-theme-slot {
-  align-self: flex-end;
-  min-height: 34px;
-  margin-top: 8px;
-}
-
-/* En escritorio, a la derecha a la altura del legal (a petición expresa). */
-@media (min-width: 641px) {
-  .footer-bottom {
-    position: relative;
-    width: 100%;
-  }
-
-  .footer-theme-slot {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    margin: 0;
-  }
-}
-
-body .footer .theme-switch.theme-switch--docked {
-  display: block;
-  position: relative;
-  inset: auto;
-  box-shadow: none;
 }
 
 @media (max-width: 640px) {
@@ -6944,12 +6916,11 @@ a.home-sponsor-card:hover {
   box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.55);
 }
 
-/* En celular el minireproductor va a lo ancho abajo: el interruptor se
-   esconde mientras suena (sigue en el menú ☰). */
-@media (max-width: 899px) {
-  body.mini-player-open .theme-switch {
-    display: none;
-  }
+/* Con el minireproductor abierto (abajo a la derecha, o a lo ancho en
+   celular) el interruptor se queda a la derecha pero se sube justo encima
+   de él (--mini-player-h lo pone js/miniplayer.js). */
+body.mini-player-open .theme-switch {
+  bottom: calc(12px + var(--mini-player-h, 0px) + 10px + env(safe-area-inset-bottom, 0px));
 }
 
 /* En el selector de deporte (#/) no va: esa pantalla siempre es oscura. */
@@ -6958,12 +6929,10 @@ body.is-sport-picker .theme-switch {
   display: none;
 }
 
-/* En escritorio el minireproductor ocupa la esquina inferior derecha:
-   mientras suena, el interruptor se pasa a la izquierda. */
 @media (min-width: 900px) {
   body.mini-player-open .theme-switch {
-    right: auto;
-    left: calc(16px + env(safe-area-inset-left, 0px));
+    right: 24px;
+    bottom: calc(24px + var(--mini-player-h, 0px) + 12px);
   }
 }
 

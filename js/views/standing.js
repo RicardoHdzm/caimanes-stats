@@ -1,5 +1,6 @@
-import { STANDINGS, TEAM } from "../data.js";
+import { STANDINGS, TEAM, CURRENT_SEASON } from "../data.js";
 import { heading, renderSortableTable, renderGlossary } from "../ui.js";
+import { openFlyer, shareButton, standingsFlyer } from "../flyers.js";
 
 function formatDate(dateStr) {
   const date = new Date(`${dateStr}T00:00:00`);
@@ -54,8 +55,26 @@ export function renderStandingsTable(container, standings, emptyMessage = "Todav
   if (standings.updated) {
     const p = document.createElement("p");
     p.className = "subtitle";
-    p.textContent = `Como la publicó la liga al ${formatDate(standings.updated)}.`;
+    p.textContent = rank ? `Actualizada al ${formatDate(standings.updated)}.` : `Como la publicó la liga al ${formatDate(standings.updated)}.`;
     container.appendChild(p);
+  }
+
+  // Compartir la tabla como imagen (solo la de la temporada en curso, ver
+  // standingsFlyer en js/flyers.js).
+  if (rank) {
+    const dateLabel = standings.updated ? `al ${formatDate(standings.updated).replace(/ de d{4}$/, "")}` : "";
+    const shareRow = document.createElement("div");
+    shareRow.className = "share-flyer-row";
+    shareRow.appendChild(
+      shareButton(() =>
+        openFlyer(
+          (format, color) => standingsFlyer({ dateLabel, teams }, format, color),
+          `standing-temporada-${CURRENT_SEASON}${standings.updated ? `-${standings.updated}` : ""}`,
+          "Tabla de posiciones — Caimanes de Villas"
+        )
+      )
+    );
+    container.appendChild(shareRow);
   }
 
   const columns = [

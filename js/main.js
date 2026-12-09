@@ -1,6 +1,6 @@
 import { initAppRefresh } from "./app-refresh.js";
 import { TEAM, SCHEDULE, PLAYERS, ROSTER, SPONSORS } from "./data.js";
-import { paintFooterNav, paintFooterSponsors, paintFooterSeason, setFooterHome, dockThemeSwitch } from "./footer.js";
+import { paintFooterNav, paintFooterSponsors, paintFooterSeason, setFooterHome } from "./footer.js";
 import { renderHome } from "./views/home.js";
 import { renderSportPicker } from "./views/sports.js";
 import { renderResumen } from "./views/resumen.js";
@@ -132,7 +132,6 @@ document.getElementById("footer-year").textContent = new Date().getFullYear();
 
 // "Inicio" encabeza la primera columna (igual que en el pie de FC).
 paintFooterNav(NAV_GROUPS.map((g, i) => [...(i === 0 ? [APPS_TOP[0]] : []), ...g.tabs].map((t) => ({ label: t.label, href: t.route }))));
-dockThemeSwitch();
 
 function renderNotFound(container) {
   container.innerHTML = `

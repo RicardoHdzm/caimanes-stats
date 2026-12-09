@@ -25,7 +25,7 @@ export function paintFooterSponsors(list) {
   el.hidden = !list.length;
   el.innerHTML = list
     .map((s) => {
-      const img = `<img class="footer-sponsor-logo" src="${escapeHtml(s.logo)}" alt="${escapeHtml(s.name)}" loading="lazy">`;
+      const img = `<img class="footer-sponsor-logo" src="${escapeHtml(s.logo)}" alt="${escapeHtml(s.name)}">`;
       return s.url ? `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${img}</a>` : `<span>${img}</span>`;
     })
     .join("");
@@ -39,25 +39,6 @@ export function paintFooterSeason(text) {
   const el = document.getElementById("season-label");
   el.textContent = text;
   el.hidden = !text;
-}
-
-// El interruptor de tema flota en la esquina; al llegar al final de la
-// página se acomoda dentro del pie (junto al legal) para no taparlo, y al
-// subir vuelve a flotar. Se mueve el mismo botón (conserva su listener).
-export function dockThemeSwitch() {
-  const toggle = document.getElementById("theme-toggle");
-  const slot = document.getElementById("footer-theme-slot");
-  const bottom = document.querySelector(".footer-bottom");
-  if (!toggle || !slot || !bottom || !("IntersectionObserver" in window)) return;
-  const home = document.createComment("theme-toggle");
-  toggle.before(home);
-  new IntersectionObserver(([entry]) => {
-    const docked = entry.isIntersecting;
-    if (docked === toggle.classList.contains("theme-switch--docked")) return;
-    toggle.classList.toggle("theme-switch--docked", docked);
-    if (docked) slot.appendChild(toggle);
-    else home.after(toggle);
-  }).observe(bottom);
 }
 
 // En la portada del equipo el pie no repite los patrocinadores.

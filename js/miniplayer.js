@@ -85,6 +85,13 @@ function ensureRoot() {
   root.setAttribute("aria-label", "Reproductor");
   root.hidden = true;
   document.body.appendChild(root);
+  // Alto del reproductor en --mini-player-h: el interruptor de tema se sube
+  // justo encima de él (ver body.mini-player-open .theme-switch).
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(() => {
+      document.documentElement.style.setProperty("--mini-player-h", `${root.offsetHeight}px`);
+    }).observe(root);
+  }
   root.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-mp]");
     if (!btn) return;

@@ -1142,6 +1142,62 @@ export async function powerRankingFlyer(data, format = "post", color) {
   return canvas;
 }
 
+// ---- Tabla de posiciones (Standing, ver js/views/standing.js) ----
+
+// `data`: { dateLabel ("al 9 de diciembre"), teams } — los equipos ya
+// ordenados (rankedTeams), con pos, JJ, JG, JE, JP, CF, CC, DIF y `us`. Cada
+// renglón: lugar, equipo y los números; el de Caimanes resaltado en rojo.
+// El alto de los renglones se ajusta a cuántos equipos haya.
+export async function standingsFlyer(data, format = "post", color) {
+  const { canvas, ctx, story, CH, logo, sponsors } = await newFlyer(format, color);
+  drawHeader(ctx, logo, story, { title: seasonTitle(), sub: data.dateLabel?.toUpperCase(), league: seasonLeague() });
+
+  bigTitle(ctx, "STANDING", 345, 170);
+
+  const teams = data.teams.slice(0, 20);
+  const left = 80;
+  const right = W - 80;
+  const cols = ["JJ", "JG", "JE", "JP", "CF", "CC", "DIF"];
+  const colW = 70;
+  const colX = (i) => right - 20 - (cols.length - 1 - i) * colW - colW / 2;
+  const nameX = left + 96;
+  const nameMax = colX(0) - colW / 2 - 16 - nameX;
+
+  // Encabezado de las columnas.
+  const headY = 412;
+  text(ctx, "EQUIPO", nameX, headY, { size: 22, color: P.muted, weight: 700, align: "left" });
+  cols.forEach((c, i) => text(ctx, c, colX(i), headY, { size: 22, color: P.muted, weight: 700 }));
+
+  const top = 428;
+  const bottom = FOOTER_TOP - 20;
+  const gap = 5;
+  const rowH = Math.min(58, (bottom - top) / Math.max(teams.length, 1));
+  const size = Math.min(30, Math.round(rowH * 0.6));
+  teams.forEach((t, i) => {
+    const y = top + i * rowH;
+    const h = rowH - gap;
+    const mid = y + h / 2;
+    roundRect(ctx, left, y, right - left, h, 10);
+    ctx.fillStyle = t.us ? rgba(P.accent, P.light ? 0.16 : 0.3) : P.tint(i % 2 === 0 ? 0.07 : 0.04);
+    ctx.fill();
+    if (t.us) {
+      ctx.strokeStyle = P.accent;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+    jerseyText(ctx, String(t.pos), left + 48, mid + size * 0.42, { size: Math.round(size * 1.05), color: t.us || t.pos === 1 ? P.accentText : P.text, shadow: false, maxWidth: 70 });
+    text(ctx, (t.team ?? "").toUpperCase(), nameX, mid + size * 0.36, { size, italic: true, align: "left", maxWidth: nameMax, color: P.text });
+    cols.forEach((c, j) => {
+      const v = c === "DIF" ? (t.DIF > 0 ? `+${t.DIF}` : String(t.DIF ?? 0)) : String(t[c] ?? 0);
+      const col = c === "DIF" ? (t.DIF > 0 ? "#3fb56f" : t.DIF < 0 ? P.accentText : P.muted) : c === "JG" ? P.text : P.muted;
+      text(ctx, v, colX(j), mid + size * 0.34, { size: Math.round(size * 0.9), weight: c === "JG" ? 700 : 600, color: col, maxWidth: colW - 6 });
+    });
+  });
+
+  drawFooter(ctx, sponsors, CH);
+  return canvas;
+}
+
 // ---- Estado de pago (Admin, ver js/admin-dues.js) ----
 
 const DUES_COLORS = { paid: "#3fb56f" };
