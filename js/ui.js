@@ -113,7 +113,7 @@ export function renderSortableTable(container, { columns, rows, defaultSort, def
         tr.addEventListener("click", () => onRowClick(row));
       }
       const extra = rowClass?.(row);
-      if (extra) tr.classList.add(extra);
+      if (extra) tr.classList.add(...extra.split(" ").filter(Boolean));
       tbody.appendChild(tr);
     }
     if (rows.length === 0) {
