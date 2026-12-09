@@ -4,7 +4,7 @@
 // (#/power-ranking), Caimavlogs (#/caimavlogs) y Wallpapers (#/wallpapers).
 // Todo sale de js/fc/data.js; las temporadas y la liguilla, de `season` y
 // `round` de cada partido.
-import { FC_PLAYERS, FC_MATCHES, FC_STANDINGS, FC_STANDINGS_HISTORY, FC_POSITIONS } from "./data.js";
+import { FC_PLAYERS, FC_MATCHES, FC_STANDINGS, FC_STANDINGS_HISTORY } from "./data.js";
 import {
   playedMatches,
   upcomingMatches,
@@ -12,7 +12,6 @@ import {
   playerStats,
   matchResult,
   matchSeason,
-  matchMvp,
   currentSeason,
   seasonsList,
   currentStreak,
@@ -183,10 +182,6 @@ function renderSeasonCards(container, season, { final = false } = {}) {
 export function renderFcResumen(container) {
   heading(container, "Resumen de temporada");
   const season = currentSeason();
-  const sub = document.createElement("p");
-  sub.className = "subtitle";
-  sub.textContent = seasonTitle(season);
-  container.appendChild(sub);
   if (!playedMatches(season).length && !upcomingMatches().length) {
     container.insertAdjacentHTML("beforeend", emptyState("fa-chart-line", "El resumen se arma solo en cuanto se juegue el primer partido."));
     return;
@@ -275,7 +270,7 @@ export function renderFcRecords(container) {
           value: plural(r.run.count, ...r.unit),
           detail:
             r.run.count > 1
-              ? `del ${escapeHtml(fmtDate(r.run.from.date, { day: "numeric", month: "short" }))} al ${escapeHtml(fmtDate(r.run.to.date, { day: "numeric", month: "short", year: "numeric" }))}`
+              ? `del ${escapeHtml(fmtDate(r.run.from.date, { day: "numeric", month: "short", ...(r.run.from.date.slice(0, 4) !== r.run.to.date.slice(0, 4) ? { year: "numeric" } : {}) }))} al ${escapeHtml(fmtDate(r.run.to.date, { day: "numeric", month: "short", year: "numeric" }))}`
               : vsLine(r.run.to),
         })
       )
@@ -598,6 +593,3 @@ export function renderFcWallpapers(container) {
     });
   });
 }
-
-// Posición en palabras (para quien quiera reusar).
-export const positionLabel = (pos) => FC_POSITIONS[pos] ?? pos ?? "";

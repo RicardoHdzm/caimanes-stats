@@ -11203,6 +11203,18 @@ body.is-sport-picker main {
   font-size: var(--text-sm);
 }
 
+/* Partido de liguilla: etiqueta dorada en la línea de datos. */
+.fc-round-tag {
+  color: var(--gold, #f5b942);
+  font-weight: 700;
+}
+
+/* Video del partido (vlogUrl), debajo del marcador. */
+.fc-match-vlog {
+  max-width: 760px;
+  margin: 16px auto 8px;
+}
+
 .fc-match-cols {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));

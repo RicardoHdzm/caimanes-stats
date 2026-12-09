@@ -33,6 +33,17 @@ function markup() {
           <label>Hora (opcional)<input type="time" name="time" /></label>
           <label class="admin-span-2">Rival<input type="text" name="opponent" required /></label>
           <label class="admin-span-2">Cancha (opcional)<input type="text" name="venue" /></label>
+          <label>Temporada<input type="number" name="season" min="1" /></label>
+          <label>Liguilla (opcional)
+            <select name="round">
+              <option value="">— Temporada regular —</option>
+              <option>Octavos de final</option>
+              <option>Cuartos de final</option>
+              <option>Semifinal</option>
+              <option>Final</option>
+            </select>
+          </label>
+          <label class="admin-span-2">Video de YouTube (opcional)<input type="url" name="vlogUrl" placeholder="https://youtu.be/…" /></label>
         </div>
       </fieldset>
       <fieldset class="admin-fieldset">
@@ -44,7 +55,7 @@ function markup() {
               <option value="no">No todavía</option>
             </select>
           </label>
-          <label>MVP (opcional)
+          <label>MVP (opcional; sin él, lo votan los jugadores)
             <select name="mvp" data-fc-mvp></select>
           </label>
           <label data-fc-score>Goles nosotros<input type="number" name="goalsFor" min="0" /></label>
@@ -171,6 +182,10 @@ export function createFcMatchesEditor(container, { run }) {
     field("opponent").value = m.opponent ?? "";
     field("venue").value = m.venue ?? "";
     field("matchday").value = m.matchday ?? "";
+    // Partido nuevo: la temporada del más reciente (o la 1ª).
+    field("season").value = m.season ?? (row ? 1 : Math.max(1, ...rows.map((r) => Number(r.data.season) || 1)));
+    field("round").value = m.round ?? "";
+    field("vlogUrl").value = m.vlogUrl ?? "";
     const played = m.goalsFor != null && m.goalsAgainst != null;
     playedSel.value = row && !played ? "no" : "yes";
     field("goalsFor").value = m.goalsFor ?? "";
@@ -266,6 +281,13 @@ export function createFcMatchesEditor(container, { run }) {
     };
     if (mvp) data.mvp = mvp;
     else delete data.mvp;
+    data.season = toInt(field("season").value) || 1;
+    const round = field("round").value;
+    if (round) data.round = round;
+    else delete data.round;
+    const vlogUrl = field("vlogUrl").value.trim();
+    if (vlogUrl) data.vlogUrl = vlogUrl;
+    else delete data.vlogUrl;
     return { id, data, existing };
   }
 

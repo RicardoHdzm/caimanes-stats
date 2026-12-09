@@ -409,11 +409,9 @@ function renderFcMvpVote(container, m) {
     const { counts } = tally(m);
     const mineVote = myVote(m);
     const winner = open ? null : matchMvp(m);
-    hint.textContent = open
-      ? canVote
-        ? "Toca a quien merece ser el jugador del partido. El resultado sale cuando se juegue el siguiente."
-        : "Votan los jugadores que jugaron este partido. El resultado sale cuando se juegue el siguiente."
-      : "La votación de este partido ya cerró.";
+    // Como en el sóftbol: el aviso solo sale cuando la votación ya cerró.
+    hint.hidden = open;
+    hint.textContent = "La votación de este partido ya cerró.";
     grid.innerHTML = ids
       .map((id) => {
         const p = findPlayer(id);
