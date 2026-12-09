@@ -5320,6 +5320,14 @@ body.is-team-home .footer-sponsors-block {
 
 /* ---- Flyers para compartir en redes (ver js/flyers.js) ---- */
 
+/* Compartir (imágenes y juegos) solo con sesión iniciada, a petición expresa
+   — js/auth.js pone html[data-signed-in]. */
+html:not([data-signed-in]) .share-flyer-btn,
+html:not([data-signed-in]) .share-flyer-row,
+html:not([data-signed-in]) [data-share-game] {
+  display: none !important;
+}
+
 .share-flyer-row {
   display: flex;
   justify-content: flex-end;

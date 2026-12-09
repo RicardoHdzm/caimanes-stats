@@ -4,7 +4,7 @@
 // Lectura pública; subirla exige sesión y ser ese jugador (políticas en
 // supabase/schema.sql y v3.sql). Sin importar datos de ningún deporte, para
 // que lo usen los dos sitios.
-import { getClient } from "./auth.js";
+import { getClient, getSession } from "./auth.js";
 
 // Un reintento con pausa: en el campo la señal es intermitente.
 async function withRetry(fn) {
@@ -21,7 +21,9 @@ async function withRetry(fn) {
 // error de red no se cachea.
 const cache = new Map();
 
+// Sin sesión, null: las fotos solo las ven los jugadores (a petición expresa).
 export async function getAvatarUrl(key) {
+  if (!getSession()) return null;
   if (cache.has(key)) return cache.get(key);
   const client = getClient();
   if (!client) return null;

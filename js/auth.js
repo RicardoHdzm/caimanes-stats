@@ -13,7 +13,7 @@
 // (fútbol). Cada página dice en cuál está con configureAuth() — este módulo
 // no importa los datos de ningún deporte.
 import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_CONFIGURED } from "./supabase-config.js";
-import { renderAvatar } from "./ui.js";
+import { renderAvatar, setPhotosVisible } from "./ui.js";
 
 // sport: "softbol" | "futbol"; players: la lista de jugadores de ese
 // deporte; profileHref(id): link a su perfil; avatarPlayer(p): lo que se le
@@ -91,6 +91,10 @@ export function getAccount() {
 // Le avisa a js/main.js que algo cambió, para que vuelva a pintar la vista
 // actual con el estado nuevo. También repinta el botón del header.
 function notifyChange() {
+  // Lo que solo ven los jugadores: fotos de perfil (renderAvatar) y botones
+  // de compartir (html[data-signed-in] en css/styles.css).
+  setPhotosVisible(!!session);
+  document.documentElement.toggleAttribute("data-signed-in", !!session);
   renderAuthControl();
   window.dispatchEvent(new CustomEvent("caimanes:auth-changed"));
 }

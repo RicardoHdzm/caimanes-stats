@@ -265,8 +265,15 @@ export function twoLineName(name) {
   return last ? `${escapeHtml(words.join(" "))}<br>${escapeHtml(last)}` : escapeHtml(words[0] ?? "");
 }
 
-// Avatar de un jugador: la foto que subió y, si no tiene (o no carga), un
-// círculo con su número o sus iniciales. `size` en px (default 40).
+// Las fotos que suben los jugadores solo se ven con sesión iniciada (a
+// petición expresa). js/auth.js lo prende/apaga al cambiar la sesión.
+let photosVisible = false;
+export function setPhotosVisible(on) {
+  photosVisible = !!on;
+}
+
+// Avatar de un jugador: la foto que subió y, si no tiene (o no carga, o no
+// hay sesión), un círculo con su número o sus iniciales. `size` en px.
 export function renderAvatar(player, size = 40) {
   const style = `width:${size}px;height:${size}px;font-size:${size * 0.4}px;`;
   const initials = initialsOf(player);
@@ -276,7 +283,7 @@ export function renderAvatar(player, size = 40) {
   const id = player.id ?? player.playerId;
   // La foto que subió el propio jugador (sóftbol: players.data.avatar, ver
   // supabase/v4.sql; fútbol: player.photo).
-  const photo = player.avatar || player.photo;
+  const photo = photosVisible ? player.avatar || player.photo : null;
   if (photo) {
     return `<img class="avatar" src="${escapeHtml(photo)}" alt="${alt}" style="${style}"${id ? ` data-player="${id}"` : ""} data-initials="${initials}"${numberAttr} onerror="window.__avatarFallback(this)">`;
   }
