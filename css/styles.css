@@ -2430,6 +2430,104 @@ main h3::before {
 
 /* ---- Playoffs (js/views/playoffs.js) ---- */
 
+/* Llave de cuartos de final (los primeros 8 del standing). */
+.po-bracket-title .po-badge {
+  margin-left: 6px;
+  background: color-mix(in srgb, var(--accent) 15%, var(--surface-alt));
+  color: var(--accent-text);
+  vertical-align: middle;
+}
+
+.po-bracket {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  margin-bottom: 26px;
+}
+
+.po-match {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.po-match.has-us {
+  border-color: var(--accent);
+}
+
+.po-team {
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+}
+
+.po-team + .po-team {
+  border-top: 1px solid var(--border);
+}
+
+.po-team.is-us {
+  background: rgba(191, 15, 53, 0.1);
+}
+
+.po-seed {
+  font-family: var(--font-jersey);
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--muted);
+  text-align: center;
+}
+
+.po-name {
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.po-team.is-us .po-name {
+  color: var(--accent-text);
+}
+
+.po-rec {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Standing: los que clasifican a playoffs (ver renderStandingsTable). */
+.stats-table tbody tr.standings-in td.sticky-col-first {
+  box-shadow: inset 3px 0 0 var(--win);
+}
+
+.stats-table tbody tr.standings-us.standings-in td.sticky-col-first {
+  box-shadow: inset 3px 0 0 var(--win), inset 6px 0 0 var(--accent);
+}
+
+.stats-table tbody tr.standings-cutoff td {
+  border-bottom: 2px dashed var(--win);
+}
+
+.standings-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.standings-legend-mark {
+  width: 14px;
+  height: 0;
+  border-top: 2px dashed var(--win);
+}
+
 .playoff-season-status {
   display: inline-flex;
   align-items: center;
@@ -7972,6 +8070,11 @@ body.is-sport-picker .theme-switch {
 }
 
 /* ---- Medallas al frente ---- */
+/* Su display: flex le ganaba a [hidden] (se veía el recuadro vacío). */
+.profile-medal-strip[hidden] {
+  display: none;
+}
+
 .profile-medal-strip {
   display: flex;
   align-items: center;

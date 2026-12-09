@@ -26,7 +26,7 @@ import {
   ordinalTemporada,
 } from "../ui.js";
 import { renderTrendChart } from "../charts.js";
-import { getCurrentPlayerId, isAdmin, getSession, requireSession } from "../auth.js";
+import { getCurrentPlayerId, isAdmin, getSession } from "../auth.js";
 import { playerProfile, getDuesForPlayer, getAvatarUrl, getMvpVotes } from "../db.js";
 import { DEFENSE_POSITIONS } from "../lineup.js";
 import { renderLockedComparison } from "./comparar.js";
@@ -890,10 +890,11 @@ export function renderJugadorDetalle(container, playerId) {
   container.appendChild(medalStrip);
 
   // ---- Pestañas: Temporada | Juego por juego | Medallas ----
+  // Sin sesión no hay pestaña de Medallas (solo las ven los jugadores).
   const PANES = [
     { id: "temporada", label: "Temporada" },
     { id: "juegos", label: "Juego por juego" },
-    { id: "medallas", label: "Medallas" },
+    ...(getSession() ? [{ id: "medallas", label: "Medallas" }] : []),
   ];
   const tabsBar = document.createElement("div");
   tabsBar.className = "profile-tabs";
@@ -915,11 +916,10 @@ export function renderJugadorDetalle(container, playerId) {
   );
   const paneSeason = panes.temporada;
   const paneGames = panes.juegos;
-  // Medallas solo con sesión iniciada (a petición expresa): sin ella la
-  // pestaña muestra el aviso y todo lo de abajo se arma en un elemento suelto
-  // que no se ve; la tira de medallas de arriba tampoco sale.
-  const paneMedals = getSession() ? panes.medallas : document.createElement("div");
-  if (!getSession()) requireSession(panes.medallas, "Medallas");
+  // Medallas solo con sesión iniciada (a petición expresa): sin ella no hay
+  // pestaña, todo lo de abajo se arma en un elemento suelto que no se ve y
+  // la tira de medallas de arriba tampoco sale.
+  const paneMedals = panes.medallas ?? document.createElement("div");
   function showPane(id) {
     for (const btn of tabsBar.querySelectorAll(".profile-tab")) {
       const on = btn.dataset.pane === id;

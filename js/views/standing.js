@@ -32,6 +32,15 @@ export function currentLeaguePosition() {
   return us ? { pos: us.pos, teams: teams.length } : { pos: TEAM.leaguePosition, teams: TEAM.leagueTeams };
 }
 
+// Cuántos clasifican a playoffs: los primeros 8 del standing (TEAM.playoffTeams
+// en Datos si algún día cambia). Ver la llave en js/views/playoffs.js.
+export const playoffTeamsCount = () => Number(TEAM.playoffTeams) || 8;
+
+// Los clasificados de la temporada en curso, en orden (1.º, 2.º...).
+export function playoffSeeds() {
+  return rankedTeams(STANDINGS).slice(0, playoffTeamsCount());
+}
+
 const signed = (n) => (n > 0 ? `+${n}` : String(n));
 
 // La tabla en sí, sin el <h2> — exportada para que "Temporadas anteriores"
@@ -92,13 +101,23 @@ export function renderStandingsTable(container, standings, emptyMessage = "Todav
   const tableEl = document.createElement("div");
   container.appendChild(tableEl);
 
+  // Temporada en curso: los que hoy clasifican a playoffs llevan una barra
+  // verde y una línea punteada debajo del último (ver .standings-in).
+  const cut = rank && teams.length > playoffTeamsCount() ? playoffTeamsCount() : 0;
   renderSortableTable(tableEl, {
     columns,
     rows: teams,
     defaultSort: "pos",
     defaultDir: 1,
-    rowClass: (row) => (row.us ? "standings-us" : ""),
+    rowClass: (row) =>
+      [row.us ? "standings-us" : "", cut && row.pos <= cut ? "standings-in" : "", cut && row.pos === cut ? "standings-cutoff" : ""].filter(Boolean).join(" "),
   });
+  if (cut) {
+    container.insertAdjacentHTML(
+      "beforeend",
+      `<p class="standings-legend"><span class="standings-legend-mark" aria-hidden="true"></span> Clasifican a playoffs (los primeros ${cut})</p>`
+    );
+  }
 
   renderGlossary(container, columns);
 }

@@ -761,10 +761,11 @@ export function renderFcJugador(container, id) {
   container.appendChild(medalStrip);
 
   // ---- Pestañas: Temporada | Partido por partido | Medallas ----
+  // Sin sesión no hay pestaña de Medallas (solo las ven los jugadores).
   const PANES = [
     { id: "temporada", label: "Temporada" },
     { id: "partidos", label: "Partido por partido" },
-    { id: "medallas", label: "Medallas" },
+    ...(getSession() ? [{ id: "medallas", label: "Medallas" }] : []),
   ];
   const tabsBar = document.createElement("div");
   tabsBar.className = "profile-tabs";
@@ -805,7 +806,7 @@ export function renderFcJugador(container, id) {
   // botón a la guía de medallas de fútbol (#/medallas/<id>).
   const guideBtn = `<a href="#/medallas/${encodeURIComponent(p.id)}" class="medallero-guide-btn">Guía de medallas</a>`;
   if (!getSession()) {
-    requireSession(panes.medallas, "Medallas");
+    // Sin pestaña de Medallas: nada que pintar.
   } else if (medals.length) {
     const card = document.createElement("div");
     card.className = "leader-card player-standalone-card medallero-card";

@@ -1,6 +1,7 @@
 import { PLAYOFFS, CURRENT_SEASON } from "../data.js";
 import { playoffSeasonStatus, gameResult } from "../stats.js";
-import { heading } from "../ui.js";
+import { heading, escapeHtml } from "../ui.js";
+import { playoffSeeds } from "./standing.js";
 
 // "2026-09-15" -> "Martes 15 de septiembre". Mismo truco que ya usan
 // js/views/resumen.js y js/views/juego.js (T00:00:00 evita que el string
@@ -68,13 +69,51 @@ export function renderPlayoffEntry(container, entry) {
   }
 }
 
+// La llave: los primeros 8 del standing, 1.º vs 8.º, 2.º vs 7.º, 3.º vs 6.º
+// y 4.º vs 5.º. Acomodados para que los que se cruzan en semifinal queden
+// juntos (1-8 con 4-5, 2-7 con 3-6). Mientras no empiecen los playoffs es
+// cómo quedaría si la temporada terminara hoy.
+function renderBracket(container, started) {
+  const seeds = playoffSeeds();
+  if (seeds.length < 2) return;
+  const n = seeds.length;
+  const pairs = [];
+  for (let i = 0; i < Math.floor(n / 2); i++) pairs.push([seeds[i], seeds[n - 1 - i]]);
+  // Orden de llave (para 8: 1-8, 4-5, 2-7, 3-6).
+  const order = n === 8 ? [0, 3, 1, 2] : pairs.map((_, i) => i);
+
+  const teamRow = (t) => `
+    <div class="po-team${t.us ? " is-us" : ""}">
+      <span class="po-seed">${t.pos}</span>
+      <span class="po-name">${escapeHtml(t.team)}</span>
+      <span class="po-rec">${t.JG}-${t.JP}${t.JE ? `-${t.JE}` : ""}</span>
+    </div>`;
+
+  const h3 = document.createElement("h3");
+  h3.className = "po-bracket-title";
+  h3.innerHTML = `Cuartos de final${started ? "" : ' <span class="badge po-badge">Si terminara hoy</span>'}`;
+  container.appendChild(h3);
+
+  const grid = document.createElement("div");
+  grid.className = "po-bracket";
+  grid.innerHTML = order
+    .map((i) => {
+      const [a, b] = pairs[i];
+      return `<div class="po-match${a.us || b.us ? " has-us" : ""}">${teamRow(a)}${teamRow(b)}</div>`;
+    })
+    .join("");
+  container.appendChild(grid);
+}
+
 export function renderPlayoffs(container) {
   heading(container, "Playoffs");
 
   // Solo la temporada actual — un playoff de una temporada pasada se ve
   // desde "Temporadas anteriores" (js/views/temporadas.js), no aquí.
   const entry = PLAYOFFS.find((p) => p.season === CURRENT_SEASON);
-  if (!entry || entry.rounds.length === 0) {
+  const started = !!entry && entry.rounds.length > 0;
+  renderBracket(container, started);
+  if (!started) {
     const p = document.createElement("p");
     p.className = "subtitle";
     p.textContent = "Todavía no llegamos a playoffs esta temporada… pero ahí vamos.";
