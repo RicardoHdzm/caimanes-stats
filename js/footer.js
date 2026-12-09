@@ -8,8 +8,11 @@ import { escapeHtml } from "./ui.js";
 import { fitSponsorLogo } from "./sponsors.js";
 
 // `columns`: [[{ label, href }]] — cada arreglo es una columna de links.
+// Si todas las columnas traen un solo link (FC), van juntos en una fila.
 export function paintFooterNav(columns) {
-  document.getElementById("footer-nav").innerHTML = columns
+  const nav = document.getElementById("footer-nav");
+  nav.classList.toggle("footer-nav--row", columns.every((c) => c.length === 1));
+  nav.innerHTML = columns
     .map((col) => `<div class="footer-col">${col.map((l) => `<a href="${l.href}">${escapeHtml(l.label)}</a>`).join("")}</div>`)
     .join("");
 }
@@ -36,6 +39,25 @@ export function paintFooterSeason(text) {
   const el = document.getElementById("season-label");
   el.textContent = text;
   el.hidden = !text;
+}
+
+// El interruptor de tema flota en la esquina; al llegar al final de la
+// página se acomoda dentro del pie (junto al legal) para no taparlo, y al
+// subir vuelve a flotar. Se mueve el mismo botón (conserva su listener).
+export function dockThemeSwitch() {
+  const toggle = document.getElementById("theme-toggle");
+  const slot = document.getElementById("footer-theme-slot");
+  const bottom = document.querySelector(".footer-bottom");
+  if (!toggle || !slot || !bottom || !("IntersectionObserver" in window)) return;
+  const home = document.createComment("theme-toggle");
+  toggle.before(home);
+  new IntersectionObserver(([entry]) => {
+    const docked = entry.isIntersecting;
+    if (docked === toggle.classList.contains("theme-switch--docked")) return;
+    toggle.classList.toggle("theme-switch--docked", docked);
+    if (docked) slot.appendChild(toggle);
+    else home.after(toggle);
+  }).observe(bottom);
 }
 
 // En la portada del equipo el pie no repite los patrocinadores.

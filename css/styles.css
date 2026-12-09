@@ -4493,6 +4493,11 @@ button.mvp-vote-card:active {
   padding-bottom: 44px;
 }
 
+/* Pocos links (FC): una sola fila, más juntos. */
+.footer-nav--row {
+  gap: 16px 48px;
+}
+
 .footer-col {
   display: flex;
   flex-direction: column;
@@ -4592,6 +4597,18 @@ button.mvp-vote-card:active {
 /* Patrocinadores: blancos (los PNG son negros), sin tarjetas. Tamaño parejo
    con fitSponsorLogo(img, 56) de js/sponsors.js. En la portada del equipo
    no van: ahí ya está la sección de patrocinadores. */
+.footer-sponsors-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  padding-top: 44px;
+}
+
+body.is-team-home .footer-sponsors-block {
+  display: none;
+}
+
 .footer-sponsors {
   display: flex;
   flex-wrap: wrap;
@@ -4599,12 +4616,31 @@ button.mvp-vote-card:active {
   align-items: center;
   gap: 28px 52px;
   max-width: 900px;
-  padding: 44px 0 12px;
 }
 
-.footer-sponsors[hidden],
-body.is-team-home .footer-sponsors {
+.footer-sponsors[hidden] {
   display: none;
+}
+
+/* Abre un mensaje directo de Instagram (igual que la tarjeta punteada de
+   la sección de patrocinadores de la portada). */
+.footer-cta {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.footer-cta b {
+  margin-left: 4px;
+  color: var(--accent-text);
+  font-family: var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.footer-cta:hover {
+  color: var(--text);
 }
 
 .footer-sponsor-logo {
@@ -4687,9 +4723,28 @@ body.is-team-home .footer-sponsors {
   color: var(--accent-text);
 }
 
+/* Lugar del interruptor de tema cuando se acomoda en el pie (ver
+   dockThemeSwitch en js/footer.js); guarda su alto para que no brinque. */
+.footer-theme-slot {
+  min-height: 34px;
+  margin-top: 8px;
+}
+
+body .footer .theme-switch.theme-switch--docked {
+  display: block;
+  position: relative;
+  inset: auto;
+  box-shadow: none;
+}
+
 @media (max-width: 640px) {
   .footer {
     padding-top: 44px;
+  }
+
+  .footer-nav--row {
+    display: flex;
+    gap: 14px 28px;
   }
 
   .footer-nav {
@@ -4738,9 +4793,12 @@ body.is-team-home .footer-sponsors {
     font-size: 1.15rem;
   }
 
+  .footer-sponsors-block {
+    padding-top: 36px;
+  }
+
   .footer-sponsors {
     gap: 22px 36px;
-    padding-top: 36px;
   }
 
   .footer-sponsor-logo {

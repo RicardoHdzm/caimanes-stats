@@ -3,7 +3,7 @@
 // la portada (index.html#/, ver js/views/sports.js).
 import { initAppRefresh } from "../app-refresh.js";
 import { FC_TEAM, FC_PLAYERS, FC_SPONSORS } from "./data.js";
-import { paintFooterNav, paintFooterSponsors, paintFooterSeason, setFooterHome } from "../footer.js";
+import { paintFooterNav, paintFooterSponsors, paintFooterSeason, setFooterHome, dockThemeSwitch } from "../footer.js";
 import { playedMatches, upcomingMatches, matchResult } from "./stats.js";
 import { fmtDate, RESULT_LABEL, fcLogoHtml } from "./ui.js";
 import {
@@ -199,6 +199,7 @@ moreSheet.innerHTML = `
 
 // Pocas secciones: cada link en su propia columna, en una sola fila.
 paintFooterNav(NAV.map((t) => [{ label: t.label, href: t.route }]));
+dockThemeSwitch();
 document.getElementById("footer-year").textContent = new Date().getFullYear();
 document.getElementById("footer-logo").innerHTML = fcLogoHtml(64);
 function paintFooterData() {
