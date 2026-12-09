@@ -12377,3 +12377,45 @@ body.menu-open .theme-switch {
   background: var(--accent);
   color: #fff;
 }
+
+/* Título de cada sección del pie (Navegación, Equipos, Patrocinadores,
+   Redes), a petición expresa. Los grupos de links de Navegación siguen con
+   su título rojo (.footer-col-title). */
+.footer-section-title {
+  margin: 0 0 24px;
+  padding: 0;
+  border: none;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+/* Rayita roja corta debajo, centrada (el h2 global trae una línea a todo
+   lo ancho). */
+.footer-section-title::after {
+  content: "";
+  display: block;
+  width: 28px;
+  height: 2px;
+  margin: 8px auto 0;
+  background: var(--accent);
+}
+
+.footer-family .footer-section-title,
+.footer-sponsors-block .footer-section-title {
+  margin-bottom: 0;
+}
+
+/* Redes: el título en su propio renglón, arriba de los iconos. */
+.footer-socials {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.footer-socials .footer-section-title {
+  flex-basis: 100%;
+  margin-bottom: 18px;
+}
