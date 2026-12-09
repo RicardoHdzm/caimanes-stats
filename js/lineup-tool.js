@@ -1,4 +1,5 @@
-// Generador de alineación por juego (lineup/index.html). Se marca a quien
+// Generador de alineación por juego (admin.html → Sóftbol → Alineación; se
+// carga al abrir esa sección, ver js/admin.js). Se marca a quien
 // viene, se le elige posición a cada quien y el motor de js/lineup.js arma
 // defensa + orden al bat. Encima del motor, aquí vive (a petición expresa):
 // - lo último se guarda en este navegador (selección y alineación) y se
@@ -20,7 +21,6 @@ import {
   byRegularThenOps,
   enableRowDrag,
 } from "./lineup.js";
-import { initAuth } from "./auth.js";
 import { displayPositions } from "./stats.js";
 import { escapeHtml, renderAvatar, renderSortableTable, formatGameTime } from "./ui.js";
 import { lineupFlyer, openFlyer, shareButton } from "./flyers.js";
@@ -31,23 +31,6 @@ const resultEl = document.getElementById("lineup-result");
 const coverageEl = document.getElementById("lu-coverage");
 const generateBtn = document.getElementById("generate-btn");
 const generateLabel = document.getElementById("generate-label");
-
-// Lo que depende de internet (sesión y posiciones del perfil) se espera
-// con TOPE: en el campo casi nunca hay buena señal y, sin tope, una
-// petición colgada dejaba la página sin lista ni alineación (y el botón
-// de generar sin responder). Pasado el tope se sigue con lo de data.js.
-const NET_TIMEOUT_MS = 3500;
-function withTimeout(promise, fallback) {
-  return Promise.race([
-    Promise.resolve(promise).catch(() => fallback),
-    new Promise((resolve) => setTimeout(() => resolve(fallback), NET_TIMEOUT_MS)),
-  ]);
-}
-
-// Esta página no es parte del router del sitio (ver index.html/js/main.js),
-// así que nadie más llama initAuth() aquí — hace falta antes de leer
-// player_positions, si no getClient() sigue en null.
-await withTimeout(initAuth(), null);
 
 // `position` = las MÁS JUGADAS (ver displayPositions en js/stats.js); la
 // registrada (la que cada jugador eligió en su perfil) queda en

@@ -57,6 +57,7 @@
       <a href="#jugadores" data-tab="jugadores"><i class="fa-solid fa-user-pen"></i> Jugadores</a>
       <a href="#temporadas" data-tab="temporadas"><i class="fa-solid fa-calendar-days"></i> Temporadas</a>
       <a href="#calendario" data-tab="calendario"><i class="fa-solid fa-calendar-plus"></i> Calendario</a>
+      <a href="#alineacion" data-tab="alineacion"><i class="fa-solid fa-clipboard-list"></i> Alineación</a>
       <a href="#cuentas" data-tab="cuentas"><i class="fa-solid fa-user-check"></i> Cuentas</a>
       <a href="#datos" data-tab="datos"><i class="fa-solid fa-database"></i> Datos</a>
     </nav>
@@ -64,6 +65,7 @@
       <a href="#fc-pagos" data-tab="fc-pagos"><i class="fa-solid fa-sack-dollar"></i> Pagos</a>
       <a href="#fc-partidos" data-tab="fc-partidos"><i class="fa-solid fa-futbol"></i> Partidos</a>
       <a href="#fc-jugadores" data-tab="fc-jugadores"><i class="fa-solid fa-user-pen"></i> Jugadores</a>
+      <a href="#fc-alineacion" data-tab="fc-alineacion"><i class="fa-solid fa-clipboard-list"></i> Alineación</a>
       <a href="#fc-cuentas" data-tab="fc-cuentas"><i class="fa-solid fa-user-check"></i> Cuentas</a>
       <a href="#fc-datos" data-tab="fc-datos"><i class="fa-solid fa-database"></i> Datos</a>
     </nav>
@@ -232,6 +234,28 @@
       </div>
     </section>
 
+    <!-- Generador de alineación (antes la página lineup/): js/lineup-tool.js,
+         que se carga la primera vez que se abre la sección (ver js/admin.js). -->
+    <section class="admin-section admin-lineup-section" id="admin-section-alineacion" hidden>
+      <h2>Generador de alineación</h2>
+      <div class="lu-toolbar">
+        <button type="button" id="select-all-btn" class="lu-chip-btn"><i class="fa-solid fa-check-double" aria-hidden="true"></i> Todos</button>
+        <button type="button" id="select-none-btn" class="lu-chip-btn"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Ninguno</button>
+      </div>
+      <section class="lu-coverage" id="lu-coverage" hidden></section>
+      <div class="lu-grid" id="attendee-list"></div>
+      <section class="lu-result" id="lineup-result"></section>
+      <!-- Barra fija abajo: cuántos van y el botón, siempre a la mano. -->
+      <div class="lu-bar" id="lu-bar">
+        <div class="lu-bar-inner">
+          <span class="lu-bar-count" id="attendee-count"></span>
+          <button type="button" id="generate-btn" class="lu-generate">
+            <i class="fa-solid fa-baseball-bat-ball" aria-hidden="true"></i> <span id="generate-label">Generar alineación</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
     <section class="admin-section" id="admin-section-cuentas" hidden>
       <h2>Cuentas</h2>
       <div id="accounts-admin-list" class="accounts-admin-list"></div>
@@ -261,6 +285,12 @@
     <section class="admin-section" id="admin-section-fc-jugadores" hidden>
       <h2>Jugadores</h2>
       <div id="fc-players-editor"></div>
+    </section>
+
+    <!-- Generador de alineación de fútbol 8 (js/admin-fc-lineup.js). -->
+    <section class="admin-section admin-lineup-section" id="admin-section-fc-alineacion" hidden>
+      <h2>Generador de alineación</h2>
+      <div id="fc-lineup-tool"></div>
     </section>
 
     <section class="admin-section" id="admin-section-fc-cuentas" hidden>

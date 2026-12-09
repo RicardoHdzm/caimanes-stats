@@ -112,17 +112,18 @@ export function shareResult(m) {
 }
 
 // `spots`: [{ x, y, pos, player }] (ver js/fc/alineacion.js).
-export function shareLineup(formation, spots) {
+// `ideal`: false para la del generador del admin (la de un partido).
+export function shareLineup(formation, spots, ideal = true) {
   return open(
     "fcLineupFlyer",
     {
       brand: fcBrand(),
-      header: { title: seasonTitle().toUpperCase(), sub: "ALINEACIÓN IDEAL", league: league() },
+      header: { title: seasonTitle().toUpperCase(), sub: ideal ? "ALINEACIÓN IDEAL" : "ALINEACIÓN", league: league() },
       formation,
       spots: spots.map((s) => ({ x: s.x, y: s.y, pos: s.pos, name: s.player?.name ?? "", number: s.player?.number ?? "" })),
     },
-    `alineacion-ideal-caimanes-fc-${formation}`,
-    `Alineación ideal de Caimanes FC (${formation})`
+    `alineacion${ideal ? "-ideal" : ""}-caimanes-fc-${formation}`,
+    `Alineación${ideal ? " ideal" : ""} de Caimanes FC (${formation})`
   );
 }
 

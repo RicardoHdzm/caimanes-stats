@@ -636,6 +636,26 @@
   box-shadow: 0 10px 22px -12px var(--accent-glow);
 }
 
+/* Generador de alineación (js/lineup-tool.js, js/admin-fc-lineup.js): aire
+   abajo para que la barra fija de "Generar" no tape lo último. */
+.admin-page .admin-lineup-section {
+  margin-bottom: 110px;
+}
+
+.fc-lu-formation .lu-card-pos {
+  width: auto;
+}
+
+.fc-lu-formation {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
 /* Secciones como tarjetas */
 .admin-page .admin-section {
   margin-top: 18px;

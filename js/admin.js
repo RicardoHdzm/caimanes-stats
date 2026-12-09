@@ -47,9 +47,25 @@ configureAuth({ sport: "softbol", players: PLAYERS });
 // Cada sección es un link (href="#pagos", "#fc-pagos"...). Las del fútbol
 // empiezan con "fc-"; de ahí sale qué deporte está activo.
 const SECTIONS = {
-  softbol: ["pagos", "juego", "jugadores", "temporadas", "calendario", "cuentas", "datos"],
-  futbol: ["fc-pagos", "fc-partidos", "fc-jugadores", "fc-cuentas", "fc-datos"],
+  softbol: ["pagos", "juego", "jugadores", "temporadas", "calendario", "alineacion", "cuentas", "datos"],
+  futbol: ["fc-pagos", "fc-partidos", "fc-jugadores", "fc-alineacion", "fc-cuentas", "fc-datos"],
 };
+
+// Los generadores de alineación se cargan hasta que se abre su sección (el
+// del sóftbol trae el motor y las imágenes para compartir).
+const lazyTools = {
+  alineacion: () => import("./lineup-tool.js"),
+  "fc-alineacion": () => import("./admin-fc-lineup.js").then((m) => m.renderFcLineupTool(document.getElementById("fc-lineup-tool"))),
+};
+function loadTool(id) {
+  const load = lazyTools[id];
+  if (!load) return;
+  delete lazyTools[id];
+  load().catch((err) => {
+    console.error(err);
+    toast("No se pudo cargar el generador de alineación. Recarga la página.", false);
+  });
+}
 const ALL_SECTIONS = [...SECTIONS.softbol, ...SECTIONS.futbol];
 
 // Un admin de un solo deporte (ver supabase/v9.sql) solo ve ese deporte.
@@ -78,6 +94,7 @@ function showAdminSection(id) {
   for (const tab of document.querySelectorAll("[data-sport-nav] [data-tab]")) {
     tab.classList.toggle("active", tab.dataset.tab === validId);
   }
+  if (adminSports().length) loadTool(validId);
 }
 
 window.addEventListener("hashchange", () => showAdminSection(location.hash.slice(1)));

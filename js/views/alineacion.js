@@ -5,7 +5,7 @@ import { renderComparar } from "./comparar.js";
 // Pestaña pública "Alineación": el line-up sugerido como lo vería un
 // aficionado — los 9 en el campo con su foto, el orden al bat y la banca,
 // sin las stats con las que se calculó (a petición expresa: eso es info del
-// coach y vive en el Generador de alineación, lineup/index.html, con
+// coach y vive en el Generador de alineación del admin (js/lineup-tool.js), con
 // js/lineup.js renderLineupResult).
 //
 // compareLeft/compareRight vienen de #/alineacion/p1/p2 y solo alimentan al

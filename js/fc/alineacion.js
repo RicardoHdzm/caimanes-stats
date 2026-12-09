@@ -13,7 +13,7 @@ import { shareRow, shareLineup } from "./share.js";
 import { heading, renderAvatar, escapeHtml, renderGlossary } from "../ui.js";
 
 // Formaciones de fútbol 8 que se consideran, en orden de preferencia.
-const FORMATIONS = [
+export const FORMATIONS = [
   { name: "3-3-1", DEF: 3, MED: 3, DEL: 1 },
   { name: "3-2-2", DEF: 3, MED: 2, DEL: 2 },
   { name: "2-3-2", DEF: 2, MED: 3, DEL: 2 },
@@ -38,14 +38,17 @@ function tieBreak(a, b) {
   return Number(!!b.player.captain) - Number(!!a.player.captain) || (a.player.number || 99) - (b.player.number || 99) || a.player.name.localeCompare(b.player.name);
 }
 
-export function idealLineup() {
+// `players`: con quiénes se arma (toda la plantilla, o en el generador del
+// admin solo los que vinieron, con la posición de ese partido). `formationName`
+// la fija; sin ella se elige sola.
+export function idealLineup(players = FC_PLAYERS, formationName = null) {
   const stats = new Map(playerStats().map((r) => [r.playerId, r]));
-  const pool = FC_PLAYERS.map((p) => ({ player: p, stats: stats.get(p.id) }));
+  const pool = players.map((p) => ({ player: p, stats: stats.get(p.id) }));
   const best = (list, pos) => [...list].sort((a, b) => fitScore(b.stats, pos) - fitScore(a.stats, pos) || tieBreak(a, b));
 
   // La formación a la que menos jugadores le falten en su puesto natural.
   const count = (pos) => pool.filter((x) => x.player.position === pos).length;
-  const formation = FORMATIONS.map((f) => ({ f, short: FIELD_POSITIONS.reduce((sum, pos) => sum + Math.max(0, f[pos] - count(pos)), 0) })).sort(
+  const formation = FORMATIONS.find((f) => f.name === formationName) ?? FORMATIONS.map((f) => ({ f, short: FIELD_POSITIONS.reduce((sum, pos) => sum + Math.max(0, f[pos] - count(pos)), 0) })).sort(
     (a, b) => a.short - b.short
   )[0].f;
 
@@ -85,7 +88,7 @@ export function idealLineup() {
 
 // Cancha vertical (viewBox 100×130, mismo alto/ancho que .fc-lineup-pitch):
 // líneas de banda, media cancha, círculo central y las dos áreas.
-const PITCH_SVG = `
+export const PITCH_SVG = `
   <svg class="field-lines" viewBox="0 0 100 130" aria-hidden="true">
     <rect class="pitch-grass" x="2" y="2" width="96" height="126" rx="2" />
     <line class="pitch-line" x1="2" y1="65" x2="98" y2="65" />
@@ -100,17 +103,27 @@ const PITCH_SVG = `
 
 const avatar = (p, size) => renderAvatar({ name: p.name, number: p.number, photo: p.photo }, size);
 
-function pitchSpot(x, y, pos, entry) {
+// `link`: false en el admin (ahí un #/jugador/... cambiaría de sección).
+export function pitchSpot(x, y, pos, entry, link = true) {
   if (!entry) {
     return `<div class="field-spot field-spot--empty" style="left:${x}%;top:${y}%"><span class="field-pos">${pos}</span></div>`;
   }
   const p = entry.player;
+  const tag = link ? `a href="#/jugador/${encodeURIComponent(p.id)}"` : "div";
   return `
-    <a class="field-spot" href="#/jugador/${encodeURIComponent(p.id)}" style="left:${x}%;top:${y}%">
+    <${tag} class="field-spot" style="left:${x}%;top:${y}%">
       ${avatar(p, 84)}
       <span class="field-pos">${pos}</span>
       <span class="field-name">${escapeHtml(p.name)}</span>
-    </a>`;
+    </${link ? "a" : "div"}>`;
+}
+
+// Lugar de cada quien en la cancha: [{ x, y, pos, entry }] (del arco rival
+// hacia el propio; entry vacío = puesto sin jugador).
+export function lineupSpots(formation, lines) {
+  const spots = ["DEL", "MED", "DEF"].flatMap((pos) => rowXs(formation[pos]).map((x, i) => ({ x, y: ROW_Y[pos], pos, entry: lines[pos][i] })));
+  spots.push({ x: 50, y: ROW_Y.POR, pos: "POR", entry: lines.POR[0] });
+  return spots;
 }
 
 // x de cada jugador de una línea: repartidos a lo ancho (uno solo, al centro).
@@ -129,18 +142,18 @@ function statLine({ player, stats: s }, pos) {
   return items.map(([v, l]) => `<span><b>${v}</b> ${l}</span>`).join("");
 }
 
-function listRow(entry, pos) {
+export function listRow(entry, pos, link = true) {
   const p = entry.player;
   return `
     <li>
-      <a href="#/jugador/${encodeURIComponent(p.id)}" class="lineup-order-row">
+      <${link ? `a href="#/jugador/${encodeURIComponent(p.id)}"` : "div"} class="lineup-order-row">
         ${avatar(p, 42)}
         <span class="lineup-order-info">
           <span class="lineup-order-name">${escapeHtml(p.name)}${p.number ? ` <small>#${p.number}</small>` : ""}</span>
           <span class="lineup-order-stats">${statLine(entry, pos)}</span>
         </span>
-        <span class="lineup-order-pos">${escapeHtml(FC_POSITIONS[pos] ?? pos)}</span>
-      </a>
+        <span class="lineup-order-pos">${escapeHtml(FC_POSITIONS[pos] ?? pos ?? "")}</span>
+      </${link ? "a" : "div"}>
     </li>`;
 }
 
@@ -164,8 +177,7 @@ export function renderFcAlineacion(container, compareLeft, compareRight) {
   tag.innerHTML = `Fútbol 8 · <b>${formation.name}</b>`;
   container.appendChild(tag);
 
-  const spots = ["DEL", "MED", "DEF"].flatMap((pos) => rowXs(formation[pos]).map((x, i) => ({ x, y: ROW_Y[pos], pos, entry: lines[pos][i] })));
-  spots.push({ x: 50, y: ROW_Y.POR, pos: "POR", entry: lines.POR[0] });
+  const spots = lineupSpots(formation, lines);
   container.appendChild(shareRow(() => shareLineup(formation.name, spots.map((s) => ({ ...s, player: s.entry?.player })))));
 
   const pitch = document.createElement("section");
