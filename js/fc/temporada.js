@@ -491,7 +491,7 @@ export function renderFcPowerRanking(container) {
   meta.innerHTML = `${seasonTitle()} · después de ${plural(matchesCount, "partido", "partidos")}${
     early && matchesCount ? ' <span class="pr-early">Temporada temprana: el ranking se mueve mucho</span>' : ""
   }`;
-  container.appendChild(meta);
+  if (matchesCount) container.appendChild(meta);
 
   const list = document.createElement("div");
   list.className = "pr-list";

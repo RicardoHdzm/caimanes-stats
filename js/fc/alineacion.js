@@ -236,13 +236,13 @@ function compareRow(row, l, r) {
 
 function compareHead(p, s) {
   return `
-    <a class="compare-player" href="#/jugador/${encodeURIComponent(p.id)}">
+    <div class="compare-player">
       ${avatar(p, 72)}
       <span class="compare-name">${escapeHtml(p.name)}</span>
       <span class="compare-number">#${p.number || "-"}</span>
       <span class="compare-positions">${p.position ? `<span class="pos-badge">${escapeHtml(p.position)}</span>` : ""}</span>
       <span class="compare-games">${s.PJ} partido${s.PJ === 1 ? "" : "s"}</span>
-    </a>`;
+    </div>`;
 }
 
 function renderFcComparar(container, leftId, rightId) {
