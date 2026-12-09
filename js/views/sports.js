@@ -18,6 +18,7 @@ const ORG_NAME = "Caimanes.Team";
 const SOCIALS = [
   { label: "Instagram", icon: "fa-instagram", url: "https://www.instagram.com/caimanes.team/" },
   { label: "YouTube", icon: "fa-youtube", url: "https://www.youtube.com/@caimanesteam" },
+  { label: "contacto@caimanes.team", icon: "fa-envelope", url: "mailto:contacto@caimanes.team", solid: true },
 ];
 
 // Los deportes, en orden. `href: null` = todavía "Próximamente".
@@ -71,7 +72,7 @@ function rowHtml(s, i) {
 export function renderSportPicker(container) {
   const socials = SOCIALS.map(
     (s) =>
-      `<a class="sp-social" href="${s.url}" target="_blank" rel="noopener noreferrer" aria-label="${s.label}" title="${s.label}"><i class="fa-brands ${s.icon}"></i></a>`
+      `<a class="sp-social" href="${s.url}"${s.url.startsWith("mailto:") ? "" : ' target="_blank" rel="noopener noreferrer"'} aria-label="${s.label}" title="${s.label}"><i class="${s.solid ? "fa-solid" : "fa-brands"} ${s.icon}"></i></a>`
   ).join("");
   container.innerHTML = `
     <section class="sport-picker" aria-label="Elige deporte">

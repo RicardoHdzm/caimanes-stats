@@ -257,6 +257,10 @@ moreSheet.innerHTML = `
         <span class="more-app-icon"><i class="fa-brands fa-youtube"></i></span>
         <span>YouTube</span>
       </a>
+      <a href="mailto:contacto@caimanes.team" aria-label="Correo del equipo">
+        <span class="more-app-icon"><i class="fa-solid fa-envelope"></i></span>
+        <span>Correo</span>
+      </a>
       <a href="#/cuenta" data-tab="cuenta" id="more-tile-account">
         <span class="more-app-icon"><i class="fa-solid fa-user"></i></span>
         <span>Mi cuenta</span>

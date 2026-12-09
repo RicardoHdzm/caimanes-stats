@@ -318,6 +318,10 @@ function buildBottomTabs() {
         <span class="more-app-icon"><i class="fa-brands fa-youtube"></i></span>
         <span>YouTube</span>
       </a>
+      <a href="mailto:contacto@caimanes.team" aria-label="Correo del equipo">
+        <span class="more-app-icon"><i class="fa-solid fa-envelope"></i></span>
+        <span>Correo</span>
+      </a>
       <button type="button" id="more-tile-theme">
         <span class="more-app-icon"><i class="fa-solid fa-circle-half-stroke" id="more-tile-theme-icon"></i></span>
         <span>Tema</span>
