@@ -328,17 +328,19 @@ function drawLogo(ctx, logo, cx, y, size) {
 function drawFooter(ctx, sponsors, CH) {
   ctx.setTransform(1, 0, 0, 1, 0, CH - H);
   const org = orgLogoTinted(P.muted);
+  // Pie compacto (el contenido de cada imagen llega hasta ~y 1090): logo,
+  // Instagram y patrocinadores, de arriba hacia abajo.
   if (org) {
-    const h = 42;
+    const h = 32;
     const w = (h * org.width) / org.height;
-    ctx.drawImage(org, (W - w) / 2, H - 284, w, h);
+    ctx.drawImage(org, (W - w) / 2, H - 242, w, h);
   }
-  text(ctx, INSTAGRAM, W / 2, H - 200, { size: 34, color: P.muted, weight: 600 });
+  text(ctx, INSTAGRAM, W / 2, H - 172, { size: 30, color: P.muted, weight: 600 });
   if (sponsors.length === 0) return;
 
   // Mismo criterio que fitSponsorLogo() de la portada: peso visual
   // parejo (alto = base / proporción^0.6) en vez de altura pareja.
-  const BASE = 84;
+  const BASE = 78;
   const GAP = 48;
   let items = sponsors.map((s) => {
     const h = Math.min(BASE / s.ratio ** 0.6, BASE);
@@ -348,7 +350,7 @@ function drawFooter(ctx, sponsors, CH) {
   const scale = Math.min(1, (W - 140) / total);
   items = items.map((i) => ({ ...i, w: i.w * scale, h: i.h * scale }));
   let x = (W - total * scale) / 2;
-  const midY = H - 105;
+  const midY = H - 88;
   ctx.globalAlpha = 0.85;
   for (const i of items) {
     ctx.drawImage(i.c, x, midY - i.h / 2, i.w, i.h);
