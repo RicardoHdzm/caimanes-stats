@@ -11088,12 +11088,20 @@ body.is-sport-picker main {
     padding: 16px 20px;
   }
 
+  /* Con tres redes (Instagram, YouTube, correo) el nombre se aprieta un
+     poco para que quepa todo en el celular. */
   .sp-org {
-    font-size: 1rem;
+    gap: 8px;
+    font-size: 0.9rem;
+    letter-spacing: 0.18em;
   }
 
   .sp-org-logo {
-    height: 26px;
+    height: 24px;
+  }
+
+  .sp-socials {
+    gap: 6px;
   }
 
 
