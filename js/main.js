@@ -131,7 +131,7 @@ paintFooterData();
 document.getElementById("footer-year").textContent = new Date().getFullYear();
 
 // "Inicio" encabeza la primera columna (igual que en el pie de FC).
-paintFooterNav(NAV_GROUPS.map((g, i) => [...(i === 0 ? [ALL_TABS.get("softbol")] : []), ...g.tabs].map((t) => ({ label: t.label, href: t.route }))));
+paintFooterNav(NAV_GROUPS.map((g, i) => [...(i === 0 ? [APPS_TOP[0]] : []), ...g.tabs].map((t) => ({ label: t.label, href: t.route }))));
 dockThemeSwitch();
 
 function renderNotFound(container) {
