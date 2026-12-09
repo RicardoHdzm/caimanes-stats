@@ -7,13 +7,19 @@
 import { escapeHtml } from "./ui.js";
 import { fitSponsorLogo } from "./sponsors.js";
 
-// `columns`: [[{ label, href }]] — cada arreglo es una columna de links.
-// Si todas las columnas traen un solo link (FC), van juntos en una fila.
+// `columns`: [{ title, links: [{ label, href }] }] — una columna por grupo,
+// con su nombre arriba en rojo (.footer-col-title). Si todas las columnas
+// traen un solo link, van juntos en una fila.
 export function paintFooterNav(columns) {
   const nav = document.getElementById("footer-nav");
-  nav.classList.toggle("footer-nav--row", columns.every((c) => c.length === 1));
+  nav.classList.toggle("footer-nav--row", columns.every((c) => c.links.length === 1));
   nav.innerHTML = columns
-    .map((col) => `<div class="footer-col">${col.map((l) => `<a href="${l.href}">${escapeHtml(l.label)}</a>`).join("")}</div>`)
+    .map(
+      (col) =>
+        `<div class="footer-col">${col.title ? `<h3 class="footer-col-title">${escapeHtml(col.title)}</h3>` : ""}${col.links
+          .map((l) => `<a href="${l.href}">${escapeHtml(l.label)}</a>`)
+          .join("")}</div>`
+    )
     .join("");
 }
 

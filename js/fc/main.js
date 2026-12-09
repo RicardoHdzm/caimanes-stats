@@ -272,7 +272,7 @@ moreSheet.innerHTML = `
     </div>`;
 
 // Una columna por grupo; "Inicio" encabeza la primera (igual que el sóftbol).
-paintFooterNav(NAV_GROUPS.map((g, i) => [...(i === 0 ? [HOME] : []), ...g.tabs].map((t) => ({ label: t.label, href: t.route }))));
+paintFooterNav(NAV_GROUPS.map((g, i) => ({ title: g.label, links: [...(i === 0 ? [HOME] : []), ...g.tabs].map((t) => ({ label: t.label, href: t.route })) })));
 document.getElementById("footer-year").textContent = new Date().getFullYear();
 document.getElementById("footer-logo").innerHTML = fcLogoHtml(64);
 function paintFooterData() {
