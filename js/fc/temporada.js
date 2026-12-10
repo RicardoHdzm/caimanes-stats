@@ -580,9 +580,9 @@ export function renderFcVlogs(container) {
 // ============================== WALLPAPERS ==============================
 // El mismo armador del sóftbol (js/views/fanzone.js) con los jugadores y el
 // escudo de FC. Se carga hasta que se abre (trae el dibujo de los flyers).
+// Un solo estilo (Clásico): con uno, el armador no muestra "Estilo".
 const FC_WALL_STYLES = [
   { id: "clasico", label: "Clásico", bg: "#111827", fg: "#ffffff", numberFg: "#d31245", logoSrc: "assets/logos/caimanes-fc-white.png", logoScale: 0.82, shadow: true, skin: 0.55 },
-  { id: "moderno", label: "Moderno", bg: "#101012", fg: "#d31245", numberFg: "#ffffff", logoSrc: "assets/logo-futbol.png", logoScale: 0.82, logoSkin: 0.35, shadow: false, skin: 0.8 },
 ];
 
 export function renderFcWallpapers(container) {

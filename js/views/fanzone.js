@@ -104,7 +104,7 @@ export function renderFanzone(container, opts = {}) {
         </label>
       </div>
 
-      <span class="fz-label">Estilo</span>
+      ${STYLES.length > 1 ? `<span class="fz-label">Estilo</span>
       <div class="fz-presets">
         ${STYLES.map(
           (st) => `
@@ -114,7 +114,7 @@ export function renderFanzone(container, opts = {}) {
             </button>
           `
         ).join("")}
-      </div>
+      </div>` : ""}
 
       <div class="fz-actions">
         <button type="button" class="flyer-btn flyer-btn--share" id="fz-share" hidden><i class="fa-solid fa-share-nodes"></i> Compartir</button>
@@ -195,7 +195,7 @@ export function renderFanzone(container, opts = {}) {
     const btn = e.target.closest(".fz-format");
     if (btn) update({ format: btn.dataset.format });
   });
-  wrap.querySelector(".fz-presets").addEventListener("click", (e) => {
+  wrap.querySelector(".fz-presets")?.addEventListener("click", (e) => {
     const btn = e.target.closest(".fz-preset");
     if (btn) update({ style: btn.dataset.style });
   });
