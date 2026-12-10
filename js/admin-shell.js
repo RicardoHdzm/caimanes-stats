@@ -17,6 +17,41 @@ const shell = document.getElementById("admin-protected");
 const nav = document.getElementById("admin-nav");
 const backdrop = shell.querySelector(".admin-nav-backdrop");
 
+// ---- "Volver": al deporte desde el que se entró ----
+// El link al admin trae ?from=softbol|futbol (adminHref en js/auth.js); se
+// guarda para toda la visita (sessionStorage) porque al navegar entre
+// secciones solo cambia el hash. Sin él, se adivina por la página de la que
+// se llegó (document.referrer).
+const BACK = {
+  softbol: { href: "softbol", label: "Volver a Sóftbol" },
+  futbol: { href: "futbol", label: "Volver a Fútbol" },
+};
+function cameFrom() {
+  const param = new URLSearchParams(location.search).get("from");
+  if (BACK[param]) {
+    try {
+      sessionStorage.setItem("caimanes-admin-from", param);
+    } catch {}
+    return param;
+  }
+  try {
+    const saved = sessionStorage.getItem("caimanes-admin-from");
+    if (BACK[saved]) return saved;
+  } catch {}
+  const ref = document.referrer ? new URL(document.referrer) : null;
+  if (ref?.origin === location.origin) {
+    if (/\/(futbol|fc\.html)$/.test(ref.pathname)) return "futbol";
+    if (/\/softbol$/.test(ref.pathname)) return "softbol";
+  }
+  return null;
+}
+const from = cameFrom();
+const backLink = document.getElementById("admin-back");
+if (from && backLink) {
+  backLink.href = BACK[from].href;
+  backLink.querySelector("span").textContent = BACK[from].label;
+}
+
 // ---- Hoja "Más" (celular) ----
 export function setNavOpen(open) {
   shell.classList.toggle("nav-open", open);

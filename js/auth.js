@@ -77,9 +77,10 @@ export function isMaster() {
 export function isAdmin() {
   return isAdminOf(sportCfg.sport);
 }
-// Link al admin, ya en la pestaña del deporte de este sitio.
+// Link al admin, ya en el "Hoy" del deporte de este sitio. ?from= es para
+// que "Volver" del admin regrese a este deporte (ver js/admin-shell.js).
 export function adminHref() {
-  return sportCfg.sport === "futbol" ? "admin.html#fc-pagos" : "admin.html";
+  return sportCfg.sport === "futbol" ? "admin.html?from=futbol#fc-hoy" : "admin.html?from=softbol#hoy";
 }
 // Nombre viejo, por compatibilidad.
 export const isCoach = isAdmin;
