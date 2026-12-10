@@ -3,7 +3,8 @@
 // Solo cuentas de admin (accounts.is_admin) ven el panel; de todos modos la
 // base rechaza cualquier escritura que no venga de un admin.
 import { PLAYERS, GAMES, SEASONS, CURRENT_SEASON, PLAYOFFS, SCHEDULE, INJURED, MANAGERS, DATA_READY } from "./data.js";
-import { FC_PLAYERS } from "./fc/data.js";
+import { FC_PLAYERS, FC_MATCHES } from "./fc/data.js";
+import { currentSeason as fcCurrentSeason } from "./fc/stats.js";
 import { initAuth, mountAuthControl, adminSports, configureAuth } from "./auth.js";
 import { escapeHtml, isSpotifyTrackUrl } from "./ui.js";
 import { saveRow, deleteRow, nextSort, saveSite, reloadSoftbol, reloadFc } from "./admin-data.js";
@@ -54,7 +55,7 @@ configureAuth({ sport: "softbol", players: PLAYERS });
 // empiezan con "fc-"; de ahí sale qué deporte está activo.
 const SECTIONS = {
   softbol: ["hoy", "juego", "calendario", "alineacion", "jugadores", "pagos", "temporadas", "cuentas", "datos"],
-  futbol: ["fc-hoy", "fc-partidos", "fc-alineacion", "fc-jugadores", "fc-pagos", "fc-cuentas", "fc-datos"],
+  futbol: ["fc-hoy", "fc-partidos", "fc-calendario", "fc-alineacion", "fc-jugadores", "fc-pagos", "fc-cuentas", "fc-datos"],
 };
 
 // Los generadores de alineación se cargan hasta que se abre su sección (el
@@ -1055,6 +1056,77 @@ const fcPlayersEditor = createFcPlayersEditor(document.getElementById("fc-player
 // Partidos: formulario propio (js/admin-fc-matches.js).
 const fcMatchesEditor = createFcMatchesEditor(document.getElementById("fc-matches-editor"), { run });
 
+// ---- Calendario de fútbol ----
+// Los próximos partidos son los de fc_matches sin marcador: aquí se agregan,
+// se cambian (fecha, hora, rival, cancha, jornada) o se quitan, todos de una
+// vez. Lo demás de cada partido (temporada, liguilla, video...) se conserva.
+const FC_SCHEDULE_FIELDS = [
+  { key: "date", label: "Fecha", type: "date" },
+  { key: "time", label: "Hora", full: "Opcional", type: "time" },
+  { key: "opponent", label: "Rival", type: "text" },
+  { key: "venue", label: "Cancha", full: "Opcional", type: "text" },
+  { key: "matchday", label: "Jornada", full: "Opcional", type: "number" },
+];
+const fcScheduleEditor = createRowsEditor(document.getElementById("fc-schedule-rows"), FC_SCHEDULE_FIELDS, { requires: "date" });
+const saveFcScheduleBtn = document.getElementById("save-fc-schedule-btn");
+const fcUnplayed = () =>
+  FC_MATCHES.filter((m) => m.goalsFor == null || m.goalsAgainst == null).sort((a, b) =>
+    `${a.date ?? ""} ${a.time ?? ""}`.localeCompare(`${b.date ?? ""} ${b.time ?? ""}`)
+  );
+
+function renderFcSchedule() {
+  fcScheduleEditor.clearRows();
+  const upcoming = fcUnplayed();
+  for (const m of upcoming) fcScheduleEditor.addRow(m);
+  if (!upcoming.length) fcScheduleEditor.addRow();
+}
+
+document.getElementById("add-fc-schedule-btn").addEventListener("click", () => {
+  fcScheduleEditor.addRow().querySelector("input")?.focus();
+});
+
+saveFcScheduleBtn.addEventListener("click", () =>
+  run(saveFcScheduleBtn, "Calendario guardado", async () => {
+    const before = fcUnplayed();
+    const rows = fcScheduleEditor.getRows();
+    const keep = new Set(rows.map((r) => r._extra?.id).filter(Boolean));
+    const removed = before.filter((m) => !keep.has(m.id));
+    if (
+      removed.length &&
+      !confirm(`Se quitará${removed.length === 1 ? "" : "n"} del calendario: ${removed.map((m) => `${m.date} vs ${m.opponent || "?"}`).join(", ")}. ¿Continuar?`)
+    ) {
+      throw new Error("No se guardó nada.");
+    }
+    const prefix = FC_MATCHES[0]?.id.match(/^\D+/)?.[0] ?? "m";
+    let max = Math.max(0, ...FC_MATCHES.map((m) => Number(String(m.id).replace(/^\D+/, ""))).filter(Number.isFinite));
+    let sort = null;
+    for (const r of rows) {
+      const { id: oldId, ...old } = r._extra ?? {};
+      const data = {
+        ...old,
+        date: r.date,
+        time: r.time,
+        opponent: r.opponent.trim() || "Por definir",
+        venue: r.venue.trim(),
+        matchday: r.matchday === "" ? null : Number(r.matchday),
+        goalsFor: null,
+        goalsAgainst: null,
+      };
+      data.season ??= fcCurrentSeason();
+      data.goals ??= [];
+      data.cards ??= [];
+      data.lineup ??= [];
+      const changed = !oldId || ["date", "time", "opponent", "venue", "matchday"].some((k) => (old[k] ?? "") !== (data[k] ?? ""));
+      if (!changed) continue;
+      if (!oldId) sort = sort == null ? await nextSort("fc_matches") : sort + 1;
+      await saveRow("fc_matches", oldId ?? `${prefix}${++max}`, data, oldId ? {} : { sort });
+    }
+    for (const m of removed) await deleteRow("fc_matches", m.id);
+    await reloadFc();
+    await fcMatchesEditor.load();
+  })
+);
+
 const isFcKey = (key) => key.startsWith("FC_");
 const siteEditor = siteJsonEditor(document.getElementById("site-data-editor"), {
   filter: (key) => !isFcKey(key),
@@ -1086,6 +1158,7 @@ function renderFromData() {
   if (!isDirty("calendario")) renderSchedule();
   if (!isDirty("fc-pagos")) renderFcDues();
   if (!isDirty("fc-partidos")) fcMatchesEditor.render();
+  if (!isDirty("fc-calendario")) renderFcSchedule();
   softbolAccounts.render();
   fcAccounts.render();
   renderHomes();
@@ -1141,6 +1214,7 @@ registerDiscard({
   datos: siteEditor.discard,
   "fc-pagos": renderFcDues,
   "fc-partidos": fcMatchesEditor.discard,
+  "fc-calendario": renderFcSchedule,
   "fc-jugadores": fcPlayersEditor.discard,
   "fc-datos": fcSiteEditor.discard,
 });

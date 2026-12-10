@@ -136,7 +136,7 @@ export function renderFcHome(el, { accountsPending }) {
       label: "Próximo partido",
       value: next ? `vs ${escapeHtml(next.opponent ?? "?")}` : "Sin fecha",
       detail: next ? when(next.date, next.time) : "No hay partidos por jugar",
-      action: next ? link("#fc-partidos", "Editar", ` data-open-match="${escapeHtml(next.id)}"`) : link("#fc-partidos", "Agregar partido", ' data-open-match=""'),
+      action: link("#fc-calendario", next ? "Calendario" : "Agregar partido"),
     })
   );
 

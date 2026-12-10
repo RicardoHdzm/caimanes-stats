@@ -77,6 +77,7 @@
           <a href="#fc-hoy" data-tab="fc-hoy"><i class="fa-solid fa-house"></i> Hoy</a>
           <h4 class="admin-nav-group">Juego</h4>
           <a href="#fc-partidos" data-tab="fc-partidos"><i class="fa-solid fa-futbol"></i> Partidos</a>
+          <a href="#fc-calendario" data-tab="fc-calendario"><i class="fa-solid fa-calendar-plus"></i> Calendario</a>
           <a href="#fc-alineacion" data-tab="fc-alineacion"><i class="fa-solid fa-clipboard-list"></i> Alineación</a>
           <h4 class="admin-nav-group">Equipo</h4>
           <a href="#fc-jugadores" data-tab="fc-jugadores"><i class="fa-solid fa-user-pen"></i> Jugadores</a>
@@ -353,6 +354,17 @@
     <section class="admin-section" id="admin-section-fc-partidos" hidden>
       <h2>Partidos</h2>
       <div id="fc-matches-editor"></div>
+    </section>
+
+    <!-- Próximos partidos: los de fc_matches sin marcador (ver "Calendario
+         de fútbol" en js/admin.js). Al jugarse se capturan en Partidos. -->
+    <section class="admin-section" id="admin-section-fc-calendario" hidden>
+      <h2>Próximos partidos</h2>
+      <div id="fc-schedule-rows"></div>
+      <button type="button" class="add-row-btn" id="add-fc-schedule-btn"><i class="fa-solid fa-plus"></i> Agregar partido al calendario</button>
+      <div class="admin-save-row">
+        <button type="button" id="save-fc-schedule-btn" class="generate-btn save-btn"><i class="fa-solid fa-floppy-disk"></i> Guardar calendario</button>
+      </div>
     </section>
 
     <!-- Formulario de jugador de fútbol (js/admin-fc-players.js). -->
