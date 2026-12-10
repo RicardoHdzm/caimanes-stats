@@ -268,13 +268,13 @@ function buildTicker() {
   if (next) {
     const time = next.time ? formatGameTime(next.time) : "";
     items.push(
-      `<span class="ticker-item ticker-item--next">Próximo: <b>Caimanes FC vs ${escapeHtml(next.opponent ?? "")}</b> · ${fmtDate(next.date)}${time ? `, ${time}` : ""}</span>`
+      `<span class="ticker-item ticker-item--next">Próximo: <b>Caimanes F.C. vs ${escapeHtml(next.opponent ?? "")}</b> · ${fmtDate(next.date)}${time ? `, ${time}` : ""}</span>`
     );
   }
   for (const m of playedMatches().slice(0, 4)) {
     const r = matchResult(m);
     items.push(
-      `<a class="ticker-item" href="#/partidos/${encodeURIComponent(m.id)}"><b>Caimanes FC <i class="ticker-score ticker-score--${r}">${m.goalsFor}–${m.goalsAgainst}</i> ${escapeHtml(m.opponent ?? "")}</b> · ${RESULT_LABEL[r]}</a>`
+      `<a class="ticker-item" href="#/partidos/${encodeURIComponent(m.id)}"><b>Caimanes F.C. <i class="ticker-score ticker-score--${r}">${m.goalsFor}–${m.goalsAgainst}</i> ${escapeHtml(m.opponent ?? "")}</b> · ${RESULT_LABEL[r]}</a>`
     );
   }
   // Sin partidos todavía (la temporada no empieza): la misma cinta, nomás

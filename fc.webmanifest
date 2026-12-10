@@ -1,8 +1,8 @@
 {
   "id": "./fc.html",
-  "name": "Caimanes FC",
-  "short_name": "Caimanes FC",
-  "description": "Caimanes FC, equipo de fútbol de Culiacán: partidos, resultados, tabla, plantilla y estadísticas.",
+  "name": "Caimanes F.C.",
+  "short_name": "Caimanes F.C.",
+  "description": "Caimanes F.C., equipo de fútbol de Culiacán: partidos, resultados, tabla, plantilla y estadísticas.",
   "lang": "es-MX",
   "dir": "ltr",
   "start_url": "./futbol",

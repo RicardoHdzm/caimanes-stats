@@ -1,4 +1,4 @@
-// Medallas de Caimanes FC — las mismas categorías y colores que el medallero
+// Medallas de Caimanes F.C. — las mismas categorías y colores que el medallero
 // del sóftbol (ver renderAchievements en js/views/jugador.js y
 // .achievement-medal--* en css/styles.css), pero con logros de fútbol.
 //
@@ -88,7 +88,7 @@ export const FC_MEDALS = [
   {
     kind: "trajectory", icon: "fa-solid fa-egg", name: "Caimaneggs",
     how: "Estuvo en el equipo desde la primera temporada.",
-    check: ({ player }) => ((player.firstSeason ?? 1) === 1 ? { desc: "Está en Caimanes FC desde la primera temporada." } : null),
+    check: ({ player }) => ((player.firstSeason ?? 1) === 1 ? { desc: "Está en Caimanes F.C. desde la primera temporada." } : null),
   },
   {
     kind: "trajectory", icon: "fa-solid fa-baseball-bat-ball", name: "Two-Way",
@@ -98,7 +98,7 @@ export const FC_MEDALS = [
   {
     kind: "trajectory", icon: "fa-solid fa-copyright", name: "Captain",
     how: "Capitán del equipo.",
-    check: ({ player }) => (player.captain ? { desc: "Capitán de Caimanes FC." } : null),
+    check: ({ player }) => (player.captain ? { desc: "Capitán de Caimanes F.C.." } : null),
   },
   {
     kind: "trajectory", icon: "fa-solid fa-anchor", name: "Veteran",

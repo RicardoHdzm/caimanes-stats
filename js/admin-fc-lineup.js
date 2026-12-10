@@ -55,7 +55,7 @@ async function copyText(text) {
 
 function whatsappText(formation, lines, bench) {
   const names = (list) => list.map((e) => e.player.name).join(", ") || "—";
-  const out = [`⚽ Alineación — Caimanes FC (${formation.name})`, ""];
+  const out = [`⚽ Alineación — Caimanes F.C. (${formation.name})`, ""];
   for (const pos of ORDER) out.push(`${pos}: ${names(lines[pos])}`);
   if (bench.length) out.push("", `Reservas: ${names(bench)}`);
   return out.join("\n");
