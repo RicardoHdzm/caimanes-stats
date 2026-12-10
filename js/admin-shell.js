@@ -109,6 +109,11 @@ export function registerDiscard(fns) {
 export function enhanceSaveBars() {
   for (const row of shell.querySelectorAll(".admin-section .admin-save-row:not(.admin-savebar)")) {
     row.classList.add("admin-savebar");
+    // Borrar va solo con el ícono (su nombre, al pasar el mouse).
+    for (const btn of row.querySelectorAll(".danger-btn")) {
+      btn.title = btn.textContent.trim();
+      btn.setAttribute("aria-label", btn.title);
+    }
     row.insertAdjacentHTML(
       "afterbegin",
       `<span class="admin-savebar-status" data-save-status>Sin cambios</span>

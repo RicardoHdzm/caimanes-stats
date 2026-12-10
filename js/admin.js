@@ -111,7 +111,7 @@ window.addEventListener("hashchange", () => {
   showAdminSection(location.hash.slice(1));
   // Cada sección empieza arriba (en celular, el contenido de la anterior
   // dejaba la página a media altura).
-  document.getElementById("admin-protected").scrollIntoView({ block: "start" });
+  window.scrollTo(0, 0);
 });
 showAdminSection(location.hash.slice(1));
 

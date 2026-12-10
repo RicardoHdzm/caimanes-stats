@@ -156,7 +156,7 @@ function accountsCard(n, href) {
     icon: "fa-user-check",
     label: "Cuentas por aprobar",
     value: n == null ? "…" : String(n),
-    detail: n ? "Ligar cada cuenta a su jugador" : "Todo al día",
+    detail: n == null ? "" : n ? "Ligar cada cuenta a su jugador" : "Todo al día",
     action: link(href, n ? "Revisar" : "Ver cuentas"),
     tone: n ? "alert" : "",
   });
