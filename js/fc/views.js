@@ -63,9 +63,9 @@ export function renderFcHome(container) {
   const last = next ? null : played[0] ?? null;
   const lastRes = last ? matchResult(last) : null;
   const rec = teamRecord(played);
-  // "Fútbol · Liga Colegio Sinaloa · 1ra Temporada" (sin FC_TEAM.season, la
+  // "Liga Colegio Sinaloa · 1ra Temporada" (sin FC_TEAM.season, la
   // temporada sale de los partidos, ver seasonTitle en js/fc/share.js).
-  const leagueLine = [FC_TEAM.sport, FC_TEAM.league, FC_TEAM.league && (FC_TEAM.season || seasonTitle())].filter(Boolean).join(" · ");
+  const leagueLine = FC_TEAM.league ? `${FC_TEAM.league} · ${FC_TEAM.season || seasonTitle()}` : "";
   const gameDay = next?.date === localToday();
   // Sin partido próximo capturado y antes del arranque de la temporada
   // (FC_TEAM.seasonStart, "AAAA-MM-DD"; si no está, el 1 de enero de 2027):
@@ -86,7 +86,7 @@ export function renderFcHome(container) {
         ${fcLogoHtml(220, "home-hero-logo fc-hero-logo")}
         <h1 class="home-hero-name">Caimanes</h1>
         <p class="home-hero-tag">Football Club</p>
-        <p class="home-hero-league">${escapeHtml(leagueLine)}</p>
+        ${leagueLine ? `<p class="home-hero-league">${escapeHtml(leagueLine)}</p>` : ""}
         <div class="home-hero-ctas">
           <a href="#/plantilla" class="home-btn home-btn--solid">Conoce al equipo</a>
           <a href="#/partidos" class="home-btn home-btn--ghost">${next ? "Próximos partidos" : "Partidos"}</a>
