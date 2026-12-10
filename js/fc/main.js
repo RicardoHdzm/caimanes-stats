@@ -5,6 +5,7 @@ import { initAppRefresh } from "../app-refresh.js";
 import { FC_TEAM, FC_PLAYERS, FC_SPONSORS } from "./data.js";
 import { paintFooterNav, paintFooterSponsors, paintFooterSeason, setFooterHome } from "../footer.js";
 import { playedMatches, upcomingMatches, matchResult } from "./stats.js";
+import { seasonTitle } from "./share.js";
 import { fmtDate, RESULT_LABEL, fcLogoHtml } from "./ui.js";
 import {
   renderFcHome,
@@ -240,7 +241,8 @@ paintFooterNav(NAV_GROUPS.map((g, i) => ({ title: g.label, links: [...(i === 0 ?
 document.getElementById("footer-year").textContent = new Date().getFullYear();
 document.getElementById("footer-logo").innerHTML = fcLogoHtml(64);
 function paintFooterData() {
-  paintFooterSeason([FC_TEAM.season, FC_TEAM.league].filter(Boolean).join(" · "));
+  // "1ra Temporada · Liga Colegio Sinaloa", como el sóftbol.
+  paintFooterSeason(FC_TEAM.league ? `${FC_TEAM.season || seasonTitle()} · ${FC_TEAM.league}` : "");
   paintFooterSponsors(FC_SPONSORS);
 }
 paintFooterData();

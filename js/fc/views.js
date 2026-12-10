@@ -21,7 +21,7 @@ import {
   appearedIn,
   lineIn,
 } from "./stats.js";
-import { shareRow, shareNextMatch, shareResult, sharePlayer, shareStandings, shareRoster } from "./share.js";
+import { shareRow, shareNextMatch, shareResult, sharePlayer, shareStandings, shareRoster, seasonTitle } from "./share.js";
 import { openVoteMatch, tally, myVote, castFcVote, removeFcVote } from "./votes.js";
 import { youtubeId } from "../ui.js";
 import { fcLogoHtml, sectionHead, matchCardHtml, emptyState, fmtDate, RESULT_LABEL, rivalInitials } from "./ui.js";
@@ -63,7 +63,9 @@ export function renderFcHome(container) {
   const last = next ? null : played[0] ?? null;
   const lastRes = last ? matchResult(last) : null;
   const rec = teamRecord(played);
-  const leagueLine = [FC_TEAM.sport, FC_TEAM.league, FC_TEAM.season].filter(Boolean).join(" · ");
+  // "Fútbol · Liga Colegio Sinaloa · 1ra Temporada" (sin FC_TEAM.season, la
+  // temporada sale de los partidos, ver seasonTitle en js/fc/share.js).
+  const leagueLine = [FC_TEAM.sport, FC_TEAM.league, FC_TEAM.league && (FC_TEAM.season || seasonTitle())].filter(Boolean).join(" · ");
   const gameDay = next?.date === localToday();
   // Sin partido próximo capturado y antes del arranque de la temporada
   // (FC_TEAM.seasonStart, "AAAA-MM-DD"; si no está, el 1 de enero de 2027):
