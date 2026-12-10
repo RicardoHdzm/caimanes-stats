@@ -28,7 +28,7 @@ import {
   renderFcWallpapers,
 } from "./temporada.js";
 import { loadFcVotes, applyVotedMvps } from "./votes.js";
-import { escapeHtml, formatGameTime } from "../ui.js";
+import { escapeHtml, formatGameTime, mountTicker } from "../ui.js";
 import { initTheme } from "../theme.js";
 import { initAuth, configureAuth, mountAuthControl, getCurrentPlayerId, getClient, hasStoredSession, isAdmin } from "../auth.js";
 import { adminSavePlayerFields } from "../player-admin.js";
@@ -278,19 +278,13 @@ function buildTicker() {
     );
   }
   // Sin partidos todavía (la temporada no empieza): la misma cinta, nomás
-  // con "Próximamente" corriendo, una vez en rojo (--next) y otra en blanco.
-  // Pares completos (8 = 4 pares) para que cada mitad de la cinta sea igual
-  // y la vuelta no rompa la alternancia.
-  if (!items.length) {
-    const pair =
-      `<span class="ticker-item ticker-item--next"><b>Próximamente</b></span>` +
-      `<span class="ticker-item"><b>Próximamente</b></span>`;
-    const run = pair.repeat(4);
-    el.innerHTML = `<span class="ticker-label">● Partidos</span><div class="ticker-viewport"><div class="ticker-track">${run}${run}</div></div>`;
-    return;
-  }
-  const run = items.join("").repeat(2);
-  el.innerHTML = `<span class="ticker-label">● Partidos</span><div class="ticker-viewport"><div class="ticker-track">${run}${run}</div></div>`;
+  // con "Próximamente" corriendo, una vez en rojo (--next) y otra en blanco
+  // (el par completo, para que la vuelta no rompa la alternancia).
+  // mountTicker (js/ui.js) la repite hasta llenar la pantalla.
+  const run = items.length
+    ? items.join("")
+    : `<span class="ticker-item ticker-item--next"><b>Próximamente</b></span><span class="ticker-item"><b>Próximamente</b></span>`;
+  mountTicker(el, "● Partidos", run);
 }
 
 let booted = false;

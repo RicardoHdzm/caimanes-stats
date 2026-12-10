@@ -28,7 +28,7 @@ import { adminSavePlayerFields } from "./player-admin.js";
 import { syncPush } from "./push.js";
 import { buildMenuSheet, paintMenuAccount, markMenuActive } from "./menu-sheet.js";
 import { SUPABASE_CONFIGURED } from "./supabase-config.js";
-import { ordinalTemporada, escapeHtml, formatGameTime } from "./ui.js";
+import { ordinalTemporada, escapeHtml, formatGameTime, mountTicker } from "./ui.js";
 import { allStatGames, gameResult } from "./stats.js";
 import { initTheme } from "./theme.js";
 import { initSportSwitch } from "./sport-switch.js";
@@ -364,11 +364,8 @@ function buildTicker() {
     el.hidden = true;
     return;
   }
-  // Con solo 5 avisos una vuelta no llena una pantalla ancha: se repite la
-  // lista 2 veces por mitad (la animación recorre -50%, ver CSS) para que
-  // nunca se vea un hueco antes de que la cinta vuelva a empezar.
-  const run = items.join("").repeat(2);
-  el.innerHTML = `<span class="ticker-label">● Juegos</span><div class="ticker-viewport"><div class="ticker-track">${run}${run}</div></div>`;
+  // mountTicker (js/ui.js) la repite hasta llenar la pantalla.
+  mountTicker(el, "● Juegos", items.join(""));
 }
 
 // Ya no hay "afuera" que tocar (es pantalla completa, ver CSS) — esto se

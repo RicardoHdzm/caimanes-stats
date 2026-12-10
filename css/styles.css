@@ -6033,11 +6033,17 @@ body.menu-open {
   mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
 }
 
+/* La separación va como margen de cada aviso (no gap): así las dos mitades
+   miden exactamente lo mismo y la vuelta (-50%) no da brinco. La duración
+   la pone mountTicker (js/ui.js) según el largo. */
 .ticker-track {
   display: flex;
-  gap: 34px;
   width: max-content;
   animation: ticker-run 65s linear infinite;
+}
+
+.ticker-track > * {
+  margin-right: 34px;
 }
 
 .match-ticker:hover .ticker-track {
