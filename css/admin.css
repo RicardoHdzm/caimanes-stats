@@ -1287,12 +1287,35 @@
   margin: 0;
 }
 
+/* Deporte con su logo (tal cual, sin recolorear). El activo, con el
+   borde rojo; el otro, más tenue. */
 .admin-side .admin-sport-tabs a {
   flex: 1;
   justify-content: center;
-  gap: 6px;
-  padding: 8px 6px;
-  font-size: 0.82rem;
+  padding: 6px;
+  border: 1px solid transparent;
+}
+
+.admin-side .admin-sport-tabs img {
+  display: block;
+  width: auto;
+  height: 40px;
+  object-fit: contain;
+  opacity: 0.45;
+  transition: opacity 0.15s;
+}
+
+.admin-side .admin-sport-tabs a:hover img {
+  opacity: 0.8;
+}
+
+.admin-side .admin-sport-tabs a.active {
+  border-color: color-mix(in srgb, var(--accent) 65%, var(--border));
+  background: var(--surface-raised);
+}
+
+.admin-side .admin-sport-tabs a.active img {
+  opacity: 1;
 }
 
 .admin-nav {
