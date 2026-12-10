@@ -53,8 +53,12 @@ const dateLabel = (iso) => new Date(iso).toLocaleDateString("es-MX", { day: "num
 // listEl: contenedor; sport: "softbol" | "futbol"; field: columna de
 // accounts; players(): jugadores de ese deporte (lista actual); run: ver
 // admin.js.
-export function createAccountsSection({ listEl, sport, field, players, run }) {
+// onRender(pending): avisa cuántas faltan por ligar (para "Hoy" y el
+// numerito de la barra lateral).
+export function createAccountsSection({ listEl, sport, field, players, run, onRender }) {
   let accounts = [];
+  const fromHere = (a) => !a.signup_sport || a.signup_sport === sport;
+  const pendingCount = () => accounts.filter((a) => !a[field] && fromHere(a)).length;
   const otherLabel = sport === "futbol" ? "sóftbol" : "fútbol";
 
   function playerOptions(account) {
@@ -93,11 +97,11 @@ export function createAccountsSection({ listEl, sport, field, players, run }) {
   }
 
   function render() {
+    onRender?.(pendingCount());
     if (!accounts.length) {
       listEl.innerHTML = `<p class="auth-hint">Todavía no hay cuentas.</p>`;
       return;
     }
-    const fromHere = (a) => !a.signup_sport || a.signup_sport === sport;
     const pending = accounts.filter((a) => !a[field] && fromHere(a));
     const linked = accounts.filter((a) => a[field]);
     const others = accounts.filter((a) => !a[field] && !fromHere(a));

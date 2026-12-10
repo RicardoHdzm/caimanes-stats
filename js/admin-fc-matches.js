@@ -27,7 +27,6 @@ function markup() {
       <fieldset class="admin-fieldset">
         <legend>Datos del partido</legend>
         <div class="admin-grid">
-          <label>ID (único)<input type="text" name="id" required pattern="[A-Za-z0-9_\\-]+" /></label>
           <label>Jornada (opcional)<input type="number" name="matchday" min="1" /></label>
           <label>Fecha<input type="date" name="date" required /></label>
           <label>Hora (opcional)<input type="time" name="time" /></label>
@@ -46,6 +45,13 @@ function markup() {
           <label class="admin-span-2">Video de YouTube (opcional)<input type="url" name="vlogUrl" placeholder="https://youtu.be/…" /></label>
         </div>
       </fieldset>
+      <!-- El ID se pone solo (m12, m13...): casi nunca hay que tocarlo. -->
+      <details class="admin-advanced">
+        <summary>Avanzado</summary>
+        <div class="admin-grid">
+          <label>ID (único)<input type="text" name="id" required pattern="[A-Za-z0-9_\\-]+" /></label>
+        </div>
+      </details>
       <fieldset class="admin-fieldset">
         <legend>Marcador</legend>
         <div class="admin-grid">
@@ -337,6 +343,12 @@ export function createFcMatchesEditor(container, { run }) {
   // partido nuevo que no se esté capturando, para no perder lo escrito.
   return {
     load,
+    discard: fill,
+    // Abre un partido (o uno nuevo con id ""), p. ej. desde "Hoy".
+    open: (id) => {
+      select.value = rows.some((r) => r.id === id) ? id : "";
+      fill();
+    },
     render: () => {
       if (!select.value && !container.contains(document.activeElement)) fill();
     },

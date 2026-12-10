@@ -10,8 +10,11 @@ import { saveRow, deleteRow, nextSort, saveSite, reloadSoftbol, reloadFc } from 
 import { renderDues, initDues } from "./admin-dues.js";
 import { renderFcDues, initFcDues } from "./admin-fc-dues.js";
 import { createAccountsSection } from "./admin-accounts.js";
-import { rowsJsonEditor, siteJsonEditor } from "./admin-json.js";
+import { siteJsonEditor } from "./admin-json.js";
 import { createFcMatchesEditor } from "./admin-fc-matches.js";
+import { createFcPlayersEditor } from "./admin-fc-players.js";
+import { renderSoftbolHome, renderFcHome } from "./admin-home.js";
+import { markNav, setBadge, markClean, isDirty, registerDiscard, enhanceSaveBars } from "./admin-shell.js";
 import { snapshotForGame, scheduleItems, standingsItems, gameItems, offerPush } from "./admin-push.js";
 
 const clone = (v) => JSON.parse(JSON.stringify(v ?? null));
@@ -33,6 +36,8 @@ async function run(btn, okMessage, fn) {
   if (btn) btn.disabled = true;
   try {
     await fn();
+    // Guardado: la sección queda limpia y se repinta con lo de la base.
+    if (markClean(btn?.closest?.(".admin-section"))) renderFromData();
     toast(okMessage, true);
   } catch (err) {
     console.error(err);
@@ -48,8 +53,8 @@ configureAuth({ sport: "softbol", players: PLAYERS });
 // Cada sección es un link (href="#pagos", "#fc-pagos"...). Las del fútbol
 // empiezan con "fc-"; de ahí sale qué deporte está activo.
 const SECTIONS = {
-  softbol: ["pagos", "juego", "jugadores", "temporadas", "calendario", "alineacion", "cuentas", "datos"],
-  futbol: ["fc-pagos", "fc-partidos", "fc-jugadores", "fc-alineacion", "fc-cuentas", "fc-datos"],
+  softbol: ["hoy", "juego", "calendario", "alineacion", "jugadores", "pagos", "temporadas", "cuentas", "datos"],
+  futbol: ["fc-hoy", "fc-partidos", "fc-alineacion", "fc-jugadores", "fc-pagos", "fc-cuentas", "fc-datos"],
 };
 
 // Los generadores de alineación se cargan hasta que se abre su sección (el
@@ -95,10 +100,19 @@ function showAdminSection(id) {
   for (const tab of document.querySelectorAll("[data-sport-nav] [data-tab]")) {
     tab.classList.toggle("active", tab.dataset.tab === validId);
   }
+  for (const tab of document.querySelectorAll("#admin-sport-tabs [data-sport]")) {
+    tab.setAttribute("href", `#${SECTIONS[tab.dataset.sport][0]}`);
+  }
+  markNav(sport, validId);
   if (adminSports().length) loadTool(validId);
 }
 
-window.addEventListener("hashchange", () => showAdminSection(location.hash.slice(1)));
+window.addEventListener("hashchange", () => {
+  showAdminSection(location.hash.slice(1));
+  // Cada sección empieza arriba (en celular, el contenido de la anterior
+  // dejaba la página a media altura).
+  document.getElementById("admin-protected").scrollIntoView({ block: "start" });
+});
 showAdminSection(location.hash.slice(1));
 
 // P, C, 1B, 2B, 3B, SS, LF, CF, RF, DH, UTIL, JC (jugador de cortesía,
@@ -111,15 +125,15 @@ const BATTING_FIELDS = [
   { key: "position", label: "Pos", full: "Posición", type: "select", options: POSITION_OPTIONS },
   { key: "AB", label: "AB", full: "Turnos al bat", type: "number" },
   { key: "H", label: "H", full: "Hits", type: "number" },
-  { key: "2B", label: "2B", full: "Dobles", type: "number" },
-  { key: "3B", label: "3B", full: "Triples", type: "number" },
-  { key: "HR", label: "HR", full: "Home runs", type: "number" },
-  { key: "HRC", label: "HRC", full: "HR Campo", type: "number" },
+  { key: "2B", label: "2B", full: "Dobles", type: "number", more: true },
+  { key: "3B", label: "3B", full: "Triples", type: "number", more: true },
+  { key: "HR", label: "HR", full: "Home runs", type: "number", more: true },
+  { key: "HRC", label: "HRC", full: "HR Campo", type: "number", more: true },
   { key: "RBI", label: "RBI", full: "Impulsadas", type: "number" },
   { key: "R", label: "R", full: "Carreras", type: "number" },
-  { key: "BB", label: "BB", full: "Bases por bolas", type: "number" },
-  { key: "SO", label: "SO", full: "Ponches", type: "number" },
-  { key: "SB", label: "SB", full: "Bases robadas", type: "number" },
+  { key: "BB", label: "BB", full: "Bases por bolas", type: "number", more: true },
+  { key: "SO", label: "SO", full: "Ponches", type: "number", more: true },
+  { key: "SB", label: "SB", full: "Bases robadas", type: "number", more: true },
 ];
 
 // Cómo lo sacaron, más allá del ponche (SO, arriba) — tabla propia porque
@@ -307,11 +321,32 @@ window.addEventListener("scroll", () => pickerInput && renderPicker(), true);
 // ---- Tabla editable de filas (bateo, pitcheo, calendario...) ----
 // `requires`: la llave que una fila debe tener para contar (default: alguna
 // columna de jugador).
+//
+// En celular cada fila se vuelve una tarjeta (ver "Tablas como tarjetas" en
+// css/admin.css): cada celda con su nombre (data-label), los números con
+// botones − / + y, en las tablas largas (bateo), las columnas `more` se
+// esconden tras "Más stats".
+const hasMore = (fields) => fields.some((f) => f.more);
+
+function stepValue(input, dir) {
+  const step = Number(input.step) || 1;
+  let v = Number(input.value || 0);
+  if (step === 0.1) {
+    // Entradas lanzadas: .1 y .2 son outs; después de .2 sigue la entrada.
+    const outs = Math.max(0, Math.floor(v) * 3 + Math.round((v % 1) * 10) + dir);
+    v = Math.floor(outs / 3) + (outs % 3) / 10;
+    input.value = v.toFixed(1).replace(/\.0$/, "");
+  } else {
+    input.value = String(Math.max(0, v + dir * step));
+  }
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
 function createRowsEditor(container, fields, { requires } = {}) {
   const wrap = document.createElement("div");
   wrap.className = "rows-table-wrap";
   const table = document.createElement("table");
-  table.className = "rows-table";
+  table.className = "rows-table rows-table--cards";
   table.innerHTML = `<thead><tr>${fields
     .map((f) => `<th><span class="th-abbr">${f.label}</span>${f.full ? `<span class="th-full">${f.full}</span>` : ""}</th>`)
     .join("")}<th></th></tr></thead>`;
@@ -330,17 +365,22 @@ function createRowsEditor(container, fields, { requires } = {}) {
     tr.innerHTML =
       fields
         .map((f) => {
+          const cell = `class="cell-${f.type}${f.more ? " cell-more" : ""}" data-label="${escapeHtml(f.full ?? f.label)}"`;
           if (f.type === "player") {
-            return `<td>${playerCellHtml(f.key)}</td>`;
+            return `<td ${cell}>${playerCellHtml(f.key)}</td>`;
           }
           if (f.type === "select") {
             const opts = f.options.map((o) => `<option value="${o}">${o || "—"}</option>`).join("");
-            return `<td><select data-key="${f.key}">${opts}</select></td>`;
+            return `<td ${cell}><select data-key="${f.key}">${opts}</select></td>`;
           }
-          const numAttrs = f.type === "number" ? `step="${f.step ?? "1"}"` : "";
-          return `<td><input data-key="${f.key}" type="${f.type}" ${numAttrs} /></td>`;
+          if (f.type === "number") {
+            return `<td ${cell}><span class="stepper"><button type="button" class="step-btn" data-dir="-1" tabindex="-1" aria-label="Menos ${escapeHtml(f.full ?? f.label)}">−</button><input data-key="${f.key}" type="number" min="0" inputmode="decimal" step="${f.step ?? "1"}" /><button type="button" class="step-btn" data-dir="1" tabindex="-1" aria-label="Más ${escapeHtml(f.full ?? f.label)}">+</button></span></td>`;
+          }
+          return `<td ${cell}><input data-key="${f.key}" type="${f.type}" /></td>`;
         })
-        .join("") + `<td><button type="button" class="remove-row-btn" title="Quitar"><i class="fa-solid fa-xmark"></i></button></td>`;
+        .join("") +
+      (hasMore(fields) ? `<td class="cell-more-toggle"><button type="button" class="more-stats-btn" data-no-dirty>Más stats</button></td>` : "") +
+      `<td class="cell-remove"><button type="button" class="remove-row-btn" title="Quitar"><i class="fa-solid fa-xmark"></i></button></td>`;
     tr.querySelector(".remove-row-btn").addEventListener("click", () => tr.remove());
     tbody.appendChild(tr);
     for (const f of fields) {
@@ -351,8 +391,21 @@ function createRowsEditor(container, fields, { requires } = {}) {
     }
     const extra = Object.fromEntries(Object.entries(values).filter(([k]) => !fields.some((f) => f.key === k)));
     extras.set(tr, extra);
+    // Si ya trae algo en las columnas de "Más stats", se ven de una vez.
+    if (fields.some((f) => f.more && Number(values[f.key]) > 0)) tr.classList.add("show-more");
     return tr;
   }
+
+  tbody.addEventListener("click", (e) => {
+    const stepBtn = e.target.closest(".step-btn");
+    if (stepBtn) return stepValue(stepBtn.parentElement.querySelector("input"), Number(stepBtn.dataset.dir));
+    const moreBtn = e.target.closest(".more-stats-btn");
+    if (moreBtn) {
+      const tr = moreBtn.closest("tr");
+      tr.classList.toggle("show-more");
+      moreBtn.textContent = tr.classList.contains("show-more") ? "Menos stats" : "Más stats";
+    }
+  });
 
   // Ids de jugador ya capturados en esta tabla (primera columna de jugador).
   function playerIds() {
