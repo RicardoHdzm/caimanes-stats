@@ -24,6 +24,7 @@
 import { heading, renderAvatar, escapeHtml, isSpotifyTrackUrl } from "../ui.js";
 import { getSession, getClient, changePassword } from "../auth.js";
 import { getAvatarUrl, uploadAvatar, compressAvatar } from "../avatars.js";
+import { cropAvatar } from "../avatar-crop.js";
 
 const AVATAR_SIZE = 96;
 const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
@@ -187,13 +188,24 @@ export function renderProfileEditor(container, cfg) {
   avatarInput.addEventListener("change", async () => {
     const file = avatarInput.files[0];
     if (!file) return;
-    showMsg(avatarMsg, "Subiendo…", true);
-    let toUpload = file;
+    // Primero se ajusta (mover, zoom, girar; js/avatar-crop.js). Si la foto
+    // no se puede abrir ahí, se sube como antes: comprimida o tal cual.
+    let toUpload = null;
     try {
-      toUpload = await compressAvatar(file);
+      toUpload = await cropAvatar(file);
+      if (!toUpload) {
+        avatarInput.value = "";
+        return;
+      }
     } catch {
-      // Formato raro o navegador viejo: se sube tal cual.
+      try {
+        toUpload = await compressAvatar(file);
+      } catch {
+        // Formato raro o navegador viejo: se sube tal cual.
+        toUpload = file;
+      }
     }
+    showMsg(avatarMsg, "Subiendo…", true);
     try {
       await uploadAvatar(cfg.avatarKey, toUpload);
       const url = await getAvatarUrl(cfg.avatarKey);
