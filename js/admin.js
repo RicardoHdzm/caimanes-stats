@@ -392,7 +392,10 @@ function createRowsEditor(container, fields, { requires } = {}) {
     const extra = Object.fromEntries(Object.entries(values).filter(([k]) => !fields.some((f) => f.key === k)));
     extras.set(tr, extra);
     // Si ya trae algo en las columnas de "Más stats", se ven de una vez.
-    if (fields.some((f) => f.more && Number(values[f.key]) > 0)) tr.classList.add("show-more");
+    if (fields.some((f) => f.more && Number(values[f.key]) > 0)) {
+      tr.classList.add("show-more");
+      tr.querySelector(".more-stats-btn").textContent = "Menos stats";
+    }
     return tr;
   }
 
@@ -618,6 +621,7 @@ function resetGameForm() {
   mvpSelect.value = "";
   deleteGameBtn.hidden = true;
   setLines(null);
+  openSteps();
 }
 
 function loadGameIntoForm({ game, playoff }) {
@@ -643,6 +647,7 @@ function loadGameIntoForm({ game, playoff }) {
   mvpSelect.value = game.mvp ?? "";
   deleteGameBtn.hidden = false;
   setLines(game);
+  openSteps();
 }
 
 gameSelect.addEventListener("change", () => {
@@ -790,6 +795,57 @@ deleteGameBtn.addEventListener("click", () => {
     resetGameForm();
   });
 });
+
+// ---- Pasos del juego ----
+// Cada paso (Datos y marcador, Bateo, Pitcheo, Fildeo y outs, Cambios) es un
+// <details> con su resumen a la derecha y palomita cuando ya tiene datos.
+// Al cargar un juego se abre el primer paso que falta.
+const gameSection = document.getElementById("admin-section-juego");
+const steps = Object.fromEntries([...gameSection.querySelectorAll(".admin-step")].map((d) => [d.dataset.step, d]));
+const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const shortDate = (iso) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString("es-MX", { day: "numeric", month: "short" }) : "");
+
+function stepInfo() {
+  const date = gameField("date").value;
+  const opponent = gameField("opponent").value.trim();
+  const us = gameField("scoreUs").value;
+  const them = gameField("scoreThem").value;
+  const score =
+    scoreKnownSelect.value === "yes" ? (us !== "" && them !== "" ? `${us}–${them}` : "") : { W: "Victoria", L: "Derrota", T: "Empate" }[gameField("result").value];
+  const bat = battingEditor.getRows().length;
+  const pit = pitchingEditor.getRows().length;
+  const fld = fieldingEditor.getRows().length;
+  const outs = outsEditor.getRows().length;
+  const subs = substitutionsEditor.getRows().length;
+  return {
+    datos: { done: !!(date && opponent), sum: [shortDate(date), opponent && `vs ${opponent}`, score].filter(Boolean).join(" · ") || "Falta fecha y rival" },
+    batting: { done: bat > 0, sum: bat ? count(bat, "jugador", "jugadores") : "Sin capturar" },
+    pitching: { done: pit > 0, sum: pit ? count(pit, "pitcher", "pitchers") : "Sin capturar" },
+    fielding: { done: fld > 0, sum: [fld && `${fld} en fildeo`, outs && count(outs, "out", "outs")].filter(Boolean).join(" · ") || "Sin capturar" },
+    substitutions: { done: subs > 0, sum: subs ? count(subs, "cambio", "cambios") : "Sin cambios" },
+  };
+}
+
+function updateSteps() {
+  for (const [key, info] of Object.entries(stepInfo())) {
+    steps[key].classList.toggle("is-done", info.done);
+    steps[key].querySelector("[data-step-sum]").textContent = info.sum;
+  }
+}
+
+let stepsFrame = 0;
+const scheduleSteps = () => {
+  cancelAnimationFrame(stepsFrame);
+  stepsFrame = requestAnimationFrame(updateSteps);
+};
+for (const type of ["input", "change", "click", "focusout"]) gameSection.addEventListener(type, scheduleSteps);
+
+function openSteps() {
+  const info = stepInfo();
+  const first = ["datos", "batting", "pitching", "fielding"].find((k) => !info[k].done);
+  for (const [key, d] of Object.entries(steps)) d.open = key === first;
+  updateSteps();
+}
 
 // =====================================================================
 // Jugadores
@@ -979,6 +1035,7 @@ const softbolAccounts = createAccountsSection({
   field: "player_id",
   players: () => PLAYERS,
   run,
+  onRender: (n) => setAccountsPending("softbol", n),
 });
 const fcAccounts = createAccountsSection({
   listEl: document.getElementById("fc-accounts-admin-list"),
@@ -986,21 +1043,14 @@ const fcAccounts = createAccountsSection({
   field: "fc_player_id",
   players: () => FC_PLAYERS,
   run,
+  onRender: (n) => setAccountsPending("futbol", n),
 });
 
 // =====================================================================
 // Fútbol y Datos (editores JSON, ver js/admin-json.js)
 // =====================================================================
-const fcPlayersEditor = rowsJsonEditor(document.getElementById("fc-players-editor"), {
-  table: "fc_players",
-  selectLabel: "Jugador",
-  newLabel: "— Nuevo jugador —",
-  label: (r) => `${r.data.number != null ? `#${r.data.number} ` : ""}${r.data.name ?? r.id}`,
-  template: () => ({ name: "", number: null, position: "MED", seasons: [1] }),
-  nextId: () => "",
-  reload: reloadFc,
-  run,
-});
+// Jugadores: formulario propio (js/admin-fc-players.js).
+const fcPlayersEditor = createFcPlayersEditor(document.getElementById("fc-players-editor"), { run });
 
 // Partidos: formulario propio (js/admin-fc-matches.js).
 const fcMatchesEditor = createFcMatchesEditor(document.getElementById("fc-matches-editor"), { run });
@@ -1024,22 +1074,80 @@ const fcSiteEditor = siteJsonEditor(document.getElementById("fc-site-data-editor
 // =====================================================================
 // Pintar todo lo que sale de los datos (al abrir y cada vez que cambian)
 // =====================================================================
+// Las secciones con cambios sin guardar no se repintan (se perdería lo
+// escrito); se repintan al guardar o descartar.
 function renderFromData() {
-  renderDues();
+  if (!isDirty("pagos")) renderDues();
   fillGameSelect();
   fillMvpSelect();
   fillPlayerSelect();
-  if (!document.activeElement?.closest("#player-form")) fillPlayerForm();
-  renderSeasonsList();
-  renderSchedule();
-  renderFcDues();
-  fcMatchesEditor.render();
+  if (!isDirty("jugadores") && !document.activeElement?.closest("#player-form")) fillPlayerForm();
+  if (!isDirty("temporadas")) renderSeasonsList();
+  if (!isDirty("calendario")) renderSchedule();
+  if (!isDirty("fc-pagos")) renderFcDues();
+  if (!isDirty("fc-partidos")) fcMatchesEditor.render();
   softbolAccounts.render();
   fcAccounts.render();
+  renderHomes();
 }
+
+// =====================================================================
+// Hoy (js/admin-home.js) y el numerito de cuentas por aprobar
+// =====================================================================
+const homeSoftbolEl = document.getElementById("admin-home-softbol");
+const homeFcEl = document.getElementById("admin-home-futbol");
+const accountsPending = { softbol: null, futbol: null };
+
+function renderHomes() {
+  renderSoftbolHome(homeSoftbolEl, { games: [...GAMES, ...playoffGames().map((p) => p.game)], accountsPending: accountsPending.softbol });
+  renderFcHome(homeFcEl, { accountsPending: accountsPending.futbol });
+}
+
+function setAccountsPending(sport, n) {
+  accountsPending[sport] = n;
+  setBadge(sport === "futbol" ? "fc-cuentas" : "cuentas", n);
+  renderHomes();
+}
+
+// Botones de "Hoy" que abren un juego / partido en su formulario (el href
+// ya lleva a la sección). Con cambios sin guardar ahí, se pregunta antes.
+document.getElementById("admin-protected").addEventListener("click", (e) => {
+  const a = e.target.closest("[data-open-game], [data-new-game], [data-open-match]");
+  if (!a) return;
+  const target = a.hasAttribute("data-open-match") ? "fc-partidos" : "juego";
+  if (isDirty(target) && !confirm("Tienes cambios sin guardar en ese formulario. ¿Descartarlos?")) {
+    e.preventDefault();
+    return;
+  }
+  markClean(document.getElementById(`admin-section-${target}`));
+  if (a.hasAttribute("data-open-match")) return fcMatchesEditor.open(a.dataset.openMatch);
+  const found = a.hasAttribute("data-new-game") ? null : findGame(a.dataset.openGame);
+  gameSelect.value = found ? found.game.id : "";
+  if (found) loadGameIntoForm(found);
+  else resetGameForm();
+});
+
+// "Descartar" de la barra de guardar: vuelve a pintar lo guardado.
+registerDiscard({
+  pagos: renderDues,
+  juego: () => {
+    const found = findGame(gameSelect.value);
+    if (found) loadGameIntoForm(found);
+    else resetGameForm();
+  },
+  jugadores: fillPlayerForm,
+  temporadas: renderSeasonsList,
+  calendario: renderSchedule,
+  datos: siteEditor.discard,
+  "fc-pagos": renderFcDues,
+  "fc-partidos": fcMatchesEditor.discard,
+  "fc-jugadores": fcPlayersEditor.discard,
+  "fc-datos": fcSiteEditor.discard,
+});
 
 initDues({ run });
 initFcDues({ run });
+enhanceSaveBars();
 renderFromData();
 resetGameForm();
 window.addEventListener("caimanes:data-changed", renderFromData);

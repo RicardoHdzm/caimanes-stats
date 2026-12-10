@@ -126,5 +126,5 @@ export function siteJsonEditor(container, { reload, run, filter = () => true, on
     }).then(() => savedKey && onSaved?.(savedKey));
   });
 
-  return { load };
+  return { load, discard: fill };
 }
