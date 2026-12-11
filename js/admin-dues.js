@@ -1,6 +1,8 @@
 // admin.html → Pagos: estado de pago de la temporada actual (DUES_PAID en
 // site_data), editable y se guarda directo en la base. Valores por jugador:
-// true (pagado), false (pendiente) o la cantidad que lleva abonada.
+// true (pagado), false (pendiente) o la cantidad que lleva abonada. El
+// botón ½ deja a ese jugador con la inscripción a mitad de precio
+// ("_discount" de la temporada, ver DUES_PAID en js/data.js).
 import { ROSTER, DUES_FEE, GAME_COST, LEAGUE_FEE, PAYMENT_ACCOUNT, TEAM, CURRENT_SEASON, DUES_PAID } from "./data.js";
 import { getDuesDetail } from "./db.js";
 import { currentSeasonGames } from "./stats.js";
@@ -15,13 +17,16 @@ const saveBtn = document.getElementById("save-dues-btn");
 
 const money = (n) => `$${n.toLocaleString("es-MX")}`;
 
-function rowMarkup(player, { status, raw }) {
+function rowMarkup(player, { status, raw, fee, share }) {
   const kind = status === "saldo" ? "saldo" : status ? "paid" : "pending";
   const amount = typeof raw === "number" ? raw : "";
+  const half = share < 1;
   return `
     <div class="dues-admin-row dues-admin-row--edit${kind === "saldo" ? " partial" : kind === "paid" ? " paid" : ""}" data-player="${player.id}">
-      <span>#${escapeHtml(String(player.number ?? "-"))} ${escapeHtml(player.name)}</span>
+      <span class="dues-admin-who">#${escapeHtml(String(player.number ?? "-"))} ${escapeHtml(player.name)}
+        <small class="dues-admin-fee" ${half ? "" : "hidden"}>Mitad de precio · ${money(half ? fee : DUES_FEE / 2)}</small></span>
       <span class="dues-admin-edit">
+        <button type="button" class="dues-half" data-dues-half aria-pressed="${half}" title="Mitad de precio" aria-label="Mitad de precio para ${escapeHtml(player.name)}">½</button>
         <select data-dues-kind aria-label="Estado de ${escapeHtml(player.name)}">
           <option value="paid"${kind === "paid" ? " selected" : ""}>Pagado</option>
           <option value="saldo"${kind === "saldo" ? " selected" : ""}>Abonando</option>
@@ -50,7 +55,7 @@ function summaryMarkup(detail) {
   const stat = (label, value, note = "") =>
     `<div class="dues-admin-stat"><span>${label}</span><strong>${value}</strong>${note ? `<small>${note}</small>` : ""}</div>`;
   return [
-    stat("Recaudado", money(total), unknown ? `sin contar ${unknown} abono${unknown === 1 ? "" : "s"} sin cantidad` : `de ${money(ROSTER.length * DUES_FEE)}`),
+    stat("Recaudado", money(total), unknown ? `sin contar ${unknown} abono${unknown === 1 ? "" : "s"} sin cantidad` : `de ${money([...detail.values()].reduce((s, d) => s + d.fee, 0))}`),
     stat("Inscripción liga", money(LEAGUE_FEE)),
     stat("Juegos pagados", `${played} de ${TEAM.gamesInSeason ?? "?"}`, `${money(spent)} (${money(GAME_COST)} por juego)`),
     stat(
@@ -68,6 +73,15 @@ export function renderDues() {
   if (!shareEl.hasChildNodes()) shareEl.append(shareButton(openDuesFlyer, "Imagen para el grupo"));
 }
 
+// ½: prende/apaga la mitad de precio (se guarda con "Guardar").
+listEl.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-dues-half]");
+  if (!btn) return;
+  const on = btn.getAttribute("aria-pressed") !== "true";
+  btn.setAttribute("aria-pressed", String(on));
+  btn.closest(".dues-admin-row").querySelector(".dues-admin-fee").hidden = !on;
+});
+
 listEl.addEventListener("change", (e) => {
   const select = e.target.closest("[data-dues-kind]");
   if (!select) return;
@@ -83,11 +97,14 @@ listEl.addEventListener("change", (e) => {
 // explícitos) sin tocar las demás temporadas.
 function collectSeason() {
   const season = {};
+  const discount = {};
   for (const row of listEl.querySelectorAll(".dues-admin-row")) {
     const kind = row.querySelector("[data-dues-kind]").value;
     const amount = Number(row.querySelector("[data-dues-amount]").value) || 0;
     season[row.dataset.player] = kind === "paid" ? true : kind === "pending" ? false : amount > 0 ? amount : false;
+    if (row.querySelector("[data-dues-half]").getAttribute("aria-pressed") === "true") discount[row.dataset.player] = 0.5;
   }
+  if (Object.keys(discount).length) season._discount = discount;
   return season;
 }
 

@@ -209,7 +209,7 @@ export function renderFcHome(container) {
   squad.className = "home-section";
   squad.innerHTML = `
     ${sectionHead("Somos", "Caimanes", "PLANTILLA")}
-    ${FC_PLAYERS.length ? `<div class="home-roster">${sortedSquad().slice(0, 7).map(playerCardHtml).join("")}</div>
+    ${FC_PLAYERS.length ? `<div class="home-roster">${sortedSquad().slice(0, 8).map(playerCardHtml).join("")}</div>
     <a class="home-btn home-btn--ghost home-center" href="#/plantilla">Ver plantilla completa →</a>` : emptyState("fa-users", "La plantilla todavía no está capturada.")}
   `;
   root.appendChild(squad);

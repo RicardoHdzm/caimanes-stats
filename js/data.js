@@ -24,7 +24,10 @@
 // ROSTER: los de PLAYERS con CURRENT_SEASON en `seasons`.
 //
 // DUES_PAID: { [temporada]: { [playerId]: true | false | cantidad } } —
-//   quien no aparece cuenta como pagado. DUES_FEE (inscripción por jugador),
+//   quien no aparece cuenta como pagado. "_discount": { [playerId]: 0.5 }
+//   dentro de la temporada = ese jugador paga esa fracción de DUES_FEE
+//   (ej. mitad de precio; Admin → Pagos, botón ½). Va aquí y no en otra
+//   llave para que, igual que los pagos, solo se vea con sesión. DUES_FEE (inscripción por jugador),
 //   GAME_COST (costo por juego), LEAGUE_FEE (inscripción a la liga),
 //   PAYMENT_ACCOUNT: { bank, name, clabe }.
 // INJURED / MANAGERS: ids (medallas "Fragile" y "Manager").

@@ -921,6 +921,38 @@
   width: 90px;
 }
 
+/* Nombre + "Mitad de precio · $X" debajo cuando tiene el ½ prendido. */
+.dues-admin-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dues-admin-fee {
+  color: var(--accent-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.dues-half {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.dues-half[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
 /* Cuentas: quién es, su jugador y si es admin. */
 .accounts-admin-list {
   display: flex;

@@ -30,22 +30,35 @@ export async function runQuery(queryFn) {
 // de la temporada ACTUAL. Valores: true (pagó), false (pendiente) o "saldo"
 // (abonó, le falta). En DUES_PAID también puede venir una cantidad (ej. 500):
 // aquí se traduce a uno de esos tres. Quien no aparece cuenta como pagado.
-export function duesStatus(v) {
+// `fee`: lo que le toca pagar a ese jugador (duesFeeFor).
+export function duesStatus(v, fee = DUES_FEE) {
   if (typeof v !== "number") return v ?? true;
-  return v >= DUES_FEE ? true : v > 0 ? "saldo" : false;
+  return v >= fee ? true : v > 0 ? "saldo" : false;
 }
 
-// Cuánto lleva pagado: true = DUES_FEE, false = 0, número = ese número,
+// Cuánto lleva pagado: true = su cuota, false = 0, número = ese número,
 // "saldo" sin cantidad = null (no se sabe).
-export function duesAmount(v) {
+export function duesAmount(v, fee = DUES_FEE) {
   if (typeof v === "number") return v;
   if (v === "saldo") return null;
-  return (v ?? true) ? DUES_FEE : 0;
+  return (v ?? true) ? fee : 0;
+}
+
+// Fracción de la inscripción que paga (1 = completa, 0.5 = mitad de precio;
+// "_discount" de la temporada, ver DUES_PAID en js/data.js).
+export function duesShareFor(playerId, seasonDues = DUES_PAID[CURRENT_SEASON] ?? {}) {
+  const share = Number(seasonDues._discount?.[playerId]);
+  return share >= 0 && share < 1 ? share : 1;
+}
+
+// Su cuota en pesos.
+export function duesFeeFor(playerId, seasonDues) {
+  return Math.round(DUES_FEE * duesShareFor(playerId, seasonDues) * 100) / 100;
 }
 
 export async function getDuesMap() {
   const seasonDues = DUES_PAID[CURRENT_SEASON] ?? {};
-  return new Map(PLAYERS.map((p) => [p.id, duesStatus(seasonDues[p.id])]));
+  return new Map(PLAYERS.map((p) => [p.id, duesStatus(seasonDues[p.id], duesFeeFor(p.id, seasonDues))]));
 }
 
 // Solo con sesión iniciada (a petición expresa): sin sesión, null — el perfil
@@ -55,14 +68,18 @@ export async function getDuesForPlayer(playerId) {
   // están volviendo a pedir): tampoco, para no mostrar a todos como pagados.
   if (!getSession() || !Object.keys(DUES_PAID).length) return null;
   const seasonDues = DUES_PAID[CURRENT_SEASON] ?? {};
-  return duesStatus(seasonDues[playerId]);
+  return duesStatus(seasonDues[playerId], duesFeeFor(playerId, seasonDues));
 }
 
-// Para Admin → Pagos: id -> { status, amount, raw }.
+// Para Admin → Pagos: id -> { status, amount, raw, fee, share }.
 export function getDuesDetail(playerIds) {
   const seasonDues = DUES_PAID[CURRENT_SEASON] ?? {};
   return new Map(
-    playerIds.map((id) => [id, { status: duesStatus(seasonDues[id]), amount: duesAmount(seasonDues[id]), raw: seasonDues[id] }])
+    playerIds.map((id) => {
+      const fee = duesFeeFor(id, seasonDues);
+      const raw = seasonDues[id];
+      return [id, { status: duesStatus(raw, fee), amount: duesAmount(raw, fee), raw, fee, share: duesShareFor(id, seasonDues) }];
+    })
   );
 }
 
