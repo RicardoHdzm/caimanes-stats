@@ -1,4 +1,5 @@
 import { initAppRefresh } from "./app-refresh.js";
+import { initCursor } from "./cursor.js";
 import { TEAM, SCHEDULE, PLAYERS, ROSTER, SPONSORS } from "./data.js";
 import { paintFooterNav, paintFooterSponsors, paintFooterSeason, setFooterHome } from "./footer.js";
 import { renderHome } from "./views/home.js";
@@ -649,6 +650,7 @@ if (SUPABASE_CONFIGURED && hasStoredSession()) {
 // datos). Si falla el registro la app sigue funcionando normal, solo pierde
 // el modo offline — por eso el catch silencioso.
 initAppRefresh();
+initCursor();
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {

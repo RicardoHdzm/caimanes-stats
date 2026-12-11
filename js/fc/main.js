@@ -2,6 +2,7 @@
 // header, menú ☰, temas y estilos. Se llega desde el selector de deporte de
 // la portada (index.html#/, ver js/views/sports.js).
 import { initAppRefresh } from "../app-refresh.js";
+import { initCursor } from "../cursor.js";
 import { FC_TEAM, FC_PLAYERS, FC_SPONSORS } from "./data.js";
 import { paintFooterNav, paintFooterSponsors, paintFooterSeason, setFooterHome } from "../footer.js";
 import { playedMatches, upcomingMatches, matchResult } from "./stats.js";
@@ -373,6 +374,7 @@ window.addEventListener("caimanes:fc-votes", () => {
 });
 
 initAppRefresh();
+initCursor();
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {

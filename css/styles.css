@@ -12504,3 +12504,115 @@ body.crop-open {
 .crop-rotate:hover {
   border-color: var(--accent);
 }
+
+/* ===== Cursor personalizado (js/cursor.js) =====
+   El de jrhm.studio, en el rojo del sitio. Oculto por defecto: en táctil no
+   hay cursor que reemplazar, y el del sistema solo se esconde cuando el JS
+   ya puso .has-cursor en <html>. */
+.cursor__dot,
+.cursor__ring {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html.has-cursor,
+  html.has-cursor body,
+  html.has-cursor body * {
+    cursor: none !important;
+  }
+  /* En los campos de texto vuelve la barrita del sistema. */
+  html.has-cursor input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="file"]):not([type="color"]),
+  html.has-cursor textarea,
+  html.has-cursor [contenteditable="true"] {
+    cursor: text !important;
+  }
+
+  .cursor__dot,
+  .cursor__ring {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    border-radius: 999px;
+    pointer-events: none;
+    z-index: 100000;
+    will-change: transform;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+
+  .cursor__dot.is-ready,
+  .cursor__ring.is-ready {
+    opacity: 1;
+  }
+
+  .cursor__dot {
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+    background: var(--accent-text);
+  }
+
+  .cursor__ring {
+    width: 32px;
+    height: 32px;
+    margin: -16px 0 0 -16px;
+    border: 1px solid color-mix(in srgb, var(--accent-text) 70%, transparent);
+    transition: width 0.2s ease, height 0.2s ease, margin 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.25s ease;
+  }
+
+  /* Sobre algo pulsable: crece y se rellena con un velo rojo. */
+  .cursor__ring.is-active {
+    width: 52px;
+    height: 52px;
+    margin: -26px 0 0 -26px;
+    border-color: var(--accent-text);
+    background-color: color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+
+  .cursor__dot.is-hidden,
+  .cursor__ring.is-hidden {
+    opacity: 0;
+  }
+
+  /* Al pulsar, el anillo se encoge. */
+  .cursor__ring.is-pressed {
+    width: 22px;
+    height: 22px;
+    margin: -11px 0 0 -11px;
+    border-color: var(--accent-text);
+    transition-duration: 0.12s;
+  }
+
+  .cursor__ring.is-active.is-pressed {
+    width: 40px;
+    height: 40px;
+    margin: -20px 0 0 -20px;
+  }
+
+  /* Onda que sale del punto exacto del clic. */
+  .cursor__ripple {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 20px;
+    height: 20px;
+    margin: -10px 0 0 -10px;
+    border: 1px solid var(--accent-text);
+    border-radius: 999px;
+    pointer-events: none;
+    z-index: 99999;
+    animation: cursor-ripple 0.5s ease-out forwards;
+  }
+}
+
+@keyframes cursor-ripple {
+  from {
+    transform: translate(var(--x), var(--y)) scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: translate(var(--x), var(--y)) scale(3.4);
+    opacity: 0;
+  }
+}

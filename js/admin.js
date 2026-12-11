@@ -4,6 +4,7 @@
 // base rechaza cualquier escritura que no venga de un admin.
 import { PLAYERS, GAMES, SEASONS, CURRENT_SEASON, PLAYOFFS, SCHEDULE, INJURED, MANAGERS, DATA_READY } from "./data.js";
 import { FC_PLAYERS, FC_MATCHES } from "./fc/data.js";
+import { initCursor } from "./cursor.js";
 import { currentSeason as fcCurrentSeason } from "./fc/stats.js";
 import { initAuth, mountAuthControl, adminSports, configureAuth } from "./auth.js";
 import { escapeHtml, isSpotifyTrackUrl } from "./ui.js";
@@ -1264,3 +1265,5 @@ mountAuthControl(document.getElementById("auth-slot"), { loginVariant: "inline" 
 window.addEventListener("caimanes:auth-changed", renderGate);
 renderGate();
 initAuth();
+
+initCursor();
