@@ -4,7 +4,8 @@
 // es la más común en fútbol 8), y en cada puesto entran los que mejor rinden
 // ahí con los números de la temporada: partidos, goles, asistencias,
 // porterías en cero y MVPs. Sin partidos jugados todavía, el capitán y luego
-// el número deciden. Se dibuja igual que la del sóftbol (js/views/alineacion.js:
+// el número deciden. Arriba se puede elegir otra formación (botones
+// 3-3-1, 3-2-2…; se recuerda en este aparato). Se dibuja igual que la del sóftbol (js/views/alineacion.js:
 // fotos sobre la cancha y abajo la lista), con una cancha en vez de diamante.
 import { FC_PLAYERS, FC_POSITIONS } from "./data.js";
 import { playerStats, findPlayer } from "./stats.js";
@@ -172,13 +173,62 @@ export function renderFcAlineacion(container, compareLeft, compareRight) {
     return;
   }
 
-  const { formation, lines, bench } = idealLineup();
+  // Formación: la que se eligió en los botones (guardada en este aparato)
+  // o, si no, la que se elige sola.
+  let chosen = null;
+  try {
+    chosen = localStorage.getItem(FORMATION_KEY);
+  } catch {
+    // Sin localStorage: siempre la automática.
+  }
+  if (!FORMATIONS.some((f) => f.name === chosen)) chosen = null;
 
-  const tag = document.createElement("p");
-  tag.className = "fc-lineup-formation";
-  tag.innerHTML = `Fútbol 8 · <b>${formation.name}</b>`;
-  container.appendChild(tag);
+  const picker = document.createElement("div");
+  picker.className = "pos-filter-row fc-formation-row";
+  picker.setAttribute("role", "group");
+  picker.setAttribute("aria-label", "Formación");
+  picker.innerHTML =
+    `<span class="fc-lineup-formation">Fútbol 8</span>` +
+    FORMATIONS.map((f) => `<button type="button" class="pos-filter-chip" data-formation="${f.name}">${f.name}</button>`).join("");
+  container.appendChild(picker);
 
+  const body = document.createElement("div");
+  container.appendChild(body);
+  const paint = () => {
+    const lineup = idealLineup(FC_PLAYERS, chosen);
+    for (const btn of picker.querySelectorAll("[data-formation]")) {
+      const on = btn.dataset.formation === lineup.formation.name;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-pressed", String(on));
+    }
+    body.innerHTML = "";
+    renderLineupBody(body, lineup);
+  };
+  picker.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-formation]");
+    if (!btn) return;
+    chosen = btn.dataset.formation;
+    try {
+      localStorage.setItem(FORMATION_KEY, chosen);
+    } catch {
+      // Igual cambia; solo no se recuerda.
+    }
+    paint();
+  });
+  paint();
+
+  const glossaryHeading = document.createElement("h3");
+  glossaryHeading.textContent = "Glosario";
+  container.appendChild(glossaryHeading);
+  renderGlossary(container, GLOSSARY);
+
+  renderFcComparar(container, compareLeft, compareRight);
+}
+
+const FORMATION_KEY = "caimanes-fc-formation";
+
+// Cancha, titulares y reservas de una formación (se repinta al cambiarla).
+function renderLineupBody(container, { formation, lines, bench }) {
   const spots = lineupSpots(formation, lines);
   container.appendChild(shareRow(() => shareLineup(formation.name, spots.map((s) => ({ ...s, player: s.entry?.player })))));
 
@@ -204,13 +254,6 @@ export function renderFcAlineacion(container, compareLeft, compareRight) {
     benchEl.innerHTML = bench.map((e) => listRow(e, e.player.position)).join("");
     container.appendChild(benchEl);
   }
-
-  const glossaryHeading = document.createElement("h3");
-  glossaryHeading.textContent = "Glosario";
-  container.appendChild(glossaryHeading);
-  renderGlossary(container, GLOSSARY);
-
-  renderFcComparar(container, compareLeft, compareRight);
 }
 
 // ---- Comparar jugadores (como el del sóftbol, js/views/comparar.js) ----

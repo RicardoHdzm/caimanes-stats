@@ -7504,6 +7504,15 @@ body.is-sport-picker .theme-switch {
   color: var(--accent-text);
 }
 
+/* Botones de formación (3-3-1, 3-2-2…) arriba de la cancha. */
+.fc-formation-row {
+  align-items: center;
+}
+
+.fc-formation-row .fc-lineup-formation {
+  margin: 0 4px 0 0;
+}
+
 .lineup-field.fc-lineup-pitch {
   max-width: 560px;
   aspect-ratio: 100 / 130;
