@@ -10799,7 +10799,7 @@ body.is-sport-picker main {
 }
 
 .sp-media--padel {
-  background: url("../assets/padel-home.jpg") 50% 50% / cover no-repeat;
+  background: url("../assets/padel-home.jpg?v=2") 50% 50% / cover no-repeat;
 }
 
 .sp-media--fitness {
