@@ -12547,25 +12547,25 @@ body.crop-open {
   }
 
   .cursor__dot {
-    width: 6px;
-    height: 6px;
-    margin: -3px 0 0 -3px;
+    width: 8px;
+    height: 8px;
+    margin: -4px 0 0 -4px;
     background: var(--accent-text);
   }
 
   .cursor__ring {
-    width: 32px;
-    height: 32px;
-    margin: -16px 0 0 -16px;
+    width: 40px;
+    height: 40px;
+    margin: -20px 0 0 -20px;
     border: 1px solid color-mix(in srgb, var(--accent-text) 70%, transparent);
     transition: width 0.2s ease, height 0.2s ease, margin 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.25s ease;
   }
 
   /* Sobre algo pulsable: crece y se rellena con un velo rojo. */
   .cursor__ring.is-active {
-    width: 52px;
-    height: 52px;
-    margin: -26px 0 0 -26px;
+    width: 64px;
+    height: 64px;
+    margin: -32px 0 0 -32px;
     border-color: var(--accent-text);
     background-color: color-mix(in srgb, var(--accent) 16%, transparent);
   }
@@ -12577,17 +12577,17 @@ body.crop-open {
 
   /* Al pulsar, el anillo se encoge. */
   .cursor__ring.is-pressed {
-    width: 22px;
-    height: 22px;
-    margin: -11px 0 0 -11px;
+    width: 28px;
+    height: 28px;
+    margin: -14px 0 0 -14px;
     border-color: var(--accent-text);
     transition-duration: 0.12s;
   }
 
   .cursor__ring.is-active.is-pressed {
-    width: 40px;
-    height: 40px;
-    margin: -20px 0 0 -20px;
+    width: 50px;
+    height: 50px;
+    margin: -25px 0 0 -25px;
   }
 
   /* Onda que sale del punto exacto del clic. */
@@ -12595,9 +12595,9 @@ body.crop-open {
     position: fixed;
     top: 0;
     left: 0;
-    width: 20px;
-    height: 20px;
-    margin: -10px 0 0 -10px;
+    width: 24px;
+    height: 24px;
+    margin: -12px 0 0 -12px;
     border: 1px solid var(--accent-text);
     border-radius: 999px;
     pointer-events: none;
