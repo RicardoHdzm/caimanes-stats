@@ -10875,7 +10875,7 @@ body.is-sport-picker main {
 
 /* Velo parejo, más cerrado abajo (donde va la fila) y arriba. */
 .sp-media::after {
-  background: linear-gradient(0deg, rgba(10, 14, 24, 0.96) 0%, rgba(10, 14, 24, 0.7) 32%, rgba(10, 14, 24, 0.5) 60%, rgba(10, 14, 24, 0.78) 100%);
+  background: linear-gradient(0deg, rgba(10, 14, 24, 0.97) 0%, rgba(10, 14, 24, 0.8) 32%, rgba(10, 14, 24, 0.64) 60%, rgba(10, 14, 24, 0.85) 100%);
 }
 
 /* ---- Centro: logo del activo, equipo y "Entrar" ---- */
@@ -10954,7 +10954,7 @@ a.sp-stage-logo:hover {
   align-items: center;
   gap: 10px;
   padding: 12px 26px;
-  border-radius: 999px;
+  border-radius: 10px;
   background: #bf0f35;
   color: #fff;
   font-size: 0.85rem;
