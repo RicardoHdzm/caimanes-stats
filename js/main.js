@@ -430,6 +430,11 @@ function render({ animate = false } = {}) {
   document.title = route.tab === "home" ? PICKER_TITLE : SOFTBOL_TITLE;
   const icon = route.tab === "home" ? ORG_ICON : SOFTBOL_ICON;
   if (FAVICON && FAVICON.getAttribute("href") !== icon) FAVICON.setAttribute("href", icon);
+  // El selector de deporte no depende de la sesión ni de los datos: si ya
+  // está pintado y esto es un repintado (sesión resuelta, datos nuevos,
+  // volvió la señal) se deja como está — si no, su animación de entrada se
+  // repetía y la rotación regresaba al primer deporte.
+  if (route.tab === "home" && !animate && app.querySelector(".sport-picker")) return;
   app.innerHTML = "";
   route.render(app);
   // Entrada suave de la página nueva (ver .page-enter en styles.css): se
