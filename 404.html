@@ -46,7 +46,7 @@
     .nf {
       position: relative;
       display: grid;
-      grid-template-rows: auto 1fr auto;
+      grid-template-rows: 1fr auto;
       min-height: 100vh;
       min-height: 100dvh;
       overflow: hidden;
@@ -67,26 +67,6 @@
       color: transparent;
       -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.07);
       user-select: none;
-    }
-
-    .nf-top {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      color: #fff;
-      text-decoration: none;
-      font-size: 1.15rem;
-      font-weight: 700;
-      letter-spacing: 0.3em;
-      text-transform: uppercase;
-      justify-self: start;
-    }
-
-    .nf-top img {
-      width: auto;
-      height: 32px;
     }
 
     .nf-main {
@@ -173,17 +153,6 @@
       from {
         opacity: 0;
         transform: translateY(18px);
-      }
-    }
-
-    @media (max-width: 760px) {
-      .nf-top {
-        font-size: 0.9rem;
-        letter-spacing: 0.18em;
-      }
-
-      .nf-top img {
-        height: 24px;
       }
     }
 
@@ -298,17 +267,13 @@
 <body>
   <main class="nf">
     <div class="nf-bg" aria-hidden="true">404</div>
-    <a class="nf-top" href="/" aria-label="Caimanes.Team — ir al inicio">
-      <img src="/assets/logos/caimanes-team.png" alt="" width="80" height="32" />
-      <span>Caimanes.Team</span>
-    </a>
     <section class="nf-main">
       <img class="nf-logo" src="/assets/logos/caimanes-team.png" alt="Caimanes.Team" />
       <span class="nf-code">ERROR 404</span>
       <h1 class="nf-title">Esta página <span>no existe</span></h1>
       <a class="nf-btn" href="/"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Ir al inicio</a>
     </section>
-    <p class="nf-foot">Caimanes.Team · Culiacán</p>
+    <p class="nf-foot">Caimanes.Team</p>
   </main>
   <script type="module">
     import { initCursor } from "/js/cursor.js";
