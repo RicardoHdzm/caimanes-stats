@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#0a0e18" />
+  <title>Página no encontrada — Caimanes.Team</title>
+  <!-- Vercel la sirve sola para cualquier dirección que no existe. Puede
+       abrirse desde cualquier ruta (/algo/otra-cosa), por eso TODAS las
+       rutas van desde la raíz (/assets/..., /js/...). Mismo estilo que la
+       portada (#/, .sport-picker): fondo oscuro, Saira, rojo del sitio. -->
+  <link rel="icon" type="image/png" href="/assets/caimanes-team-icon.png" />
+  <link rel="apple-touch-icon" href="/assets/caimanes-team-icon-180.png" />
+  <link rel="preload" href="/assets/fonts/saira-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    @font-face {
+      font-family: "Saira";
+      font-style: normal;
+      font-weight: 500 800;
+      font-display: swap;
+      src: url("/assets/fonts/saira-latin.woff2") format("woff2");
+    }
+
+    :root {
+      --bg: #0a0e18;
+      --red: #e8375c;
+      --accent: #bf0f35;
+      --accent-text: #e8375c;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: #fff;
+      font-family: "Saira", "Arial Narrow", system-ui, sans-serif;
+    }
+
+    .nf {
+      position: relative;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow: hidden;
+      padding: clamp(18px, 3vh, 32px) clamp(20px, 5vw, 80px);
+    }
+
+    /* "404" enorme de fondo, solo contorno (como los nombres de la portada). */
+    .nf-bg {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+      font-size: clamp(11rem, 42vw, 34rem);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: transparent;
+      -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.07);
+      user-select: none;
+    }
+
+    .nf-top {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #fff;
+      text-decoration: none;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      justify-self: start;
+    }
+
+    .nf-top img {
+      width: auto;
+      height: 32px;
+    }
+
+    .nf-main {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(14px, 2.4vh, 22px);
+      text-align: center;
+      animation: nf-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    .nf-logo {
+      width: clamp(200px, min(42vw, 34vh), 380px);
+      height: auto;
+      filter: drop-shadow(0 20px 50px rgba(0, 0, 0, 0.6));
+    }
+
+    .nf-code {
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.3em;
+      color: var(--red);
+    }
+
+    .nf-title {
+      margin: 0;
+      font-size: clamp(2rem, 6vw, 3.6rem);
+      font-weight: 800;
+      line-height: 1;
+      text-transform: uppercase;
+    }
+
+    .nf-title span {
+      color: var(--red);
+    }
+
+    .nf-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+      padding: 12px 26px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      text-decoration: none;
+      box-shadow: 0 10px 30px -10px rgba(191, 15, 53, 0.8);
+      transition: background-color 0.2s;
+    }
+
+    .nf-btn i {
+      transition: transform 0.2s;
+    }
+
+    .nf-btn:hover,
+    .nf-btn:focus-visible {
+      background: #d31245;
+    }
+
+    .nf-btn:hover i,
+    .nf-btn:focus-visible i {
+      transform: translateX(-3px);
+    }
+
+    .nf-foot {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.4);
+    }
+
+    @keyframes nf-in {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+    }
+
+    @media (max-width: 760px) {
+      .nf-top {
+        font-size: 0.9rem;
+        letter-spacing: 0.18em;
+      }
+
+      .nf-top img {
+        height: 24px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .nf-main {
+        animation: none;
+      }
+    }
+
+    /* Cursor personalizado (el mismo del sitio, ver js/cursor.js y
+       css/styles.css). */
+    .cursor__dot,
+    .cursor__ring {
+      display: none;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      html.has-cursor,
+      html.has-cursor body,
+      html.has-cursor body * {
+        cursor: none !important;
+      }
+
+      .cursor__dot,
+      .cursor__ring {
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        border-radius: 999px;
+        pointer-events: none;
+        z-index: 100000;
+        will-change: transform;
+        opacity: 0;
+        transition: opacity 0.25s ease;
+      }
+
+      .cursor__dot.is-ready,
+      .cursor__ring.is-ready {
+        opacity: 1;
+      }
+
+      .cursor__dot {
+        width: 8px;
+        height: 8px;
+        margin: -4px 0 0 -4px;
+        background: var(--accent-text);
+      }
+
+      .cursor__ring {
+        width: 40px;
+        height: 40px;
+        margin: -20px 0 0 -20px;
+        border: 1px solid color-mix(in srgb, var(--accent-text) 70%, transparent);
+        transition: width 0.2s ease, height 0.2s ease, margin 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.25s ease;
+      }
+
+      .cursor__ring.is-active {
+        width: 64px;
+        height: 64px;
+        margin: -32px 0 0 -32px;
+        border-color: var(--accent-text);
+        background-color: color-mix(in srgb, var(--accent) 16%, transparent);
+      }
+
+      .cursor__dot.is-hidden,
+      .cursor__ring.is-hidden {
+        opacity: 0;
+      }
+
+      .cursor__ring.is-pressed {
+        width: 28px;
+        height: 28px;
+        margin: -14px 0 0 -14px;
+        border-color: var(--accent-text);
+        transition-duration: 0.12s;
+      }
+
+      .cursor__ring.is-active.is-pressed {
+        width: 50px;
+        height: 50px;
+        margin: -25px 0 0 -25px;
+      }
+
+      .cursor__ripple {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 24px;
+        height: 24px;
+        margin: -12px 0 0 -12px;
+        border: 1px solid var(--accent-text);
+        border-radius: 999px;
+        pointer-events: none;
+        z-index: 99999;
+        animation: cursor-ripple 0.5s ease-out forwards;
+      }
+    }
+
+    @keyframes cursor-ripple {
+      from {
+        transform: translate(var(--x), var(--y)) scale(1);
+        opacity: 0.9;
+      }
+      to {
+        transform: translate(var(--x), var(--y)) scale(3.4);
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="nf">
+    <div class="nf-bg" aria-hidden="true">404</div>
+    <a class="nf-top" href="/" aria-label="Caimanes.Team — ir al inicio">
+      <img src="/assets/logos/caimanes-team.png" alt="" width="80" height="32" />
+      <span>Caimanes.Team</span>
+    </a>
+    <section class="nf-main">
+      <img class="nf-logo" src="/assets/logos/caimanes-team.png" alt="Caimanes.Team" />
+      <span class="nf-code">ERROR 404</span>
+      <h1 class="nf-title">Esta página <span>no existe</span></h1>
+      <a class="nf-btn" href="/"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Ir al inicio</a>
+    </section>
+    <p class="nf-foot">Caimanes.Team · Culiacán</p>
+  </main>
+  <script type="module">
+    import { initCursor } from "/js/cursor.js";
+    initCursor();
+  </script>
+</body>
+</html>
