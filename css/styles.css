@@ -1799,6 +1799,10 @@ main h3::before {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
+  /* En rojo (a petición expresa), como un chip del equipo. */
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent-text);
 }
 
 .profile-hero-info {
