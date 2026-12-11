@@ -12659,6 +12659,31 @@ body.crop-open {
   display: block;
 }
 
+/* En computadora (con mouse), un poco más grandes. */
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+  .float-dock {
+    left: calc(20px + env(safe-area-inset-left, 0px));
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    gap: 10px;
+  }
+
+  .float-btn,
+  .float-dock .theme-switch {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+  }
+
+  .sport-jump img {
+    width: 40px;
+    height: 40px;
+  }
+
+  :root .float-dock .theme-switch .theme-switch-icon {
+    font-size: 1.4rem;
+  }
+}
+
 /* En celular el minireproductor va a lo ancho abajo: mientras suena, los
    botones se suben justo encima de él (--mini-player-h, js/miniplayer.js). */
 @media (max-width: 899px) {
