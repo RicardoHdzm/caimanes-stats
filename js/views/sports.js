@@ -1,6 +1,7 @@
-// Portada del sitio (#/): "lista tipográfica" para elegir deporte — los
-// nombres en grande, uno debajo del otro; el que señalas se pinta sólido,
-// cambia el fondo a su foto y a la derecha sale su logo. Con el mouse
+// Portada del sitio (#/): "lista tipográfica" para elegir deporte — en
+// computadora el logo va grande al centro y los nombres en fila abajo (en
+// celular, uno debajo del otro, sin logo); el que señalas se pinta sólido y
+// cambia el fondo a su foto y el logo. Con el mouse
 // encima, el nombre del deporte rueda hacia arriba y entra el del equipo. Sóftbol (Caimanes de Villas, #/softbol) y Fútbol
 // (Caimanes FC, /futbol → fc.html, ver vercel.json). Mientras nadie señala, el fondo va
 // rotando solo entre los deportes; la línea roja debajo del nombre activo se

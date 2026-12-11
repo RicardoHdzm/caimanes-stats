@@ -11280,6 +11280,94 @@ body.is-sport-picker main {
   }
 }
 
+/* ---- Computadora: logo al centro y los deportes en fila abajo ----
+   (en celular se queda la lista de arriba, ver max-width: 760px). Cada
+   deporte es una columna: número, nombre (con su rodillo al equipo), la
+   línea de la rotación debajo y, en los que vienen, "Próximamente". */
+@media (min-width: 761px) {
+  .sport-picker {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "top" "stage" "list";
+  }
+
+  .sp-top {
+    grid-area: top;
+  }
+
+  /* Velo parejo, más cerrado abajo (donde va la fila) y arriba. */
+  .sp-media::after {
+    background:
+      linear-gradient(0deg, rgba(10, 14, 24, 0.96) 0%, rgba(10, 14, 24, 0.7) 32%, rgba(10, 14, 24, 0.5) 60%, rgba(10, 14, 24, 0.78) 100%);
+  }
+
+  .sp-stage {
+    grid-area: stage;
+    padding: 0 var(--sp-gutter);
+  }
+
+  .sp-stage .sp-logo {
+    width: clamp(180px, min(24vw, 38vh), 380px);
+  }
+
+  .sp-stage .sp-logo--fc {
+    width: clamp(170px, min(22.5vw, 36vh), 357px);
+  }
+
+  .sp-stage .sp-logo--runners {
+    width: clamp(220px, min(30vw, 46vh), 460px);
+  }
+
+  .sp-list {
+    grid-area: list;
+    align-self: end;
+    flex-direction: row;
+    justify-content: space-between;
+    gap: clamp(16px, 2vw, 40px);
+    padding: 0 var(--sp-gutter) clamp(28px, 6vh, 64px);
+  }
+
+  .sp-row {
+    grid-template-columns: auto;
+    justify-content: center;
+    justify-items: center;
+    align-items: start;
+    row-gap: 8px;
+    padding: 0;
+  }
+
+  .sp-row-num {
+    grid-row: 1;
+    align-self: auto;
+    margin-top: 0;
+  }
+
+  .sp-row-name {
+    grid-row: 2;
+    font-size: clamp(1.8rem, 3.6vw, 4.2rem);
+    -webkit-text-stroke-width: 1.3px;
+  }
+
+  .sp-name-team {
+    align-items: center;
+  }
+
+  /* inicio y fin explícitos (en "absolute" un fin auto se va hasta abajo) */
+  .sp-row-bar {
+    grid-column: 1 / 2;
+    grid-row: 2 / 3;
+  }
+
+  .sp-row-info {
+    grid-column: 1;
+    grid-row: 3;
+    align-items: center;
+    min-height: 26px;
+    margin: 8px 0 0;
+    transform: translateY(-6px);
+  }
+}
+
 /* ---- Botón del header para brincar al otro deporte ---- */
 .sport-switch {
   display: inline-flex;
