@@ -10030,6 +10030,11 @@ a.home-sponsor-card:hover .home-sponsor-logo {
   transition: border-color 0.15s;
 }
 
+/* Sin foto (iniciales): flex para que queden centradas, no en la esquina. */
+.lu-card-photo span.avatar {
+  display: flex;
+}
+
 .lu-card.is-on .lu-card-photo .avatar {
   border-color: var(--accent);
 }
