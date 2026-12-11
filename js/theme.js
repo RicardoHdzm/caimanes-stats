@@ -8,10 +8,9 @@
 // <head> que lo aplica antes de que cargue el CSS, para no parpadear con el
 // tema por default y luego cambiar; ver ese script en cada archivo .html).
 //
-// El interruptor (sol → eclipse → luna, círculo que se desliza) es puro
-// CSS: los tres íconos y el círculo ya están en el HTML siempre, y su
-// color/posición cambian solos con el selector [data-theme] (ver
-// css/styles.css) — aquí solo se pone y quita ese atributo, y se actualiza
+// El botón (cuadrado, esquina inferior izquierda, ver .float-dock en
+// css/styles.css) muestra solo el símbolo del tema actual: los tres íconos
+// ya están en el HTML y el CSS enseña el que toca según [data-theme] — aquí solo se pone y quita ese atributo, y se actualiza
 // el aria-label. Un clic siempre avanza al siguiente tema del ciclo
 // (sol → eclipse → luna → sol...).
 //

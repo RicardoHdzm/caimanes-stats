@@ -81,17 +81,7 @@
        js/fc/data.js. -->
   <div class="match-ticker" id="match-ticker" aria-label="Match Center"></div>
   <header class="site-header">
-    <div class="site-header-start">
-      <a href="#/" class="site-brand" id="fc-brand" aria-label="Caimanes F.C. — ir al inicio"></a>
-      <!-- Cambiar de deporte en un toque (css: .sport-tabs): el escudo del
-           deporte en el que estás va resaltado (lleva a su inicio); el otro
-           cambia de sitio con la pantalla de "Cargando" (js/sport-switch.js).
-           Si se suma un deporte, agregarlo aquí y en el otro html. -->
-      <nav class="sport-tabs" aria-label="Deporte">
-        <a href="softbol" data-sport-switch="softbol" aria-label="Ir a Sóftbol" title="Sóftbol"><img src="assets/logo.png" alt="" /></a>
-        <a href="#/" class="is-current" aria-current="page" aria-label="Fútbol (estás aquí)" title="Fútbol"><img src="assets/logo-futbol.png?v=3" alt="" /></a>
-      </nav>
-    </div>
+    <a href="#/" class="site-brand" id="fc-brand" aria-label="Caimanes F.C. — ir al inicio"></a>
     <nav class="tabs site-nav" id="tabs" aria-label="Secciones"></nav>
     <div class="site-header-actions">
       <!-- Botón de cuenta (js/auth.js): iniciar sesión o tu jugador de fútbol. -->
@@ -105,14 +95,18 @@
       </button>
     </div>
   </header>
-  <!-- Interruptor de tema sol/eclipse/luna (ver js/theme.js): fijo en la
-       esquina inferior derecha, fuera del header. -->
-  <button type="button" id="theme-toggle" class="theme-switch" aria-label="Tema: Eclipse — clic para cambiar">
-    <span class="theme-switch-thumb"></span>
-    <i class="fa-solid fa-sun theme-switch-icon theme-switch-icon--sun"></i>
-    <i class="fa-solid fa-circle-half-stroke theme-switch-icon theme-switch-icon--eclipse"></i>
-    <i class="fa-solid fa-moon theme-switch-icon theme-switch-icon--moon"></i>
-  </button>
+  <!-- Botones flotantes, esquina inferior izquierda (css: .float-dock):
+       arriba, el escudo del otro deporte para cambiar en un toque (con la
+       pantalla de "Cargando", js/sport-switch.js); abajo, el tema
+       (js/theme.js), que solo muestra el símbolo del tema actual. -->
+  <div class="float-dock">
+    <a href="softbol" class="float-btn sport-jump" data-sport-switch="softbol" aria-label="Ir a Sóftbol" title="Ir a Sóftbol"><img src="assets/logo.png" alt="" /></a>
+    <button type="button" id="theme-toggle" class="theme-switch float-btn" aria-label="Tema: Eclipse — clic para cambiar" title="Cambiar tema">
+      <i class="fa-solid fa-sun theme-switch-icon theme-switch-icon--sun"></i>
+      <i class="fa-solid fa-circle-half-stroke theme-switch-icon theme-switch-icon--eclipse"></i>
+      <i class="fa-solid fa-moon theme-switch-icon theme-switch-icon--moon"></i>
+    </button>
+  </div>
 
   <main id="app"></main>
 

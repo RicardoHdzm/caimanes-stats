@@ -7223,7 +7223,7 @@ body.is-sport-picker .theme-switch {
     grid-template-columns: 1fr auto 1fr;
   }
 
-  .site-header .site-header-start {
+  .site-header .site-brand {
     justify-self: start;
   }
 
@@ -11292,69 +11292,6 @@ a.sp-stage-logo:hover {
   }
 }
 
-/* ---- Escudos del header para cambiar de deporte (index.html, fc.html) ----
-   Junto al logo del equipo: el deporte en el que estás resaltado y el otro
-   más transparente (logos tal cual, sin filtros). Un toque y cambias. */
-/* Logo del equipo + escudos, juntos (un solo bloque del header). */
-.site-header-start {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.sport-tabs {
-  display: flex;
-  flex-shrink: 0;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-}
-
-.sport-tabs a {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  opacity: 0.45;
-  transition: opacity 0.15s, background-color 0.15s, border-color 0.15s;
-}
-
-.sport-tabs a:hover,
-.sport-tabs a:focus-visible {
-  opacity: 0.85;
-}
-
-.sport-tabs a.is-current {
-  opacity: 1;
-  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-  background: var(--surface-raised);
-}
-
-.sport-tabs img {
-  display: block;
-  width: 30px;
-  height: 30px;
-  object-fit: contain;
-}
-
-/* Celular angosto: un poco más chicos para que quepa todo el header. */
-@media (max-width: 420px) {
-  .sport-tabs a {
-    width: 34px;
-    height: 34px;
-  }
-
-  .sport-tabs img {
-    width: 26px;
-    height: 26px;
-  }
-}
-
 /* ==================== CAIMANES FC (fc.html) ==================== */
 .fc-site .site-brand {
   gap: 10px;
@@ -12653,4 +12590,87 @@ body.crop-open {
     transform: translate(var(--x), var(--y)) scale(3.4);
     opacity: 0;
   }
+}
+
+/* ---- Botones flotantes (index.html, fc.html): esquina inferior izquierda ----
+   Arriba el escudo del otro deporte (un toque y cambias), abajo el tema.
+   Cuadrados con esquinas redondas, del mismo tamaño. El tema solo muestra el
+   símbolo del actual (sol, eclipse o luna); cada clic pasa al siguiente.
+   Las reglas viejas de .theme-switch (interruptor con círculo deslizante) se
+   anulan aquí. */
+.float-dock {
+  position: fixed;
+  left: calc(16px + env(safe-area-inset-left, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 140;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.float-btn,
+.float-dock .theme-switch {
+  position: relative;
+  inset: auto;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.float-btn:hover,
+.float-btn:focus-visible {
+  border-color: var(--accent);
+}
+
+.float-btn:active {
+  transform: scale(0.94);
+}
+
+.sport-jump img {
+  display: block;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+/* Tema: un solo símbolo, el del tema actual (Luna = sin atributo). */
+:root .float-dock .theme-switch .theme-switch-icon {
+  position: static;
+  display: none;
+  width: auto;
+  height: auto;
+  font-size: 1.15rem;
+  color: var(--text);
+}
+
+:root:not([data-theme]) .float-dock .theme-switch-icon--moon,
+:root[data-theme="dark"] .float-dock .theme-switch-icon--moon,
+:root[data-theme="eclipse"] .float-dock .theme-switch-icon--eclipse,
+:root[data-theme="light"] .float-dock .theme-switch-icon--sun {
+  display: block;
+}
+
+/* En celular el minireproductor va a lo ancho abajo: mientras suena, los
+   botones se suben justo encima de él (--mini-player-h, js/miniplayer.js). */
+@media (max-width: 899px) {
+  body.mini-player-open .float-dock {
+    bottom: calc(12px + var(--mini-player-h, 0px) + 10px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* En el selector de deporte (#/) no van, y con el menú ☰ abierto se
+   esconden (ahí abajo está el pie del menú). */
+html[data-boot="picker"] .float-dock,
+body.is-sport-picker .float-dock,
+body.menu-open .float-dock {
+  display: none;
 }
