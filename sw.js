@@ -8,7 +8,7 @@
 //
 // Al cambiar cualquier archivo del proyecto sube CACHE_VERSION: eso tira la
 // caché vieja completa y evita mezclas de versiones.
-const CACHE_VERSION = "v867";
+const CACHE_VERSION = "v868";
 const CACHE_NAME = `caimanes-${CACHE_VERSION}`;
 
 // Lo mínimo para que la app arranque estando offline desde cero.
@@ -126,20 +126,43 @@ function isImageOrFont(request, url) {
   return request.destination === "image" || request.destination === "font" || /\.(png|jpe?g|svg|webp|woff2?)$/i.test(url.pathname);
 }
 
-async function networkFirst(request) {
+// Con copia guardada, la red tiene NETWORK_TIMEOUT_MS para contestar; si
+// no (señal mala en el campo), se usa la copia y la red sigue en segundo
+// plano para dejar guardada la nueva. Antes se esperaba a la red sin límite
+// y con señal colgada la página se quedaba en blanco hasta recargar.
+const NETWORK_TIMEOUT_MS = 4000;
+
+async function networkFirst(event) {
+  const { request } = event;
   const cache = await caches.open(CACHE_NAME);
+  const network = fetch(request, { cache: "no-cache" }).then((response) => {
+    if (response.ok) cache.put(request, response.clone());
+    return response;
+  });
+  const cached = await cache.match(request);
+  if (cached) {
+    try {
+      event.waitUntil(network.catch(() => {}));
+    } catch {
+      network.catch(() => {});
+    }
+    const timeout = new Promise((resolve) => setTimeout(() => resolve(null), NETWORK_TIMEOUT_MS));
+    try {
+      const response = await Promise.race([network, timeout]);
+      if (response) return response;
+    } catch {
+      // Sin red: la copia.
+    }
+    return cached;
+  }
   try {
     // `no-cache` obliga a revalidar contra el servidor. Sin esto la caché HTTP
     // del navegador puede devolver el archivo viejo sin preguntar (GitHub
     // Pages manda max-age=600) y "red primero" no serviría de nada: un push a
     // data.js tardaría hasta 10 minutos en verse. No implica volver a
     // descargar: si no cambió, el servidor contesta 304.
-    const response = await fetch(request, { cache: "no-cache" });
-    if (response.ok) cache.put(request, response.clone());
-    return response;
+    return await network;
   } catch (error) {
-    const cached = await cache.match(request);
-    if (cached) return cached;
     // Sin red y sin caché: si venían navegando, al menos devuelve el shell.
     if (request.mode === "navigate") {
       const shell = await cache.match("./index.html");
@@ -175,7 +198,7 @@ self.addEventListener("fetch", (event) => {
   // parciales), así que ni vale la pena intentarlo.
   if (/\.(mp4|webm)$/i.test(url.pathname)) return;
 
-  event.respondWith(isImageOrFont(request, url) ? cacheFirst(request) : networkFirst(request));
+  event.respondWith(isImageOrFont(request, url) ? cacheFirst(request) : networkFirst(event));
 });
 
 // ---- Notificaciones (ver js/push.js y supabase/functions/send-push) ----

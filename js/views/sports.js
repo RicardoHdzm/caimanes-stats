@@ -10,7 +10,6 @@
 // las flechas ← →.
 // Sin header, barra de juegos ni footer: js/main.js le pone a <body> la clase
 // .is-sport-picker mientras esta pantalla está abierta.
-import { fcLogoHtml } from "../fc/ui.js";
 
 // Nombre de la organización, arriba a la izquierda.
 const ORG_NAME = "Caimanes.Team";
@@ -46,7 +45,9 @@ const ALL_SPORTS = [
     team: "Caimanes Football Club",
     teamLines: ["Caimanes", "Football Club"],
     href: "futbol",
-    logo: fcLogoHtml(220, "sp-logo sp-logo--fc"),
+    // Fijo (no FC_TEAM.logo): así la portada no carga ni espera los datos
+    // del fútbol. Si cambia el escudo, cambiarlo aquí también.
+    logo: `<img src="assets/logo-futbol.png?v=3" alt="" class="sp-logo sp-logo--fc" />`,
   },
   {
     key: "padel",

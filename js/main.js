@@ -531,6 +531,11 @@ function startApp() {
   if (appStarted) return;
   appStarted = true;
   render();
+  // Ya arrancó: el vigilante de index.html no tiene que recargar.
+  window.__caimanesBooted = true;
+  try {
+    sessionStorage.removeItem("caimanes-boot-retry");
+  } catch {}
 }
 
 // Al cambiar de ruta (clic en un link, botón "atrás") se sube al tope —
@@ -631,8 +636,9 @@ document.addEventListener("visibilitychange", () => {
 // Un invitado (sin sesión guardada en este navegador) no espera nada: la app
 // se pinta de inmediato. Con sesión guardada se espera ese aviso (con tope)
 // para no pintar primero "como invitado" y luego cambiar.
+// El selector de deporte (#/) no muestra nada de la cuenta: no espera.
 initAuth();
-if (SUPABASE_CONFIGURED && hasStoredSession()) {
+if (SUPABASE_CONFIGURED && hasStoredSession() && currentRoute().tab !== "home") {
   const timer = setTimeout(startApp, 2500);
   window.addEventListener(
     "caimanes:auth-ready",

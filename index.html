@@ -23,6 +23,23 @@
     else if (h === "" || h === "#" || h === "#/") document.documentElement.dataset.boot = "picker";
     // Llegando de cambiar de deporte (ver js/sport-switch.js): la pantalla de
     // "Cargando" se pone antes de pintar nada, para que no haya corte.
+    // Vigilante: si a los 15 s la app no arrancó (señal mala, o el
+    // navegador mezcló archivos de una versión vieja), se borra la copia
+    // guardada y se recarga UNA vez por sesión, sin que nadie tenga que
+    // darle "actualizar". js/main.js marca __caimanesBooted al pintar.
+    setTimeout(function () {
+      if (window.__caimanesBooted) return;
+      try {
+        if (sessionStorage.getItem("caimanes-boot-retry")) return;
+        sessionStorage.setItem("caimanes-boot-retry", "1");
+      } catch (e) {
+        return;
+      }
+      var go = function () { location.reload(); };
+      if (window.caches && caches.keys) {
+        caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }).then(go, go);
+      } else go();
+    }, 15000);
     try {
       var sw = sessionStorage.getItem("caimanes-switch");
       if (sw) sessionStorage.removeItem("caimanes-switch");
@@ -41,6 +58,9 @@
   <meta name="description" content="Caimanes, organización deportiva de Culiacán: Caimanes de Villas (sóftbol) y Caimanes Football Club (fútbol). Roster, estadísticas y resultados." />
   <meta name="theme-color" content="#0a0e18" />
   <link rel="canonical" href="https://caimanes.team/" />
+  <!-- Los datos vienen de Supabase: la conexión se abre desde ya, en
+       paralelo con la descarga del código. -->
+  <link rel="preconnect" href="https://qxyksowjjwknyohnixzw.supabase.co" crossorigin />
 
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Caimanes" />
