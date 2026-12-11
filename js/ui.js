@@ -229,36 +229,60 @@ export function ordinalTemporada(n) {
 // vuelta. Se repite hasta llenar lo ancho de la pantalla (con pocos avisos,
 // en pantallas anchas se veía dónde terminaba) y va dos veces, porque la
 // animación recorre -50% (ver .ticker-track en css/styles.css). La duración
-// sale del largo, para que corra siempre a la misma velocidad. Si cambia el
-// ancho de la pantalla, se vuelve a llenar.
+// sale del largo, para que corra siempre a la misma velocidad.
+// Se vuelve a medir cuando la cinta cambia de tamaño: al girar el celular,
+// cuando carga la letra del sitio y, sobre todo, cuando se arma estando
+// oculta (entrando desde el selector de deportes mide 0 y se quedaba con
+// una sola vuelta, que se veía terminar).
 const TICKER_SPEED = 35; // px por segundo
 export function mountTicker(el, label, run) {
-  if (el._tickerResize) window.removeEventListener("resize", el._tickerResize);
+  el._tickerCleanup?.();
+  el.hidden = false;
   el.innerHTML = `<span class="ticker-label">${label}</span><div class="ticker-viewport"><div class="ticker-track"></div></div>`;
   const viewport = el.querySelector(".ticker-viewport");
   const track = el.querySelector(".ticker-track");
-  let times = 0;
+  let times = 0; // vueltas por mitad
+  let one = 0; // ancho de una vuelta
+
   const fill = () => {
-    track.innerHTML = run;
-    const one = track.scrollWidth;
-    if (!one) return;
-    const needed = Math.max(1, Math.ceil(viewport.clientWidth / one));
-    if (needed === times && track.children.length) {
-      track.innerHTML = run.repeat(times * 2);
+    const width = viewport.clientWidth;
+    // Ancho de una vuelta con lo que ya está puesto (sin rearmar si no hace falta).
+    one = times ? track.scrollWidth / (times * 2) : 0;
+    if (!times || !one) {
+      track.innerHTML = run;
+      one = track.scrollWidth;
+    }
+    if (!one || !width) {
+      // Oculta todavía: dos copias para que al menos la vuelta no brinque;
+      // se vuelve a llenar en cuanto se vea.
+      if (!times) track.innerHTML = run.repeat(2);
+      times = times || 1;
       return;
     }
-    times = needed;
-    track.innerHTML = run.repeat(times * 2);
+    const needed = Math.max(1, Math.ceil(width / one));
+    if (needed !== times || track.children.length === 0 || track.innerHTML === run) {
+      times = needed;
+      track.innerHTML = run.repeat(times * 2);
+    }
     track.style.animationDuration = `${Math.round((one * times) / TICKER_SPEED)}s`;
   };
-  fill();
-  let lastWidth = viewport.clientWidth;
-  el._tickerResize = () => {
-    if (viewport.clientWidth === lastWidth) return;
-    lastWidth = viewport.clientWidth;
-    fill();
+
+  let pending = 0;
+  const refill = () => {
+    cancelAnimationFrame(pending);
+    pending = requestAnimationFrame(fill);
   };
-  window.addEventListener("resize", el._tickerResize);
+  fill();
+  window.addEventListener("resize", refill);
+  const observer = typeof ResizeObserver === "function" ? new ResizeObserver(refill) : null;
+  observer?.observe(viewport);
+  observer?.observe(track);
+  document.fonts?.ready.then(() => el.contains(track) && refill());
+  el._tickerCleanup = () => {
+    window.removeEventListener("resize", refill);
+    observer?.disconnect();
+    cancelAnimationFrame(pending);
+  };
 }
 
 // "19:00" -> "7:00 pm". Solo se usa para mostrar; el valor crudo (24h) es
