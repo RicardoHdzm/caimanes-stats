@@ -10745,9 +10745,11 @@ body.is-sport-picker main {
   --font-display: "Saira", "Arial Narrow", system-ui, sans-serif;
   font-family: var(--font-display);
   position: relative;
+  /* barra arriba, logo al centro, deportes en fila abajo */
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "top" "stage" "list";
   min-height: 100vh;
   min-height: 100dvh;
   overflow: hidden;
@@ -10810,9 +10812,9 @@ body.is-sport-picker main {
 
 /* ---- Barra de arriba: organización y redes ---- */
 .sp-top {
+  grid-area: top;
   position: relative;
   z-index: 2;
-  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -10871,24 +10873,145 @@ body.is-sport-picker main {
   background: var(--accent);
 }
 
-/* ---- La lista ---- */
-.sp-list {
-  position: relative;
-  z-index: 2;
-  align-self: center;
-  display: flex;
-  flex-direction: column;
-  padding: 0 0 clamp(24px, 6vh, 64px) var(--sp-gutter);
+/* Velo parejo, más cerrado abajo (donde va la fila) y arriba. */
+.sp-media::after {
+  background: linear-gradient(0deg, rgba(10, 14, 24, 0.96) 0%, rgba(10, 14, 24, 0.7) 32%, rgba(10, 14, 24, 0.5) 60%, rgba(10, 14, 24, 0.78) 100%);
 }
 
+/* ---- Centro: logo del activo, equipo y "Entrar" ---- */
+.sp-stage {
+  grid-area: stage;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 0 var(--sp-gutter);
+}
+
+.sp-stage-item {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(12px, 2.2vh, 22px);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(14px) scale(0.95);
+  transition:
+    opacity 0.4s ease,
+    transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0.4s;
+}
+
+.sp-stage-item.is-active {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+.sp-stage-logo {
+  display: block;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+a.sp-stage-logo:hover {
+  transform: scale(1.04);
+}
+
+/* Mismo peso visual entre logos (el de fútbol tiene más "tinta", el de
+   pádel menos; el de Runners es horizontal). */
+.sp-stage .sp-logo {
+  display: block;
+  width: clamp(160px, min(22vw, 32vh), 340px);
+  height: auto;
+  filter: drop-shadow(0 20px 50px rgba(0, 0, 0, 0.6));
+}
+
+.sp-stage .sp-logo--fc {
+  width: clamp(150px, min(21vw, 30vh), 320px);
+}
+
+.sp-stage .sp-logo--runners {
+  width: clamp(200px, min(28vw, 40vh), 420px);
+}
+
+.sp-stage-team {
+  font-size: clamp(0.85rem, 1.2vw, 1.05rem);
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-align: center;
+  color: #fff;
+}
+
+.sp-stage-team span + span {
+  color: var(--sp-red);
+}
+
+.sp-enter {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 26px;
+  border-radius: 999px;
+  background: #bf0f35;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+  box-shadow: 0 10px 30px -10px rgba(191, 15, 53, 0.8);
+  transition: background-color 0.2s, transform 0.2s;
+}
+
+.sp-enter i {
+  transition: transform 0.2s;
+}
+
+.sp-enter:hover,
+.sp-enter:focus-visible {
+  background: #d31245;
+}
+
+.sp-enter:hover i,
+.sp-enter:focus-visible i {
+  transform: translateX(3px);
+}
+
+/* Deportes que todavía no tienen sitio. */
+.sp-row-soon {
+  padding: 8px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+  white-space: nowrap;
+}
+
+/* ---- La fila de deportes ---- */
+.sp-list {
+  grid-area: list;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  gap: clamp(16px, 2vw, 40px);
+  padding: 0 var(--sp-gutter) clamp(28px, 6vh, 64px);
+}
+
+/* Cada deporte es una columna: número, nombre (con su rodillo al equipo) y
+   la línea de la rotación debajo. */
 .sp-row {
   position: relative;
   display: grid;
-  grid-template-columns: 3em auto auto;
-  justify-content: start;
-  align-items: center;
-  /* aire entre un deporte y otro */
-  padding: clamp(4px, 1.1vh, 12px) 0;
+  justify-items: center;
+  row-gap: 8px;
+  padding: 0 0 12px;
   color: #fff;
   text-decoration: none;
   cursor: pointer;
@@ -10911,28 +11034,11 @@ body.is-sport-picker main {
   animation-delay: 0.32s;
 }
 
-/* Deportes que todavía no tienen sitio. */
-.sp-row-soon {
-  padding: 4px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 999px;
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.85);
-  white-space: nowrap;
-}
-
 @keyframes sp-in {
   from {
     opacity: 0;
     transform: translateY(24px);
   }
-}
-
-.sp-row--soon {
-  cursor: default;
 }
 
 .sp-row:focus-visible {
@@ -10946,8 +11052,7 @@ body.is-sport-picker main {
 }
 
 .sp-row-num {
-  align-self: start;
-  margin-top: 1.1em;
+  grid-row: 1;
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -10955,18 +11060,16 @@ body.is-sport-picker main {
   transition: color 0.3s;
 }
 
-/* Línea de la rotación: debajo del nombre del activo, del ancho del
-   nombre (larga a propósito: en una barrita corta el avance se veía a
-   brincos de pixel en pixel). Se llena en --sp-rotate
-   (js/views/sports.js); al terminar, pasa al siguiente. Con el mouse en la
-   lista se congela (.is-paused). Va "absolute" sobre la columna del nombre
-   de la cuadrícula del renglón, así no mueve nada. */
+/* Línea de la rotación: debajo del nombre del activo, de su ancho. Se
+   llena en --sp-rotate (js/views/sports.js); al terminar, pasa al
+   siguiente. Con el mouse en la fila se congela (.is-paused); si la persona
+   ya escogió (.is-stopped) se queda llena, solo marcando el activo. */
 .sp-row-bar {
   position: absolute;
   /* inicio y fin explícitos: en "absolute", un fin "auto" se iría hasta la
      orilla del renglón */
-  grid-column: 2 / 3;
-  grid-row: 1 / 2;
+  grid-column: 1 / 2;
+  grid-row: 2 / 3;
   left: 0;
   right: 0;
   bottom: -6px;
@@ -11000,24 +11103,15 @@ body.is-sport-picker main {
   animation-play-state: paused;
 }
 
+.sport-picker.is-stopped .sp-row.is-active .sp-row-bar::after {
+  animation: none;
+  transform: none;
+}
+
 @keyframes sp-progress {
   to {
     transform: scaleX(1);
   }
-}
-
-.sp-row-name {
-  font-family: var(--font-display);
-  font-size: clamp(2.6rem, min(9.5vh, 5.6vw), 6.8rem);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-  color: transparent;
-  -webkit-text-stroke: 1.6px rgba(255, 255, 255, 0.65);
-  transition:
-    color 0.25s ease,
-    -webkit-text-stroke-color 0.25s ease;
 }
 
 /* Nombre del deporte y del equipo, uno encima del otro en la misma caja
@@ -11025,11 +11119,24 @@ body.is-sport-picker main {
    entra desde abajo — como rodillo. El equipo va en dos renglones para
    caber en el alto del nombre, el segundo en rojo. Solo con mouse. */
 .sp-row-name {
+  grid-row: 2;
   display: grid;
   overflow: hidden;
   /* margen para los acentos (Ó, Ú, Á) que se saldrían del recorte */
   padding-top: 0.1em;
   margin-top: -0.1em;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3.6vw, 4.2rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: transparent;
+  -webkit-text-stroke: 1.3px rgba(255, 255, 255, 0.65);
+  transition:
+    color 0.25s ease,
+    -webkit-text-stroke-color 0.25s ease;
 }
 
 .sp-name-sport,
@@ -11041,10 +11148,10 @@ body.is-sport-picker main {
 .sp-name-team {
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
   font-size: 0.46em;
   line-height: 1;
-  white-space: nowrap;
   color: #fff;
   -webkit-text-stroke: 0;
   transform: translateY(110%);
@@ -11064,44 +11171,19 @@ body.is-sport-picker main {
   .sp-row:focus-visible .sp-name-team {
     transform: none;
   }
-
-  /* El equipo ya sale en grande: a la derecha solo queda el botón. */
-  .sp-row-team {
-    display: none;
-  }
 }
 
-/* Datos del activo: equipo y botón, salen a la derecha de su nombre.
-   Su lugar siempre está apartado (solo se desvanecen), así la lista nunca
-   se mueve — antes se abrían debajo y empujaban a los de abajo. */
-.sp-row-info {
-  grid-column: 3;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  max-width: 13em;
-  margin-left: clamp(16px, 2vw, 32px);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateX(-12px);
-  transition:
-    opacity 0.25s ease,
-    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
-    visibility 0.25s;
+/* Los que vienen (sin sitio todavía) van más apagados. */
+.sp-row--soon {
+  cursor: default;
 }
 
-/* En computadora el logo va grande a la derecha (.sp-stage). */
-.sp-row-logo {
-  display: none;
+.sp-row--soon .sp-row-name {
+  -webkit-text-stroke-color: rgba(255, 255, 255, 0.3);
 }
 
-.sp-row-team {
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.75);
+.sp-row--soon .sp-row-num {
+  color: rgba(255, 255, 255, 0.22);
 }
 
 .sp-row.is-active .sp-row-num {
@@ -11113,75 +11195,13 @@ body.is-sport-picker main {
   -webkit-text-stroke-color: #fff;
 }
 
-.sp-row.is-active .sp-row-info {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
+.sp-row--soon.is-active .sp-row-name {
+  color: rgba(255, 255, 255, 0.72);
+  -webkit-text-stroke-color: rgba(255, 255, 255, 0.72);
 }
 
-/* ---- Logo grande del activo, a la derecha ---- */
-.sp-stage {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  padding: 0 var(--sp-gutter) clamp(24px, 6vh, 64px) 0;
-}
-
-.sp-stage-item {
-  grid-area: 1 / 1;
-  opacity: 0;
-  transform: translateY(14px) scale(0.95);
-  transition:
-    opacity 0.4s ease,
-    transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
-  will-change: opacity, transform;
-}
-
-.sp-stage-item.is-active {
-  opacity: 1;
-  transform: none;
-}
-
-/* Mismo peso visual entre logos (el de fútbol tiene más "tinta", el de
-   pádel menos). */
-.sp-stage .sp-logo {
-  display: block;
-  width: clamp(200px, 24vw, 380px);
-  height: auto;
-  filter: drop-shadow(0 20px 50px rgba(0, 0, 0, 0.6));
-}
-
-.sp-stage .sp-logo--fc {
-  width: clamp(188px, 22.5vw, 357px);
-}
-
-/* El de Runners es horizontal: más ancho para que pese igual. */
-.sp-stage .sp-logo--runners {
-  width: clamp(240px, 30vw, 460px);
-}
-
-/* Pantallas medianas: más espacio para la lista que para el logo. */
-@media (min-width: 761px) and (max-width: 1100px) {
-  .sport-picker {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  }
-}
-
-/* ---- Celular: lista a todo lo ancho, sin logo grande ---- */
+/* ---- Celular: logo al centro y la fila se desliza de lado ---- */
 @media (max-width: 760px) {
-  .sport-picker {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .sp-stage {
-    display: none;
-  }
-
-  .sp-media::after {
-    background: linear-gradient(180deg, rgba(10, 14, 24, 0.9), rgba(10, 14, 24, 0.8) 50%, rgba(10, 14, 24, 0.94));
-  }
-
   .sp-top {
     padding: 16px 20px;
   }
@@ -11202,65 +11222,70 @@ body.is-sport-picker main {
     gap: 6px;
   }
 
-
   .sp-social {
     width: 34px;
     height: 34px;
   }
 
+  .sp-stage {
+    padding: 0 20px;
+  }
+
+  .sp-stage .sp-logo {
+    width: clamp(140px, min(46vw, 30vh), 230px);
+  }
+
+  .sp-stage .sp-logo--fc {
+    width: clamp(130px, min(43vw, 28vh), 215px);
+  }
+
+  .sp-stage .sp-logo--runners {
+    width: clamp(180px, min(62vw, 38vh), 300px);
+  }
+
+  .sp-stage-team {
+    font-size: 0.8rem;
+    letter-spacing: 0.18em;
+  }
+
+  /* La fila se desliza; el relleno de los lados deja que el primero y el
+     último también queden al centro. Sin barra de scroll. */
   .sp-list {
-    align-self: stretch;
-    justify-content: center;
-    padding: 0 20px 24px;
+    justify-content: flex-start;
+    gap: 28px;
+    padding: 6px calc(50% - 40px) max(28px, env(safe-area-inset-bottom));
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sp-list::-webkit-scrollbar {
+    display: none;
   }
 
   .sp-row {
-    grid-template-columns: 2.2em minmax(0, 1fr);
-    align-items: start;
-    padding: 12px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  }
-
-  .sp-row:last-child {
-    border-bottom: none;
-  }
-
-  /* Aquí la línea va sobre el divisor de abajo del renglón. */
-  .sp-row-bar {
-    grid-column: 1 / -1;
-    grid-row: auto;
-    bottom: -1px;
-    background: transparent;
+    flex-shrink: 0;
+    scroll-snap-align: center;
   }
 
   .sp-row-num {
-    margin-top: 0.9em;
     font-size: 0.72rem;
   }
 
   .sp-row-name {
-    font-size: clamp(2.8rem, 14vw, 4.2rem);
-    -webkit-text-stroke-width: 1.4px;
+    font-size: clamp(1.9rem, 9vw, 2.6rem);
+    -webkit-text-stroke-width: 1.2px;
+  }
+}
+
+/* Celulares angostos: el nombre de la organización no toca las redes. */
+@media (max-width: 400px) {
+  .sp-top {
+    gap: 12px;
   }
 
-  /* Aquí los datos se ven siempre: cada renglón se toca directo. */
-  .sp-row-info,
-  .sp-row.is-active .sp-row-info {
-    grid-column: 2;
-    flex-direction: row;
-    align-items: center;
-    max-width: none;
-    margin: 6px 0 0;
-    gap: 10px;
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-  }
-
-  .sp-row-team {
-    flex: 1;
-    min-width: 0;
-    font-size: 0.72rem;
+  .sp-org {
     letter-spacing: 0.1em;
   }
 }
@@ -11268,103 +11293,15 @@ body.is-sport-picker main {
 @media (prefers-reduced-motion: reduce) {
   .sp-row,
   .sp-media-item,
-  .sp-stage-item,
-  .sp-row-info {
+  .sp-stage-item {
     animation: none;
     transition: none;
   }
 
-  /* Sin animación no hay rotación: la barrita no tiene caso. */
-  .sp-row-bar {
-    display: none;
-  }
-}
-
-/* ---- Computadora: logo al centro y los deportes en fila abajo ----
-   (en celular se queda la lista de arriba, ver max-width: 760px). Cada
-   deporte es una columna: número, nombre (con su rodillo al equipo), la
-   línea de la rotación debajo y, en los que vienen, "Próximamente". */
-@media (min-width: 761px) {
-  .sport-picker {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    grid-template-areas: "top" "stage" "list";
-  }
-
-  .sp-top {
-    grid-area: top;
-  }
-
-  /* Velo parejo, más cerrado abajo (donde va la fila) y arriba. */
-  .sp-media::after {
-    background:
-      linear-gradient(0deg, rgba(10, 14, 24, 0.96) 0%, rgba(10, 14, 24, 0.7) 32%, rgba(10, 14, 24, 0.5) 60%, rgba(10, 14, 24, 0.78) 100%);
-  }
-
-  .sp-stage {
-    grid-area: stage;
-    padding: 0 var(--sp-gutter);
-  }
-
-  .sp-stage .sp-logo {
-    width: clamp(180px, min(24vw, 38vh), 380px);
-  }
-
-  .sp-stage .sp-logo--fc {
-    width: clamp(170px, min(22.5vw, 36vh), 357px);
-  }
-
-  .sp-stage .sp-logo--runners {
-    width: clamp(220px, min(30vw, 46vh), 460px);
-  }
-
-  .sp-list {
-    grid-area: list;
-    align-self: end;
-    flex-direction: row;
-    justify-content: space-between;
-    gap: clamp(16px, 2vw, 40px);
-    padding: 0 var(--sp-gutter) clamp(28px, 6vh, 64px);
-  }
-
-  .sp-row {
-    grid-template-columns: auto;
-    justify-content: center;
-    justify-items: center;
-    align-items: start;
-    row-gap: 8px;
-    padding: 0;
-  }
-
-  .sp-row-num {
-    grid-row: 1;
-    align-self: auto;
-    margin-top: 0;
-  }
-
-  .sp-row-name {
-    grid-row: 2;
-    font-size: clamp(1.8rem, 3.6vw, 4.2rem);
-    -webkit-text-stroke-width: 1.3px;
-  }
-
-  .sp-name-team {
-    align-items: center;
-  }
-
-  /* inicio y fin explícitos (en "absolute" un fin auto se va hasta abajo) */
-  .sp-row-bar {
-    grid-column: 1 / 2;
-    grid-row: 2 / 3;
-  }
-
-  .sp-row-info {
-    grid-column: 1;
-    grid-row: 3;
-    align-items: center;
-    min-height: 26px;
-    margin: 8px 0 0;
-    transform: translateY(-6px);
+  /* Sin animación no hay rotación: la barrita solo marca el activo. */
+  .sp-row.is-active .sp-row-bar::after {
+    animation: none;
+    transform: none;
   }
 }
 
