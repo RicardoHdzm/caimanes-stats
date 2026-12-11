@@ -11173,17 +11173,9 @@ a.sp-stage-logo:hover {
   }
 }
 
-/* Los que vienen (sin sitio todavía) van más apagados. */
+/* Los que vienen (sin sitio todavía). */
 .sp-row--soon {
   cursor: default;
-}
-
-.sp-row--soon .sp-row-name {
-  -webkit-text-stroke-color: rgba(255, 255, 255, 0.3);
-}
-
-.sp-row--soon .sp-row-num {
-  color: rgba(255, 255, 255, 0.22);
 }
 
 .sp-row.is-active .sp-row-num {
@@ -11193,11 +11185,6 @@ a.sp-stage-logo:hover {
 .sp-row.is-active .sp-row-name {
   color: #fff;
   -webkit-text-stroke-color: #fff;
-}
-
-.sp-row--soon.is-active .sp-row-name {
-  color: rgba(255, 255, 255, 0.72);
-  -webkit-text-stroke-color: rgba(255, 255, 255, 0.72);
 }
 
 /* ---- Celular: logo al centro y la fila se desliza de lado ---- */
