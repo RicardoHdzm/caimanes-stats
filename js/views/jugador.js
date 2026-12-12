@@ -33,7 +33,7 @@ import { renderLockedComparison } from "./comparar.js";
 import { openFlyer, shareButton, playerStatsFlyer, playerGameFlyer } from "../flyers.js";
 import { mvpCandidateIds, gameParticipantIds, mvpVotingOpen } from "./juego.js";
 import { playTrack, loadSpotifyApi } from "../miniplayer.js";
-import { getPushState, enablePush, disablePush } from "../push.js";
+import { mountPushSwitch } from "../push.js";
 
 // Tamaño del avatar grande del perfil (ver renderJugadorDetalle) — una sola
 // constante para los 3 lugares que lo pintan (inicial, y las dos veces que
@@ -1666,53 +1666,4 @@ export function renderJugadorDetalle(container, playerId) {
     paneSeason.appendChild(compareEl);
     renderLockedComparison(compareEl, myId, player.id);
   }
-}
-
-// ---- Notificaciones de la app en este aparato (solo en tu propio perfil;
-// ver js/push.js y supabase/functions/send-push). ----
-const PUSH_HINTS = {
-  unsupported: "Este navegador no permite notificaciones.",
-  install: "En iPhone: Compartir → Agregar a inicio, y abre el sitio desde ese ícono.",
-  denied: "Están bloqueadas en los ajustes de este navegador.",
-};
-
-function mountPushSwitch(slot) {
-  const row = document.createElement("label");
-  row.className = "push-switch";
-  row.innerHTML = `
-    <span class="push-switch-label"><i class="fa-solid fa-bell" aria-hidden="true"></i> Notificaciones</span>
-    <input type="checkbox" role="switch" class="push-switch-input">
-    <span class="push-switch-track" aria-hidden="true"><span class="push-switch-thumb"></span></span>`;
-  const hint = document.createElement("p");
-  hint.className = "push-switch-hint";
-  hint.hidden = true;
-  slot.append(row, hint);
-  const input = row.querySelector("input");
-
-  async function paint() {
-    const state = await getPushState();
-    input.checked = state === "on";
-    input.disabled = state !== "on" && state !== "off";
-    row.classList.toggle("is-disabled", input.disabled);
-    hint.textContent = PUSH_HINTS[state] ?? "";
-    hint.hidden = !PUSH_HINTS[state];
-  }
-
-  input.addEventListener("change", async () => {
-    const turnOn = input.checked;
-    input.disabled = true;
-    try {
-      if (turnOn) await enablePush();
-      else await disablePush();
-    } catch (err) {
-      hint.textContent = err?.message || "No se pudo cambiar.";
-      hint.hidden = false;
-      input.checked = !turnOn;
-      input.disabled = false;
-      return;
-    }
-    await paint();
-  });
-
-  paint();
 }

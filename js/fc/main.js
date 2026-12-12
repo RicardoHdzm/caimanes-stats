@@ -123,6 +123,7 @@ function renderFcEditarPerfil(container, otherId) {
   });
 }
 import { initSportSwitch } from "../sport-switch.js";
+import { syncPush } from "../push.js";
 
 const HOME = { tab: "home", route: "#/", label: "Inicio", icon: "fa-house" };
 const NAV = [
@@ -344,6 +345,8 @@ if (SUPABASE_CONFIGURED && hasStoredSession()) {
 
 // Cambió la sesión (entraste, saliste, el admin ligó tu cuenta): se repinta
 // sin animación ni mover el scroll.
+// Notificaciones: si las activaron en este aparato, renueva la suscripción.
+window.addEventListener("caimanes:auth-changed", () => syncPush());
 window.addEventListener("caimanes:auth-changed", () => {
   if (!booted) return;
   booted = false;

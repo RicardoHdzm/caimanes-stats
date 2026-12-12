@@ -211,6 +211,40 @@ export async function mvpCloseItems(game) {
   return [await mvpClosedItem(juego, game)];
 }
 
+// Fútbol: lo mismo al cerrar a mano la votación de un partido (Admin → Hoy).
+// Ganador con las mismas reglas que js/fc/votes.js: votos de alguien que
+// jugó, por otro que jugó; más votos que cualquier otro, sin empate.
+export async function fcMvpCloseItems(match) {
+  if (!match) return [];
+  const { appearedIn, playerName: fcName } = await import("./fc/stats.js");
+  const ids = appearedIn(match);
+  if (!ids.size) return [];
+  const { data, error } = await getClient().from("fc_mvp_votes").select("voter_player_id, voted_player_id").eq("match_id", match.id);
+  if (error) throw error;
+  const counts = new Map();
+  for (const v of data ?? []) {
+    if (!ids.has(v.voter_player_id) || !ids.has(v.voted_player_id) || v.voter_player_id === v.voted_player_id) continue;
+    counts.set(v.voted_player_id, (counts.get(v.voted_player_id) ?? 0) + 1);
+  }
+  const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  const winner = sorted.length && (sorted.length === 1 || sorted[1][1] < sorted[0][1]) ? sorted[0][0] : null;
+  const vs = `vs ${match.opponent ?? "?"}${match.goalsFor != null ? ` (${match.goalsFor}-${match.goalsAgainst})` : ""}`;
+  const url = `./futbol#/partidos/${match.id}`;
+  const tag = `fc-mvp-closed-${match.id}`;
+  return [
+    {
+      label: "Votación de MVP finalizada",
+      audience: winner ? `Todos · a ${fcName(winner)} le llega que ganó` : "Todos",
+      messages: winner
+        ? [
+            { title: "¡Eres el MVP!", body: `Ganaste la votación del partido ${vs}.`, url, tag, to: [winner] },
+            { title: "Votación de MVP finalizada", body: `${fcName(winner)} es el MVP del partido ${vs}.`, url, tag, except: [winner] },
+          ]
+        : [{ title: "Votación de MVP finalizada", body: `Se cerró la votación del partido ${vs} sin un ganador claro.`, url, tag }],
+    },
+  ];
+}
+
 // Ganador de la votación: mismo criterio que js/views/juego.js (solo votos
 // válidos; más votos que cualquier otro, sin empate).
 async function mvpLeader(juego, game) {
@@ -226,8 +260,8 @@ async function mvpLeader(juego, game) {
 
 // ---- Ventana para confirmar y mandar ----
 
-async function sendPush(messages) {
-  const { data, error } = await getClient().functions.invoke("send-push", { body: { action: "send", messages } });
+async function sendPush(messages, sport) {
+  const { data, error } = await getClient().functions.invoke("send-push", { body: { action: "send", sport, messages } });
   if (error) {
     let detail = error.message;
     try {
@@ -240,7 +274,8 @@ async function sendPush(messages) {
   return data;
 }
 
-export function offerPush(items, toast) {
+// `sport`: a qué jugadores va ("softbol" o "futbol").
+export function offerPush(items, toast, sport = "softbol") {
   if (!items?.length) return;
   const dialog = document.createElement("dialog");
   dialog.className = "push-dialog";
@@ -284,7 +319,7 @@ export function offerPush(items, toast) {
     if (!chosen.length) return close();
     sendBtn.disabled = true;
     try {
-      const r = await sendPush(chosen);
+      const r = await sendPush(chosen, sport);
       toast(r?.devices ? `Notificación enviada (${r.sent} ${r.sent === 1 ? "aviso" : "avisos"})` : "Nadie ha activado las notificaciones todavía", true);
       close();
     } catch (err) {

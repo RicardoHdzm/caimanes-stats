@@ -1,12 +1,15 @@
-// Edge Function "send-push": manda las notificaciones de la app (Sóftbol).
+// Edge Function "send-push": manda las notificaciones de la app (Sóftbol y
+// Fútbol).
 //
 // Acciones (POST con JSON):
 //   · { action: "public-key" }  → { key } — la llave pública VAPID que usa
 //     js/push.js para suscribir el aparato.
-//   · { action: "send", messages: [...] } → solo admins de Sóftbol (el admin
-//     las confirma al guardar, ver js/admin-push.js). Cada mensaje:
+//   · { action: "send", sport?: "softbol" | "futbol", messages: [...] } →
+//     solo admins de ese deporte (el admin las confirma al guardar, ver
+//     js/admin-push.js). Cada mensaje:
 //     { title, body, url?, tag?, to?: [playerId], except?: [playerId] }
-//     Sin `to` va a todos; `except` saca a esos jugadores.
+//     Sin `to` va a todos los jugadores de ese deporte; `except` saca a
+//     esos jugadores. Los ids son del deporte (players / fc_players).
 //   · { action: "game-day" } → la tarea diaria de supabase/v16.sql (9 am de
 //     Culiacán). Avisa, una sola vez por día, si hoy hay juego en el
 //     calendario y si hoy cumple años alguien del roster (al festejado le
@@ -16,9 +19,10 @@
 //     sola vez por cuenta y solo si la cuenta es nueva (de los últimos 10
 //     minutos), así que llamarlo a mano no sirve para mandar spam.
 //
-// Las suscripciones (push_subscriptions) solo cuentan si la cuenta está
-// ligada a un jugador de Sóftbol (accounts.player_id). Las que el navegador
-// ya dio de baja (404/410) se borran solas.
+// Las suscripciones (push_subscriptions, una por aparato) solo cuentan si
+// la cuenta está ligada a un jugador de ese deporte (accounts.player_id en
+// Sóftbol, accounts.fc_player_id en Fútbol) — da igual desde qué sitio se
+// activaron. Las que el navegador ya dio de baja (404/410) se borran solas.
 //
 // Deploy: Supabase → Edge Functions → Deploy a new function → Via Editor,
 // nombre "send-push", pegar este archivo y Deploy. Antes, en Edge Functions
@@ -51,17 +55,22 @@ function json(body: unknown, status = 200) {
 type Message = { title: string; body?: string; url?: string; tag?: string; to?: string[]; except?: string[] };
 type Sub = { endpoint: string; p256dh: string; auth: string; playerId: string };
 
-// Aparatos suscritos de jugadores de Sóftbol.
-async function loadSubscriptions(): Promise<Sub[]> {
-  const { data: subs, error } = await admin.from("push_subscriptions").select("endpoint, user_id, p256dh, auth").eq("sport", "softbol");
+type Sport = "softbol" | "futbol";
+
+// Aparatos suscritos de jugadores de ese deporte.
+async function loadSubscriptions(sport: Sport = "softbol"): Promise<Sub[]> {
+  const { data: subs, error } = await admin.from("push_subscriptions").select("endpoint, user_id, p256dh, auth");
   if (error) throw error;
   if (!subs?.length) return [];
+  const column = sport === "futbol" ? "fc_player_id" : "player_id";
   const { data: accounts, error: accErr } = await admin
     .from("accounts")
-    .select("user_id, player_id")
+    .select(`user_id, ${column}`)
     .in("user_id", [...new Set(subs.map((s) => s.user_id))]);
   if (accErr) throw accErr;
-  const playerOf = new Map((accounts ?? []).filter((a) => a.player_id).map((a) => [a.user_id, a.player_id as string]));
+  const playerOf = new Map(
+    ((accounts ?? []) as Record<string, string | null>[]).filter((a) => a[column]).map((a) => [a.user_id as string, a[column] as string])
+  );
   return subs
     .filter((s) => playerOf.has(s.user_id))
     .map((s) => ({ endpoint: s.endpoint, p256dh: s.p256dh, auth: s.auth, playerId: playerOf.get(s.user_id)! }));
@@ -99,8 +108,8 @@ async function sendOne(sub: Sub, msg: Message): Promise<"ok" | "gone" | "error">
   }
 }
 
-async function deliver(messages: Message[], subsOverride?: Sub[]) {
-  const subs = subsOverride ?? (await loadSubscriptions());
+async function deliver(messages: Message[], subsOverride?: Sub[], sport: Sport = "softbol") {
+  const subs = subsOverride ?? (await loadSubscriptions(sport));
   const gone = new Set<string>();
   let sent = 0;
   let failed = 0;
@@ -126,8 +135,8 @@ async function deliver(messages: Message[], subsOverride?: Sub[]) {
   return { sent, failed, removed: gone.size, devices: subs.length };
 }
 
-// ¿Quien llama es admin de Sóftbol?
-async function isSoftbolAdmin(req: Request) {
+// ¿Quien llama es admin de ese deporte (o de todo)?
+async function isSportAdmin(req: Request, sport: Sport) {
   const authHeader = req.headers.get("Authorization") ?? "";
   if (!authHeader) return false;
   const client = createClient(SUPABASE_URL, ANON_KEY, {
@@ -138,7 +147,7 @@ async function isSoftbolAdmin(req: Request) {
   const userId = userData?.user?.id;
   if (!userId) return false;
   const { data } = await admin.from("accounts").select("is_admin, admin_sport").eq("user_id", userId).maybeSingle();
-  return !!data?.is_admin && (!data.admin_sport || data.admin_sport === "softbol");
+  return !!data?.is_admin && (!data.admin_sport || data.admin_sport === sport);
 }
 
 // "21:00" → "9:00 pm"
@@ -258,7 +267,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "Usa POST" }, 405);
 
-  let body: { action?: string; messages?: Message[]; user_id?: string } = {};
+  let body: { action?: string; sport?: string; messages?: Message[]; user_id?: string } = {};
   try {
     body = await req.json();
   } catch {
@@ -276,10 +285,13 @@ Deno.serve(async (req) => {
     if (body.action === "game-day") return json({ gameDay: await gameDay(), birthdays: await birthdays() });
 
     if (body.action === "send") {
-      if (!(await isSoftbolAdmin(req))) return json({ error: "Solo un admin de Sóftbol puede mandar notificaciones" }, 403);
+      const sport: Sport = body.sport === "futbol" ? "futbol" : "softbol";
+      if (!(await isSportAdmin(req, sport))) {
+        return json({ error: `Solo un admin de ${sport === "futbol" ? "Fútbol" : "Sóftbol"} puede mandar notificaciones` }, 403);
+      }
       const messages = (body.messages ?? []).slice(0, 100);
       if (!messages.length) return json({ sent: 0, failed: 0, removed: 0, devices: 0 });
-      return json(await deliver(messages));
+      return json(await deliver(messages, undefined, sport));
     }
     return json({ error: "Acción desconocida" }, 400);
   } catch (err) {

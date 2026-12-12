@@ -27,6 +27,7 @@ import { youtubeId } from "../ui.js";
 import { fcLogoHtml, sectionHead, matchCardHtml, emptyState, fmtDate, RESULT_LABEL, rivalInitials } from "./ui.js";
 import { escapeHtml, heading, renderSortableTable, renderGlossary, renderAvatar, formatGameTime, ordinalTemporada, twoLineName } from "../ui.js";
 import { getCurrentPlayerId, isAdmin, getSession, requireSession } from "../auth.js";
+import { mountPushSwitch } from "../push.js";
 
 const POSITION_ORDER = ["POR", "DEF", "MED", "DEL"];
 
@@ -726,6 +727,8 @@ export function renderFcJugador(container, id) {
     </div>
   `;
   container.appendChild(hero);
+  // Tu propio perfil: el switch de notificaciones (js/push.js).
+  if (getCurrentPlayerId() === p.id) mountPushSwitch(hero.querySelector(".profile-edit-slot"));
   if (s.PJ) container.appendChild(shareRow(() => sharePlayer(p, s)));
 
   // ---- Último partido en que jugó ----

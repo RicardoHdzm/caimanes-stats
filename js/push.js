@@ -1,6 +1,7 @@
-// Notificaciones de la app (solo Sóftbol, solo jugadores con sesión).
+// Notificaciones de la app (Sóftbol y Fútbol, solo jugadores con sesión).
 //
-// El jugador las activa en #/cuenta (js/views/cuenta.js): se pide permiso,
+// El jugador las activa en su propio perfil (switch "Notificaciones", ver
+// mountPushSwitch abajo; en js/views/jugador.js y js/fc/views.js): se pide permiso,
 // el navegador da una "suscripción" para este aparato y se guarda en
 // Supabase (save_push_subscription, supabase/v16.sql). Las manda la Edge
 // Function "send-push" (supabase/functions/send-push) cuando el admin las
@@ -12,7 +13,10 @@
 import { getClient, getSession, getCurrentPlayerId, onBeforeSignOut } from "./auth.js";
 
 const FLAG = "caimanes-push"; // "on" = las activaron en este aparato
-const SPORT = "softbol";
+// Desde qué sitio se activaron (solo informativo: un aparato tiene UNA
+// suscripción para todo el sitio, y le llegan los avisos de cada deporte en
+// el que su cuenta esté ligada a un jugador; ver send-push).
+const SPORT = /\/futbol\/?$|\/fc\.html$/.test(location.pathname) ? "futbol" : "softbol";
 
 export const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -119,3 +123,52 @@ onBeforeSignOut(() => {
     .then((sub) => sub?.unsubscribe())
     .catch(() => {});
 });
+
+// ---- Notificaciones de la app en este aparato (solo en tu propio perfil;
+// ver supabase/functions/send-push). ----
+const PUSH_HINTS = {
+  unsupported: "Este navegador no permite notificaciones.",
+  install: "En iPhone: Compartir → Agregar a inicio, y abre el sitio desde ese ícono.",
+  denied: "Están bloqueadas en los ajustes de este navegador.",
+};
+
+export function mountPushSwitch(slot) {
+  const row = document.createElement("label");
+  row.className = "push-switch";
+  row.innerHTML = `
+    <span class="push-switch-label"><i class="fa-solid fa-bell" aria-hidden="true"></i> Notificaciones</span>
+    <input type="checkbox" role="switch" class="push-switch-input">
+    <span class="push-switch-track" aria-hidden="true"><span class="push-switch-thumb"></span></span>`;
+  const hint = document.createElement("p");
+  hint.className = "push-switch-hint";
+  hint.hidden = true;
+  slot.append(row, hint);
+  const input = row.querySelector("input");
+
+  async function paint() {
+    const state = await getPushState();
+    input.checked = state === "on";
+    input.disabled = state !== "on" && state !== "off";
+    row.classList.toggle("is-disabled", input.disabled);
+    hint.textContent = PUSH_HINTS[state] ?? "";
+    hint.hidden = !PUSH_HINTS[state];
+  }
+
+  input.addEventListener("change", async () => {
+    const turnOn = input.checked;
+    input.disabled = true;
+    try {
+      if (turnOn) await enablePush();
+      else await disablePush();
+    } catch (err) {
+      hint.textContent = err?.message || "No se pudo cambiar.";
+      hint.hidden = false;
+      input.checked = !turnOn;
+      input.disabled = false;
+      return;
+    }
+    await paint();
+  });
+
+  paint();
+}

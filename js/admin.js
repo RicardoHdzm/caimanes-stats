@@ -16,7 +16,7 @@ import { createFcMatchesEditor } from "./admin-fc-matches.js";
 import { createFcPlayersEditor } from "./admin-fc-players.js";
 import { renderSoftbolHome, renderFcHome } from "./admin-home.js";
 import { markNav, setBadge, markClean, isDirty, registerDiscard, enhanceSaveBars } from "./admin-shell.js";
-import { snapshotForGame, scheduleItems, standingsItems, gameItems, offerPush, mvpCloseItems } from "./admin-push.js";
+import { snapshotForGame, scheduleItems, standingsItems, gameItems, offerPush, mvpCloseItems, fcMvpCloseItems } from "./admin-push.js";
 
 const clone = (v) => JSON.parse(JSON.stringify(v ?? null));
 const normalizeText = (s) => (s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -1220,11 +1220,13 @@ document.getElementById("admin-protected").addEventListener("click", (e) => {
       await saveSite("PLAYOFFS", playoffs);
       await reloadSoftbol();
     }
-    // Sóftbol: al cerrar, se ofrece el aviso de "Votación finalizada"
-    // (el admin confirma antes de mandarlo, ver offerPush).
-    if (close && sport !== "futbol") pushItems = await mvpCloseItems(findGame(id)?.game);
+    // Al cerrar, se ofrece el aviso de "Votación finalizada" (el admin
+    // confirma antes de mandarlo, ver offerPush).
+    if (close) {
+      pushItems = sport === "futbol" ? await fcMvpCloseItems(FC_MATCHES.find((m) => m.id === id)) : await mvpCloseItems(findGame(id)?.game);
+    }
     renderHomes();
-  }).then(() => offerPush(pushItems, toast));
+  }).then(() => offerPush(pushItems, toast, sport === "futbol" ? "futbol" : "softbol"));
 });
 
 // Botones de "Hoy" que abren un juego / partido en su formulario (el href
