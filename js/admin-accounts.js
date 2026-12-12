@@ -50,6 +50,22 @@ const canDelete = (account, me) =>
 
 const dateLabel = (iso) => new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
 
+// Último inicio de sesión (ver listAccounts en js/admin-data.js): "hoy
+// 9:14 p.m.", "ayer 8:02 a.m.", "hace 5 días", o la fecha si fue hace más
+// de una semana. undefined = sin supabase/v18.sql (no se muestra).
+function lastSignInLabel(iso) {
+  if (iso === undefined) return "";
+  if (!iso) return "Nunca ha iniciado sesión";
+  const d = new Date(iso);
+  const time = d.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" });
+  const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate());
+  const days = Math.round((day(new Date()) - day(d)) / 86400000);
+  if (days <= 0) return `Último acceso: hoy ${time}`;
+  if (days === 1) return `Último acceso: ayer ${time}`;
+  if (days < 7) return `Último acceso: hace ${days} días`;
+  return `Último acceso: ${dateLabel(iso)}`;
+}
+
 // listEl: contenedor; sport: "softbol" | "futbol"; field: columna de
 // accounts; players(): jugadores de ese deporte (lista actual); run: ver
 // admin.js.
@@ -83,7 +99,8 @@ export function createAccountsSection({ listEl, sport, field, players, run, onRe
       <div class="account-admin-row${account[field] ? "" : " pending"}" data-user="${account.user_id}">
         <div class="account-admin-who">
           <strong>${escapeHtml(account.display_name || "(sin nombre)")}${me ? " · tú" : ""}</strong>
-          <span>${escapeHtml(account.email)} · ${dateLabel(account.created_at)}</span>
+          <span>${escapeHtml(account.email)} · Creada ${dateLabel(account.created_at)}</span>
+          ${account.last_sign_in_at !== undefined ? `<span class="account-admin-last" title="${account.last_sign_in_at ? escapeHtml(new Date(account.last_sign_in_at).toLocaleString("es-MX")) : ""}">${lastSignInLabel(account.last_sign_in_at)}</span>` : ""}
         </div>
         <select data-account-player aria-label="Jugador de ${escapeHtml(account.display_name || account.email)}">${playerOptions(account)}</select>
         ${adminControl(account, me, escapeHtml(account.display_name || account.email))}

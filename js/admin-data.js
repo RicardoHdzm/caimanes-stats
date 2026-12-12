@@ -63,13 +63,24 @@ export async function listSite() {
 }
 
 // ---- Cuentas ----
+// Cada cuenta trae `last_sign_in_at` (último inicio de sesión, de Auth — ver
+// supabase/v18.sql). Si ese SQL todavía no se corre, se queda en undefined y
+// la lista sale igual.
 export async function listAccounts() {
-  return check(
-    await client()
+  const [accounts, signIns] = await Promise.all([
+    client()
       .from("accounts")
       .select("*")
       .order("created_at", { ascending: false })
-  );
+      .then(check),
+    client()
+      .rpc("admin_last_sign_ins")
+      .then(({ data, error }) => (error ? null : data))
+      .catch(() => null),
+  ]);
+  if (!signIns) return accounts;
+  const last = new Map(signIns.map((r) => [r.user_id, r.last_sign_in_at]));
+  return accounts.map((a) => ({ ...a, last_sign_in_at: last.get(a.user_id) ?? null }));
 }
 
 // Borra la cuenta por completo (usuario de Auth + su fila de accounts), ver
