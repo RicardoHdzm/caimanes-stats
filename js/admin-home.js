@@ -38,20 +38,23 @@ function mvpCard(game, sport) {
   if (!game || game.mvp) return "";
   const vs = `vs ${escapeHtml(game.opponent ?? "?")}`;
   const attrs = `data-sport="${sport}" data-id="${escapeHtml(game.id)}"`;
+  // "Ver votos": quién votó por quién (js/admin-mvp-votes.js, desde admin.js).
+  const votes = `<button type="button" class="admin-home-action" data-mvp-votes ${attrs} aria-expanded="false">Ver votos <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
+        <div class="admin-mvp-votes" hidden></div>`;
   return game.mvpClosed
     ? card({
         icon: "fa-star",
         label: "Votación MVP",
         value: "Cerrada",
         detail: `${vs} · ${dayLabel(game.date)}`,
-        action: `<button type="button" class="admin-home-action" data-mvp-reopen ${attrs}>Reabrir votación <i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>`,
+        action: `<button type="button" class="admin-home-action" data-mvp-reopen ${attrs}>Reabrir votación <i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>${votes}`,
       })
     : card({
         icon: "fa-star",
         label: "Votación MVP",
         value: "Abierta",
         detail: `${vs} · ${dayLabel(game.date)}`,
-        action: `<button type="button" class="admin-home-action is-primary" data-mvp-close ${attrs}>Cerrar votación</button>`,
+        action: `<button type="button" class="admin-home-action is-primary" data-mvp-close ${attrs}>Cerrar votación</button>${votes}`,
       });
 }
 

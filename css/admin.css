@@ -2119,3 +2119,60 @@ button.admin-home-action:disabled {
     margin: 8px 0 0;
   }
 }
+
+/* Votos del MVP (Hoy → Votación MVP → Ver votos, ver js/admin-mvp-votes.js). */
+.admin-mvp-votes {
+  width: 100%;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 0.88rem;
+}
+
+.admin-mvp-votes-total,
+.admin-mvp-votes-empty {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.admin-mvp-votes-empty {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+.admin-mvp-votes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-mvp-votes-count {
+  display: inline-block;
+  min-width: 22px;
+  margin-left: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.admin-mvp-votes-from {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.admin-mvp-votes-list.is-invalid li {
+  color: var(--muted);
+}

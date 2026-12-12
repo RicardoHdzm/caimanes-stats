@@ -1229,6 +1229,28 @@ document.getElementById("admin-protected").addEventListener("click", (e) => {
   }).then(() => offerPush(pushItems, toast, sport === "futbol" ? "futbol" : "softbol"));
 });
 
+// "Ver votos" en la tarjeta de Votación MVP: despliega quién votó por quién.
+document.getElementById("admin-protected").addEventListener("click", async (e) => {
+  const btn = e.target.closest("[data-mvp-votes]");
+  if (!btn) return;
+  const box = btn.parentElement.querySelector(".admin-mvp-votes");
+  const open = box.hidden;
+  box.hidden = !open;
+  btn.setAttribute("aria-expanded", String(open));
+  btn.querySelector("i")?.classList.toggle("fa-chevron-up", open);
+  btn.querySelector("i")?.classList.toggle("fa-chevron-down", !open);
+  if (!open) return;
+  const { sport, id } = btn.dataset;
+  const game = sport === "futbol" ? FC_MATCHES.find((m) => m.id === id) : findGame(id)?.game;
+  if (!game) return;
+  try {
+    const { renderMvpVotes } = await import("./admin-mvp-votes.js");
+    await renderMvpVotes(box, sport, game);
+  } catch (err) {
+    box.innerHTML = `<p class="admin-mvp-votes-empty">No se pudieron cargar los votos: ${escapeHtml(err.message || String(err))}</p>`;
+  }
+});
+
 // Botones de "Hoy" que abren un juego / partido en su formulario (el href
 // ya lleva a la sección). Con cambios sin guardar ahí, se pregunta antes.
 document.getElementById("admin-protected").addEventListener("click", (e) => {
