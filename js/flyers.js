@@ -1197,7 +1197,7 @@ export async function standingsFlyer(data, format = "post", color) {
       ctx.lineWidth = 2.5;
       ctx.stroke();
     }
-    jerseyText(ctx, String(t.pos ?? i + 1), left + 48, mid + size * 0.42, { size: Math.round(size * 1.05), color: t.us || i === 0 ? P.accentText : P.text, shadow: false, maxWidth: 70 });
+    jerseyText(ctx, String(t.pos ?? i + 1), left + 48, mid + size * 0.42, { size: Math.round(size * 1.05), color: t.us ? P.accentText : P.text, shadow: false, maxWidth: 70 });
     text(ctx, (t.team ?? "").toUpperCase(), nameX, mid + size * 0.36, { size, italic: true, align: "left", maxWidth: nameMax, color: P.text });
     cols.forEach((c, j) => {
       const raw = Number(t[c.key] ?? 0);
