@@ -56,7 +56,7 @@ function teamRow(logoHtml, name, goals, state) {
 
 // Nombre del equipo en las tarjetas de partido (fijo aquí, no el `name` de
 // FC_TEAM en Supabase, para que salga igual en todo el sitio).
-export const FC_NAME = "C.F. Caimanes";
+export const FC_NAME = "CF Caimanes";
 
 const usLogo = () =>
   FC_TEAM.logo

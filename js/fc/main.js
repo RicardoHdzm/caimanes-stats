@@ -273,13 +273,13 @@ function buildTicker() {
   if (next) {
     const time = next.time ? formatGameTime(next.time) : "";
     items.push(
-      `<span class="ticker-item ticker-item--next">Próximo: <b>C.F. Caimanes vs ${escapeHtml(next.opponent ?? "")}</b> · ${fmtDate(next.date)}${time ? `, ${time}` : ""}</span>`
+      `<span class="ticker-item ticker-item--next">Próximo: <b>CF Caimanes vs ${escapeHtml(next.opponent ?? "")}</b> · ${fmtDate(next.date)}${time ? `, ${time}` : ""}</span>`
     );
   }
   for (const m of playedMatches().slice(0, 4)) {
     const r = matchResult(m);
     items.push(
-      `<a class="ticker-item" href="#/partidos/${encodeURIComponent(m.id)}"><b>C.F. Caimanes <i class="ticker-score ticker-score--${r}">${m.goalsFor}–${m.goalsAgainst}</i> ${escapeHtml(m.opponent ?? "")}</b> · ${RESULT_LABEL[r]}</a>`
+      `<a class="ticker-item" href="#/partidos/${encodeURIComponent(m.id)}"><b>CF Caimanes <i class="ticker-score ticker-score--${r}">${m.goalsFor}–${m.goalsAgainst}</i> ${escapeHtml(m.opponent ?? "")}</b> · ${RESULT_LABEL[r]}</a>`
     );
   }
   // Sin partidos todavía (la temporada no empieza): la misma cinta, nomás
@@ -325,7 +325,7 @@ function render() {
 buildTicker();
 initTheme();
 initSportSwitch();
-initInstallPrompt({ name: "C.F. Caimanes", icon: "assets/fc-icon-180.png" });
+initInstallPrompt({ name: "CF Caimanes", icon: "assets/fc-icon-180.png" });
 mountAuthControl(document.getElementById("auth-slot"));
 
 // Con sesión guardada se espera a que se resuelva (con tope) para no pintar

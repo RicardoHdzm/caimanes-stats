@@ -133,7 +133,7 @@ export function renderFcHome(container) {
 
     <div class="home-marquee" aria-hidden="true">
       <div class="home-marquee-track">
-        ${Array.from({ length: 8 }, () => `<span>C.F. Caimanes</span><span class="home-marquee-accent">#CaimaGol</span><span>Fútbol</span><span class="home-marquee-accent">#Caimanation</span>`).join("")}
+        ${Array.from({ length: 8 }, () => `<span>CF Caimanes</span><span class="home-marquee-accent">#CaimaGol</span><span>Fútbol</span><span class="home-marquee-accent">#Caimanation</span>`).join("")}
       </div>
     </div>
   `;

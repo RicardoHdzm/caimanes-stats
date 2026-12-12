@@ -593,7 +593,7 @@ export function renderFcWallpapers(container) {
       styles: FC_WALL_STYLES,
       storageKey: "caimanes-fc-wallpaper",
       filePrefix: "wallpaper-caimanes-fc",
-      shareText: "Mi wallpaper del C.F. Caimanes",
+      shareText: "Mi wallpaper del CF Caimanes",
     });
   });
 }
