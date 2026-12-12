@@ -381,15 +381,16 @@ export function renderSeasonCards(container, { games, statGames, leaguePosition,
       valueOf: (p) => `${p.WHIP} WHIP`,
       detailOf: (p) => `${p.SO} K en ${p.IP} IP`,
     }) +
-    // Chiste del equipo — visible para todos (con o sin sesión), a
-    // petición expresa.
-    teamLeaderCardHtml({
-      icon: "fa-beer-mug-empty",
-      title: "Líder cervecero",
-      list: soSorted,
-      valueOf: (p) => `${p.SO * 12} botes`,
-      detailOf: (p) => `${p.SO} ponches`,
-    });
+    // Chiste del equipo — solo con sesión iniciada (a petición expresa).
+    (getSession()
+      ? teamLeaderCardHtml({
+          icon: "fa-beer-mug-empty",
+          title: "Líder cervecero",
+          list: soSorted,
+          valueOf: (p) => `${p.SO * 12} botes`,
+          detailOf: (p) => `${p.SO} ponches`,
+        })
+      : "");
   container.appendChild(leadersRow);
   hydrateAvatars(leadersRow);
 
