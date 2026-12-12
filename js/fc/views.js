@@ -85,8 +85,9 @@ export function renderFcHome(container) {
       <div class="home-hero-bg" aria-hidden="true"></div>
       <div class="home-hero-content">
         ${fcLogoHtml(220, "home-hero-logo fc-hero-logo")}
-        <h1 class="home-hero-name">Caimanes</h1>
-        <p class="home-hero-tag">Club de Fútbol</p>
+        <h1 class="home-hero-name">CF Caimanes</h1>
+        <!-- Subtítulo: el patrocinador principal. -->
+        <p class="home-hero-tag">Jerseyhub</p>
         ${leagueLine ? `<p class="home-hero-league">${escapeHtml(leagueLine)}</p>` : ""}
         <div class="home-hero-ctas">
           <a href="#/plantilla" class="home-btn home-btn--solid">Conoce al equipo</a>
