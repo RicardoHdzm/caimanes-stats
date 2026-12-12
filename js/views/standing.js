@@ -1,4 +1,5 @@
 import { STANDINGS, TEAM, CURRENT_SEASON } from "../data.js";
+import { currentSeasonGames, gameResult } from "../stats.js";
 import { heading, renderSortableTable, renderGlossary } from "../ui.js";
 import { openFlyer, shareButton, standingsFlyer } from "../flyers.js";
 
@@ -13,13 +14,48 @@ function withDiff(teams) {
   return teams.map((t) => ({ ...t, DIF: (Number(t.CF) || 0) - (Number(t.CC) || 0) }));
 }
 
+// Juegos de Caimanes capturados DESPUÉS de la fecha de la tabla (temporada
+// regular en curso, con resultado): se le suman solo a nuestra fila, para
+// que el standing no espere a que se vuelva a capturar la tabla de la liga.
+// Los juegos del mismo día de la tabla se dan por incluidos en ella. Al
+// capturar la tabla nueva (con fecha más reciente) se dejan de sumar solos.
+function ourGamesAfter(standings) {
+  if (standings !== STANDINGS || !standings?.updated) return [];
+  return currentSeasonGames().filter((g) => g.date > standings.updated && gameResult(g));
+}
+
+// La tabla de la temporada en curso con nuestros juegos recientes sumados
+// (ver ourGamesAfter). `updated` pasa a la fecha del último juego sumado.
+export function liveStandings(standings = STANDINGS) {
+  const extra = ourGamesAfter(standings);
+  if (!extra.length || !standings.teams.some((t) => t.us)) return standings;
+  const teams = standings.teams.map((t) => {
+    if (!t.us) return t;
+    const row = { ...t };
+    for (const g of extra) {
+      const res = gameResult(g);
+      row.JJ = (Number(row.JJ) || 0) + 1;
+      if (res === "W") row.JG = (Number(row.JG) || 0) + 1;
+      else if (res === "L") row.JP = (Number(row.JP) || 0) + 1;
+      else row.JE = (Number(row.JE) || 0) + 1;
+      if (g.scoreUs != null && g.scoreThem != null) {
+        row.CF = (Number(row.CF) || 0) + g.scoreUs;
+        row.CC = (Number(row.CC) || 0) + g.scoreThem;
+      }
+    }
+    return row;
+  });
+  const updated = extra.reduce((d, g) => (g.date > d ? g.date : d), standings.updated);
+  return { ...standings, teams, updated };
+}
+
 // Orden de la tabla actual (a petición expresa): más juegos ganados, luego
 // menos perdidos y, si siguen empatados, la mejor diferencia de carreras
 // (después más carreras a favor). El lugar (pos) se vuelve a numerar
 // corrido con ese orden. Las tablas finales de temporadas pasadas se
 // muestran tal como las publicó la liga.
 export function rankedTeams(standings) {
-  return withDiff(standings?.teams ?? [])
+  return withDiff(liveStandings(standings)?.teams ?? [])
     .sort((a, b) => b.JG - a.JG || a.JP - b.JP || b.DIF - a.DIF || b.CF - a.CF || a.pos - b.pos)
     .map((t, i) => ({ ...t, pos: i + 1 }));
 }
@@ -51,6 +87,7 @@ const signed = (n) => (n > 0 ? `+${n}` : String(n));
 // mensaje correcto es otro (esa tabla ya no va a llegar).
 // `rank`: reordenar con rankedTeams (solo la temporada en curso).
 export function renderStandingsTable(container, standings, emptyMessage = "Todavía no se ha capturado la tabla de posiciones.", { rank = false } = {}) {
+  if (rank) standings = liveStandings(standings);
   const teams = rank ? rankedTeams(standings) : withDiff(standings?.teams ?? []);
 
   if (teams.length === 0) {
