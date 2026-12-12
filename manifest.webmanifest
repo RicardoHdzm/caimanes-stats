@@ -1,7 +1,7 @@
 {
-  "name": "Caimanes de Villas",
-  "short_name": "Caimanes",
-  "description": "Caimanes de Villas, equipo de sóftbol de Culiacán en la Liga Valle Alto: roster, estadísticas, resultados, Power Ranking, vlogs y wallpapers.",
+  "name": "Caimanes.Team",
+  "short_name": "Caimanes.Team",
+  "description": "Caimanes.Team, organización deportiva de Culiacán: Caimanes de Villas (sóftbol) y Caimanes F.C. (fútbol).",
   "lang": "es-MX",
   "dir": "ltr",
   "start_url": "./",

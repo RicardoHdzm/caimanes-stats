@@ -163,6 +163,7 @@ const ORG_ICON = "assets/caimanes-team-icon.png";
 // del equipo en el sóftbol (ver el script junto al manifest en index.html).
 const MANIFEST = document.querySelector('link[rel="manifest"]');
 const APPLE_ICON = document.querySelector('link[rel="apple-touch-icon"]');
+const APPLE_TITLE = document.querySelector('meta[name="apple-mobile-web-app-title"]');
 function cleanUrl(tab) {
   let target = null;
   if (tab === "softbol" && location.hash === "#/softbol") target = "softbol";
@@ -446,6 +447,8 @@ function render({ animate = false } = {}) {
   if (MANIFEST && MANIFEST.getAttribute("href") !== manifest) MANIFEST.setAttribute("href", manifest);
   const appleIcon = picker ? "assets/caimanes-team-icon-180.png" : "assets/icon-192.png";
   if (APPLE_ICON && APPLE_ICON.getAttribute("href") !== appleIcon) APPLE_ICON.setAttribute("href", appleIcon);
+  // Nombre con el que queda en la pantalla de inicio del iPhone.
+  if (APPLE_TITLE) APPLE_TITLE.content = picker ? "Caimanes.Team" : "Caimanes";
   // El selector de deporte no depende de la sesión ni de los datos: si ya
   // está pintado y esto es un repintado (sesión resuelta, datos nuevos,
   // volvió la señal) se deja como está — si no, su animación de entrada se

@@ -82,6 +82,7 @@
   <link rel="icon" type="image/png" href="assets/logo.png" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="assets/caimanes-team-icon-180.png" />
+  <meta name="apple-mobile-web-app-title" content="Caimanes.Team" />
   <script>
     // App a instalar según dónde estás: en el selector (/) la de
     // caimanes.team (manifest.webmanifest); en el sóftbol la del equipo
@@ -91,12 +92,12 @@
       if (!picker) {
         document.querySelector('link[rel="manifest"]').href = "softbol.webmanifest";
         document.querySelector('link[rel="apple-touch-icon"]').href = "assets/icon-192.png";
+        document.querySelector('meta[name="apple-mobile-web-app-title"]').content = "Caimanes";
       }
     })();
   </script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Caimanes" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link rel="stylesheet" href="css/styles.css" />
   <!-- Fondos del selector (fotos *-home.jpg) y primer cuadro del hero de
