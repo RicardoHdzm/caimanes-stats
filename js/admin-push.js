@@ -174,28 +174,41 @@ export async function gameItems(before, game, snap) {
       ],
     });
   }
+  // (Si el admin ya la había cerrado a mano, ese aviso ya se ofreció.)
   const closed = becameLatest ? snap.latest : null;
-  if (closed && gameHasMvp(closed) && hasLines(closed)) {
-    const winner = gameMvp(closed) ?? (await mvpLeader(juego, closed));
-    const closedVs = `vs ${closed.opponent}${score(closed)}`;
-    items.push({
-      label: "Votación de MVP finalizada",
-      audience: winner ? `Todos · a ${playerName(winner)} le llega que ganó` : "Todos",
-      messages: winner
-        ? [
-            { title: "¡Eres el MVP!", body: `Ganaste la votación del juego ${closedVs}.`, url: `./softbol#/juegos/${closed.id}`, tag: `mvp-closed-${closed.id}`, to: [winner] },
-            {
-              title: "Votación de MVP finalizada",
-              body: `${playerName(winner)} es el MVP del juego ${closedVs}.`,
-              url: `./softbol#/juegos/${closed.id}`,
-              tag: `mvp-closed-${closed.id}`,
-              except: [winner],
-            },
-          ]
-        : [{ title: "Votación de MVP finalizada", body: `Se cerró la votación del juego ${closedVs} sin un ganador claro.`, url: `./softbol#/juegos/${closed.id}`, tag: `mvp-closed-${closed.id}` }],
-    });
-  }
+  if (closed && !closed.mvpClosed && gameHasMvp(closed) && hasLines(closed)) items.push(await mvpClosedItem(juego, closed));
   return items;
+}
+
+// Aviso de "Votación de MVP finalizada" de un juego (al llegar uno nuevo, o
+// al cerrarla a mano en Admin → Hoy, ver mvpCloseItems).
+async function mvpClosedItem(juego, closed) {
+  const winner = gameMvp(closed) ?? (await mvpLeader(juego, closed));
+  const closedVs = `vs ${closed.opponent}${score(closed)}`;
+  return {
+    label: "Votación de MVP finalizada",
+    audience: winner ? `Todos · a ${playerName(winner)} le llega que ganó` : "Todos",
+    messages: winner
+      ? [
+          { title: "¡Eres el MVP!", body: `Ganaste la votación del juego ${closedVs}.`, url: `./softbol#/juegos/${closed.id}`, tag: `mvp-closed-${closed.id}`, to: [winner] },
+          {
+            title: "Votación de MVP finalizada",
+            body: `${playerName(winner)} es el MVP del juego ${closedVs}.`,
+            url: `./softbol#/juegos/${closed.id}`,
+            tag: `mvp-closed-${closed.id}`,
+            except: [winner],
+          },
+        ]
+      : [{ title: "Votación de MVP finalizada", body: `Se cerró la votación del juego ${closedVs} sin un ganador claro.`, url: `./softbol#/juegos/${closed.id}`, tag: `mvp-closed-${closed.id}` }],
+  };
+}
+
+// Cerrar la votación a mano (Admin → Hoy): el mismo aviso, si el juego ya
+// tiene estadísticas (si no, nunca se abrió).
+export async function mvpCloseItems(game) {
+  if (!game || !gameHasMvp(game) || !(game.batting?.length || game.pitching?.length)) return [];
+  const juego = await import("./views/juego.js");
+  return [await mvpClosedItem(juego, game)];
 }
 
 // Ganador de la votación: mismo criterio que js/views/juego.js (solo votos

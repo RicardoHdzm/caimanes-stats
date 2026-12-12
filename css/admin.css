@@ -1541,6 +1541,23 @@
   margin-top: 8px;
 }
 
+/* Botones (Cerrar / Reabrir votación) con la misma pinta que los links. */
+button.admin-home-action {
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+button.admin-home-action.is-primary {
+  background: var(--accent);
+}
+
+button.admin-home-action:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 /* ---- El juego en pasos ---- */
 .admin-step {
   margin-top: 12px;

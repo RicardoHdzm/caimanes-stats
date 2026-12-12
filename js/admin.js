@@ -4,11 +4,10 @@
 // base rechaza cualquier escritura que no venga de un admin.
 import { PLAYERS, GAMES, SEASONS, CURRENT_SEASON, PLAYOFFS, SCHEDULE, INJURED, MANAGERS, DATA_READY } from "./data.js";
 import { FC_PLAYERS, FC_MATCHES } from "./fc/data.js";
-import { initCursor } from "./cursor.js";
 import { currentSeason as fcCurrentSeason } from "./fc/stats.js";
 import { initAuth, mountAuthControl, adminSports, configureAuth } from "./auth.js";
 import { escapeHtml, isSpotifyTrackUrl } from "./ui.js";
-import { saveRow, deleteRow, nextSort, saveSite, reloadSoftbol, reloadFc } from "./admin-data.js";
+import { saveRow, deleteRow, nextSort, saveSite, reloadSoftbol, reloadFc, listRows } from "./admin-data.js";
 import { renderDues, initDues } from "./admin-dues.js";
 import { renderFcDues, initFcDues } from "./admin-fc-dues.js";
 import { createAccountsSection } from "./admin-accounts.js";
@@ -17,7 +16,7 @@ import { createFcMatchesEditor } from "./admin-fc-matches.js";
 import { createFcPlayersEditor } from "./admin-fc-players.js";
 import { renderSoftbolHome, renderFcHome } from "./admin-home.js";
 import { markNav, setBadge, markClean, isDirty, registerDiscard, enhanceSaveBars } from "./admin-shell.js";
-import { snapshotForGame, scheduleItems, standingsItems, gameItems, offerPush } from "./admin-push.js";
+import { snapshotForGame, scheduleItems, standingsItems, gameItems, offerPush, mvpCloseItems } from "./admin-push.js";
 
 const clone = (v) => JSON.parse(JSON.stringify(v ?? null));
 const normalizeText = (s) => (s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -1183,6 +1182,51 @@ function setAccountsPending(sport, n) {
   renderHomes();
 }
 
+// "Cerrar votación" / "Reabrir votación" del MVP en Hoy: pone o quita
+// `mvpClosed` en el último juego (fila de games, o dentro de PLAYOFFS) o
+// partido (fc_matches). Se lee la fila tal cual de la base para no guardar
+// campos calculados.
+document.getElementById("admin-protected").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-mvp-close], [data-mvp-reopen]");
+  if (!btn) return;
+  const close = btn.hasAttribute("data-mvp-close");
+  const { sport, id } = btn.dataset;
+  const question = close
+    ? "¿Cerrar la votación del MVP? Ya nadie podrá votar y se queda como MVP el que va arriba (si hay empate, no hay MVP)."
+    : "¿Reabrir la votación del MVP de este juego?";
+  if (!confirm(question)) return;
+  const setFlag = (data) => {
+    if (close) data.mvpClosed = true;
+    else delete data.mvpClosed;
+    return data;
+  };
+  let pushItems = null;
+  run(btn, close ? "Votación cerrada" : "Votación reabierta", async () => {
+    if (sport === "futbol") {
+      const row = (await listRows("fc_matches")).find((r) => r.id === id);
+      if (!row) throw new Error("No se encontró el partido.");
+      await saveRow("fc_matches", id, setFlag({ ...row.data }));
+      await reloadFc();
+    } else if (GAMES.some((g) => g.id === id)) {
+      const row = (await listRows("games")).find((r) => r.id === id);
+      if (!row) throw new Error("No se encontró el juego.");
+      await saveRow("games", id, setFlag({ ...row.data }));
+      await reloadSoftbol();
+    } else {
+      const playoffs = clone(PLAYOFFS);
+      const game = playoffs.flatMap((p) => p.rounds ?? []).flatMap((r) => r.games ?? []).find((g) => g.id === id);
+      if (!game) throw new Error("No se encontró el juego.");
+      setFlag(game);
+      await saveSite("PLAYOFFS", playoffs);
+      await reloadSoftbol();
+    }
+    // Sóftbol: al cerrar, se ofrece el aviso de "Votación finalizada"
+    // (el admin confirma antes de mandarlo, ver offerPush).
+    if (close && sport !== "futbol") pushItems = await mvpCloseItems(findGame(id)?.game);
+    renderHomes();
+  }).then(() => offerPush(pushItems, toast));
+});
+
 // Botones de "Hoy" que abren un juego / partido en su formulario (el href
 // ya lleva a la sección). Con cambios sin guardar ahí, se pregunta antes.
 document.getElementById("admin-protected").addEventListener("click", (e) => {
@@ -1265,5 +1309,3 @@ mountAuthControl(document.getElementById("auth-slot"), { loginVariant: "inline" 
 window.addEventListener("caimanes:auth-changed", renderGate);
 renderGate();
 initAuth();
-
-initCursor();

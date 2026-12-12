@@ -7,7 +7,8 @@
 //   · Gana quien tiene más votos que cualquier otro (empate = nadie). El
 //     resultado no se ve hasta que la votación cierra.
 //   · Si el admin pone el MVP a mano (`mvp` del partido), ese manda y no se
-//     vota.
+//     vota. También puede cerrar la votación antes (`mvpClosed`, botón en
+//     Admin → Hoy): gana el que iba arriba.
 // Los votos son de lectura pública: se piden con un fetch directo (sin
 // esperar al cliente de Supabase) y el ganador de cada votación cerrada se
 // guarda en el partido como `votedMvp` (ver matchMvp en js/fc/stats.js), así
@@ -23,7 +24,7 @@ let votes = []; // [{ match_id, voter_player_id, voted_player_id }]
 // temporada), o null.
 export function openVoteMatch() {
   const latest = playedMatches(null)[0] ?? null;
-  return latest && !latest.mvp ? latest : null;
+  return latest && !latest.mvp && !latest.mvpClosed ? latest : null;
 }
 
 // Votos válidos de un partido: de alguien que jugó, por alguien que jugó.

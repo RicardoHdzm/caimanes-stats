@@ -142,8 +142,11 @@ function onSoftbolPath() {
 
 // Dirección limpia: la portada del softbol se ve como caimanes.team/softbol
 // (no /#/softbol) y el selector como caimanes.team/ (no /softbol#/). Con
-// replaceState, sin recargar; las demás páginas siguen con su #/ (en
-// /softbol#/roster o /#/roster, las dos abren lo mismo).
+// replaceState, sin recargar. Las demás páginas del sóftbol siempre van
+// bajo /softbol (/#/roster → /softbol#/roster): así un link copiado de la
+// barra muestra la vista previa del equipo y no la de caimanes.team (las
+// redes no leen lo que va después del #; ver vercel.json y
+// softbol-share.html).
 let lastUrl = null;
 
 // Título de la pestaña: el del selector es el de index.html (su og:title,
@@ -160,6 +163,9 @@ function cleanUrl(tab) {
   if (tab === "softbol" && location.hash === "#/softbol") target = "softbol";
   else if (tab === "home" && location.hash === "#/" && onSoftbolPath()) target = "./";
   if (target) history.replaceState(history.state, "", new URL(target, location.href).pathname + location.search);
+  else if (tab && tab !== "home" && !onSoftbolPath()) {
+    history.replaceState(history.state, "", new URL("softbol", location.href).pathname + location.search + location.hash);
+  }
   lastUrl = location.href;
 }
 

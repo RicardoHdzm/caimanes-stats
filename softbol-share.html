@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <!-- Solo para las vistas previas de links (WhatsApp, Facebook, X,
+       Telegram...): vercel.json manda aquí a esos robots cuando piden
+       /softbol, porque index.html trae la vista previa de caimanes.team (es
+       también la portada general) y ellos no leen lo que va después del #.
+       Si una persona llega aquí por error, se le manda al sitio. -->
+  <title>Caimanes de Villas</title>
+  <meta name="robots" content="noindex" />
+  <meta name="description" content="Caimanes de Villas, equipo de sóftbol de Culiacán: roster, estadísticas, resultados y calendario." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Caimanes" />
+  <meta property="og:locale" content="es_MX" />
+  <meta property="og:title" content="Caimanes de Villas" />
+  <meta property="og:description" content="Caimanes de Villas, equipo de sóftbol de Culiacán: roster, estadísticas, resultados y calendario." />
+  <meta property="og:url" content="https://caimanes.team/softbol" />
+  <meta property="og:image" content="https://caimanes.team/assets/thumbnail.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Logo de Caimanes de Villas" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Caimanes de Villas" />
+  <meta name="twitter:description" content="Caimanes de Villas, equipo de sóftbol de Culiacán: roster, estadísticas, resultados y calendario." />
+  <meta name="twitter:image" content="https://caimanes.team/assets/thumbnail.png" />
+  <meta name="twitter:image:alt" content="Logo de Caimanes de Villas" />
+  <script>
+    // A "/" (que no se redirige) con la misma página del sóftbol; el sitio
+    // solo la vuelve a poner bajo /softbol.
+    location.replace("/" + (location.hash.length > 2 ? location.hash : "#/softbol"));
+  </script>
+</head>
+<body></body>
+</html>

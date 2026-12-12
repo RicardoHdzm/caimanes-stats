@@ -1,10 +1,14 @@
 // admin.html → Hoy: lo pendiente de cada deporte en tarjetas, cada una con
 // su acción (capturar el último juego, aprobar cuentas, ver pagos...). Los
 // botones llevan data-open-game / data-new-game / data-open-match y
-// js/admin.js se encarga de abrir el formulario correspondiente.
+// js/admin.js se encarga de abrir el formulario correspondiente. Los de
+// data-mvp-close / data-mvp-reopen cierran o reabren la votación de MVP del
+// último juego (también en js/admin.js).
 import { SCHEDULE, ROSTER } from "./data.js";
 import { FC_MATCHES, FC_PLAYERS, FC_TEAM, FC_DUES_PAID } from "./fc/data.js";
 import { getDuesDetail } from "./db.js";
+import { gameHasMvp } from "./stats.js";
+import { playedMatches } from "./fc/stats.js";
 import { escapeHtml, formatGameTime } from "./ui.js";
 
 // Fecha de hoy en Mazatlán (AAAA-MM-DD), igual que el resto del sitio.
@@ -27,6 +31,34 @@ function card({ icon, label, value, detail = "", action = "", tone = "" }) {
 }
 const link = (href, text, attrs = "") => `<a class="admin-home-action" href="${href}"${attrs}>${text} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>`;
 const primary = (href, text, attrs = "") => `<a class="admin-home-action is-primary" href="${href}"${attrs}>${text}</a>`;
+
+// Votación de MVP del último juego/partido: abierta (botón para cerrarla) o
+// cerrada a mano (botón para reabrirla). `sport`: "softbol" | "futbol".
+function mvpCard(game, sport) {
+  if (!game || game.mvp) return "";
+  const vs = `vs ${escapeHtml(game.opponent ?? "?")}`;
+  const attrs = `data-sport="${sport}" data-id="${escapeHtml(game.id)}"`;
+  return game.mvpClosed
+    ? card({
+        icon: "fa-star",
+        label: "Votación MVP",
+        value: "Cerrada",
+        detail: `${vs} · ${dayLabel(game.date)}`,
+        action: `<button type="button" class="admin-home-action" data-mvp-reopen ${attrs}>Reabrir votación <i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>`,
+      })
+    : card({
+        icon: "fa-star",
+        label: "Votación MVP",
+        value: "Abierta",
+        detail: `${vs} · ${dayLabel(game.date)}`,
+        action: `<button type="button" class="admin-home-action is-primary" data-mvp-close ${attrs}>Cerrar votación</button>`,
+      });
+}
+
+// El juego más reciente (mismo orden que isLatestGame en js/views/juego.js:
+// fecha y luego número del id).
+const latestOf = (games) =>
+  [...games].sort((a, b) => String(a.date).localeCompare(String(b.date)) || Number(String(a.id).replace(/^g/, "")) - Number(String(b.id).replace(/^g/, ""))).at(-1);
 
 // ---- Sóftbol ----
 // `games`: todos los juegos (regulares y de playoffs), `accountsPending`:
@@ -79,6 +111,9 @@ export function renderSoftbolHome(el, { games, accountsPending }) {
       action: link("#calendario", next ? "Calendario" : "Agregar juego"),
     })
   );
+
+  const latest = latestOf(games);
+  if (latest && gameHasMvp(latest)) cards.push(mvpCard(latest, "softbol"));
 
   cards.push(accountsCard(accountsPending, "#cuentas"));
 
@@ -139,6 +174,8 @@ export function renderFcHome(el, { accountsPending }) {
       action: link("#fc-calendario", next ? "Calendario" : "Agregar partido"),
     })
   );
+
+  cards.push(mvpCard(playedMatches(null)[0], "futbol"));
 
   cards.push(accountsCard(accountsPending, "#fc-cuentas"));
 

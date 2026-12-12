@@ -56,6 +56,13 @@ export function findGame(id) {
   return { game: null, playoffContext: null };
 }
 
+// La votación de MVP de un juego sigue abierta: es el más reciente, no
+// tiene MVP oficial y el admin no la cerró a mano (`mvpClosed`, botón
+// "Cerrar votación" en Admin → Hoy).
+export function mvpVotingOpen(game) {
+  return isLatestGame(game) && !game.mvp && !game.mvpClosed;
+}
+
 export function isLatestGame(game) {
   const pool = [...GAMES, ...allPlayoffGames()];
   if (pool.length === 0) return false;
@@ -465,7 +472,7 @@ export function renderJuegoDetalle(container, gameId) {
     ]);
     // Juego perdido: sin MVP (a petición expresa) — ni sección ni votación.
     // MVP del equipo (y su badge en el hero): solo con sesión (a petición expresa).
-    if (getSession() && gameHasMvp(game)) renderMvpVote(container, game, participantIds, hero.querySelector("#mvp-badge-slot"), isLatestGame(game));
+    if (getSession() && gameHasMvp(game)) renderMvpVote(container, game, participantIds, hero.querySelector("#mvp-badge-slot"), mvpVotingOpen(game));
   }
 
   // Las estadísticas del juego (bateo, pitcheo...) solo con sesión iniciada,

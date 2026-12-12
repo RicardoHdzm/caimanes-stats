@@ -31,7 +31,7 @@ import { playerProfile, getDuesForPlayer, getAvatarUrl, getMvpVotes } from "../d
 import { DEFENSE_POSITIONS } from "../lineup.js";
 import { renderLockedComparison } from "./comparar.js";
 import { openFlyer, shareButton, playerStatsFlyer, playerGameFlyer } from "../flyers.js";
-import { mvpCandidateIds, gameParticipantIds, isLatestGame } from "./juego.js";
+import { mvpCandidateIds, gameParticipantIds, mvpVotingOpen } from "./juego.js";
 import { playTrack, loadSpotifyApi } from "../miniplayer.js";
 import { getPushState, enablePush, disablePush } from "../push.js";
 
@@ -258,7 +258,7 @@ export function mvpCountsFromVotes(perGameVotes, games = GAMES) {
       counts.set(game.mvp, (counts.get(game.mvp) ?? 0) + 1);
       return;
     }
-    if (game && isLatestGame(game)) return;
+    if (game && mvpVotingOpen(game)) return;
     const candidateIds = game ? mvpCandidateIds(game) : null;
     const voters = game ? gameParticipantIds(game) : null;
     const tally = new Map();

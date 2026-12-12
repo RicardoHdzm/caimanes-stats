@@ -2,6 +2,17 @@
   "rewrites": [
     {
       "source": "/softbol",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|WhatsApp|Twitterbot|TelegramBot|Slackbot|Discordbot|LinkedInBot|Pinterest|redditbot|SkypeUriPreview|vkShare|Iframely|Embedly|Google-PageRenderer|bitlybot|Signal|Snapchat|Viber|Mastodon|Bluesky).*"
+        }
+      ],
+      "destination": "/softbol-share.html"
+    },
+    {
+      "source": "/softbol",
       "destination": "/index.html"
     },
     {
