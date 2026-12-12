@@ -12717,3 +12717,106 @@ body.is-sport-picker .float-dock,
 body.menu-open .float-dock {
   display: none;
 }
+
+/* ---- Aviso para instalar la app en celular (js/install-prompt.js) ----
+   Tarjeta abajo, encima de los botones flotantes y del minireproductor. */
+.install-card {
+  position: fixed;
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 160;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
+  animation: install-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes install-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+.install-card-icon {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
+
+.install-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--text-sm);
+  line-height: 1.35;
+}
+
+.install-card-body strong {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.install-card-text {
+  color: var(--muted);
+}
+
+.install-card-text b,
+.install-card-text i {
+  color: var(--text);
+}
+
+.install-card-btn {
+  flex-shrink: 0;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--radius-btn);
+  background: var(--accent);
+  color: #fff;
+  font-family: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.install-card-close {
+  flex-shrink: 0;
+  align-self: flex-start;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: -4px -4px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+body.menu-open .install-card,
+body.is-sport-picker .install-card {
+  display: none;
+}
+
+body.install-open .float-dock {
+  bottom: calc(12px + var(--install-card-h, 80px) + 12px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .install-card {
+    animation: none;
+  }
+}

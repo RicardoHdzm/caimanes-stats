@@ -33,6 +33,7 @@ import { ordinalTemporada, escapeHtml, formatGameTime, mountTicker } from "./ui.
 import { allStatGames, gameResult } from "./stats.js";
 import { initTheme } from "./theme.js";
 import { initSportSwitch } from "./sport-switch.js";
+import { initInstallPrompt } from "./install-prompt.js";
 import { initRecovery } from "./recovery.js";
 
 // Este sitio es el del sóftbol: la cuenta se liga a un jugador de PLAYERS
@@ -464,6 +465,7 @@ buildBottomTabs();
 buildTicker();
 initTheme();
 initSportSwitch();
+initInstallPrompt({ name: "Caimanes", icon: "assets/caimanes-team-icon-180.png" });
 initRecovery();
 mountAuthControl(document.getElementById("auth-slot"));
 

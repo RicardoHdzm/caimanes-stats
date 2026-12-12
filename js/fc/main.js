@@ -123,6 +123,7 @@ function renderFcEditarPerfil(container, otherId) {
   });
 }
 import { initSportSwitch } from "../sport-switch.js";
+import { initInstallPrompt } from "../install-prompt.js";
 import { syncPush } from "../push.js";
 
 const HOME = { tab: "home", route: "#/", label: "Inicio", icon: "fa-house" };
@@ -324,6 +325,7 @@ function render() {
 buildTicker();
 initTheme();
 initSportSwitch();
+initInstallPrompt({ name: "Caimanes F.C.", icon: "assets/fc-icon-180.png" });
 mountAuthControl(document.getElementById("auth-slot"));
 
 // Con sesión guardada se espera a que se resuelva (con tope) para no pintar
