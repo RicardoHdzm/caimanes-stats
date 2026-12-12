@@ -36,7 +36,9 @@ const ALL_SPORTS = [
     name: "Sóftbol",
     team: "Caimanes de Villas",
     teamLines: ["Caimanes", "de Villas"],
-    href: "#/softbol",
+    // Página completa (no solo #/softbol): así el navegador lee la app del
+    // sóftbol (softbol.webmanifest) y "Agregar a inicio" abre directo ahí.
+    href: "softbol",
     logo: `<img src="assets/logo.png" alt="" class="sp-logo" />`,
   },
   {

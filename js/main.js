@@ -293,7 +293,7 @@ function buildBottomTabs() {
     sport: "softbol",
     home: APPS_TOP[0],
     groups: NAV_GROUPS,
-    pickerHref: "#/",
+    pickerHref: "./", // página completa: ver href del sóftbol en js/views/sports.js
     socials: [
       { href: "https://www.instagram.com/caimanes.team/", icon: "fa-brands fa-instagram", label: "Instagram" },
       { href: "https://www.youtube.com/@caimanesteam", icon: "fa-brands fa-youtube", label: "YouTube" },
