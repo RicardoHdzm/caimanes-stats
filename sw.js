@@ -8,7 +8,7 @@
 //
 // Al cambiar cualquier archivo del proyecto sube CACHE_VERSION: eso tira la
 // caché vieja completa y evita mezclas de versiones.
-const CACHE_VERSION = "v881";
+const CACHE_VERSION = "v883";
 const CACHE_NAME = `caimanes-${CACHE_VERSION}`;
 
 // Lo mínimo para que la app arranque estando offline desde cero.
@@ -100,6 +100,7 @@ const APP_SHELL = [
   "./assets/textures/croc-skin.png",
   "./manifest.webmanifest",
   "./fc.webmanifest",
+  "./softbol.webmanifest",
   "./assets/fc-icon-192.png",
 ];
 

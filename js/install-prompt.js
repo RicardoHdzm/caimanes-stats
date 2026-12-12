@@ -8,7 +8,12 @@
 //   · Otro navegador en Android: menú ⋮ → Instalar app.
 // No sale si ya la abriste como app, en computadora, en el selector de
 // deporte, ni por 3 semanas después de cerrarla (o para siempre si ya se
-// instaló). Cada sitio instala su app: index.html la de manifest.webmanifest,
+// instaló o tocaron "Ya la tengo").
+// ¿Ya la tienen instalada y entran desde el navegador? En Android con
+// Chrome/Edge/Samsung el navegador solo ofrece instalar si NO está
+// instalada (beforeinstallprompt), así que ahí la tarjeta solo sale con ese
+// aviso; además, abrirla como app la marca como instalada. En iPhone no hay
+// forma de saberlo: para eso está "Ya la tengo". Cada sitio instala su app: index.html la de manifest.webmanifest,
 // fc.html la de fc.webmanifest.
 import { escapeHtml } from "./ui.js";
 
@@ -22,6 +27,8 @@ const isAndroid = /android/i.test(ua);
 const inApp = /Instagram|FBAN|FBAV|FB_IAB|musical_ly|Bytedance|TikTok|Snapchat|Line\//i.test(ua);
 const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const isPhone = () => matchMedia("(max-width: 899px) and (pointer: coarse)").matches;
+// Navegadores de Android que avisan cuando se puede instalar.
+const androidPrompts = isAndroid && !inApp && /Chrome\/|SamsungBrowser|EdgA/.test(ua) && !/Firefox|OPR\//.test(ua);
 
 function snoozed() {
   try {
@@ -42,15 +49,19 @@ function remember(value) {
 
 // `name`: cómo se llama la app ("Caimanes", "Caimanes F.C."); `icon`: su ícono.
 export function initInstallPrompt({ name, icon }) {
-  if (isStandalone() || !isPhone() || snoozed()) return;
+  // Abierta como app: queda anotado para cuando entren desde el navegador.
+  if (isStandalone()) return remember("installed");
+  if (!isPhone() || snoozed()) return;
 
   let deferred = null; // el evento de Android para mostrar el aviso nativo
   let card = null;
+  let due = false; // ya pasaron los segundos de espera
 
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     deferred = e;
     if (card) paint();
+    else if (due) show(); // llegó tarde: se muestra ya
   });
   window.addEventListener("appinstalled", () => {
     remember("installed");
@@ -65,6 +76,7 @@ export function initInstallPrompt({ name, icon }) {
     if (isIos) {
       return { text: `Toca <i class="fa-solid fa-arrow-up-from-bracket" aria-label="Compartir"></i> <b>Compartir</b> y luego <b>Agregar a inicio</b>.` };
     }
+    if (androidPrompts) return null; // Sin el aviso del navegador: ya está instalada (o no se puede).
     if (isAndroid) return { text: `Abre el menú <b>⋮</b> del navegador y toca <b>Instalar app</b> o <b>Agregar a pantalla principal</b>.` };
     return null;
   }
@@ -76,6 +88,8 @@ export function initInstallPrompt({ name, icon }) {
     const btn = card.querySelector(".install-card-btn");
     btn.hidden = !m.action;
     if (m.action) btn.textContent = m.action;
+    // Solo cuando no se puede saber si ya está instalada (iPhone, otros).
+    card.querySelector(".install-card-have").hidden = !!m.action;
   }
 
   function hide() {
@@ -98,9 +112,14 @@ export function initInstallPrompt({ name, icon }) {
         <span class="install-card-text"></span>
       </div>
       <button type="button" class="install-card-btn" hidden></button>
+      <button type="button" class="install-card-have" hidden>Ya la tengo</button>
       <button type="button" class="install-card-close" aria-label="Cerrar"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>`;
     card.querySelector(".install-card-close").addEventListener("click", () => {
       remember(String(Date.now()));
+      hide();
+    });
+    card.querySelector(".install-card-have").addEventListener("click", () => {
+      remember("installed");
       hide();
     });
     card.querySelector(".install-card-btn").addEventListener("click", async () => {
@@ -123,6 +142,7 @@ export function initInstallPrompt({ name, icon }) {
   // Unos segundos después de entrar; si en ese momento está el selector o el
   // menú, se vuelve a intentar al rato.
   const tryShow = () => {
+    due = true;
     if (!show()) setTimeout(tryShow, DELAY_MS);
   };
   setTimeout(tryShow, DELAY_MS);

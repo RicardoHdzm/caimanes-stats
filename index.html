@@ -82,6 +82,18 @@
   <link rel="icon" type="image/png" href="assets/logo.png" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="assets/caimanes-team-icon-180.png" />
+  <script>
+    // App a instalar según dónde estás: en el selector (/) la de
+    // caimanes.team (manifest.webmanifest); en el sóftbol la del equipo
+    // (softbol.webmanifest, con su ícono). js/main.js lo cambia al navegar.
+    (function () {
+      var picker = !/\/softbol\/?$/.test(location.pathname) && (!location.hash || location.hash === "#" || location.hash === "#/");
+      if (!picker) {
+        document.querySelector('link[rel="manifest"]').href = "softbol.webmanifest";
+        document.querySelector('link[rel="apple-touch-icon"]').href = "assets/icon-192.png";
+      }
+    })();
+  </script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Caimanes" />

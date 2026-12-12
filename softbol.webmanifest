@@ -1,0 +1,34 @@
+{
+  "id": "./softbol",
+  "name": "Caimanes de Villas",
+  "short_name": "Caimanes",
+  "description": "Caimanes de Villas, equipo de sóftbol de Culiacán en la Liga Valle Alto: roster, estadísticas, resultados, Power Ranking, vlogs y wallpapers.",
+  "lang": "es-MX",
+  "dir": "ltr",
+  "start_url": "./softbol",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0a0e18",
+  "theme_color": "#0a0e18",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

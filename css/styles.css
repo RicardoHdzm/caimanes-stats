@@ -12790,6 +12790,20 @@ body.menu-open .float-dock {
   cursor: pointer;
 }
 
+.install-card-have {
+  flex-shrink: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-btn);
+  background: none;
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
 .install-card-close {
   flex-shrink: 0;
   align-self: flex-start;

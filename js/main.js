@@ -159,6 +159,10 @@ const SOFTBOL_TITLE = "Caimanes de Villas";
 const FAVICON = document.querySelector('link[rel="icon"]');
 const SOFTBOL_ICON = FAVICON?.getAttribute("href");
 const ORG_ICON = "assets/caimanes-team-icon.png";
+// La app que se instala desde aquí: la de caimanes.team en el selector y la
+// del equipo en el sóftbol (ver el script junto al manifest en index.html).
+const MANIFEST = document.querySelector('link[rel="manifest"]');
+const APPLE_ICON = document.querySelector('link[rel="apple-touch-icon"]');
 function cleanUrl(tab) {
   let target = null;
   if (tab === "softbol" && location.hash === "#/softbol") target = "softbol";
@@ -437,6 +441,11 @@ function render({ animate = false } = {}) {
   document.title = route.tab === "home" ? PICKER_TITLE : SOFTBOL_TITLE;
   const icon = route.tab === "home" ? ORG_ICON : SOFTBOL_ICON;
   if (FAVICON && FAVICON.getAttribute("href") !== icon) FAVICON.setAttribute("href", icon);
+  const picker = route.tab === "home";
+  const manifest = picker ? "manifest.webmanifest" : "softbol.webmanifest";
+  if (MANIFEST && MANIFEST.getAttribute("href") !== manifest) MANIFEST.setAttribute("href", manifest);
+  const appleIcon = picker ? "assets/caimanes-team-icon-180.png" : "assets/icon-192.png";
+  if (APPLE_ICON && APPLE_ICON.getAttribute("href") !== appleIcon) APPLE_ICON.setAttribute("href", appleIcon);
   // El selector de deporte no depende de la sesión ni de los datos: si ya
   // está pintado y esto es un repintado (sesión resuelta, datos nuevos,
   // volvió la señal) se deja como está — si no, su animación de entrada se
@@ -465,7 +474,7 @@ buildBottomTabs();
 buildTicker();
 initTheme();
 initSportSwitch();
-initInstallPrompt({ name: "Caimanes", icon: "assets/caimanes-team-icon-180.png" });
+initInstallPrompt({ name: "Caimanes de Villas", icon: "assets/icon-192.png" });
 initRecovery();
 mountAuthControl(document.getElementById("auth-slot"));
 
