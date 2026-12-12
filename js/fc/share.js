@@ -45,7 +45,7 @@ async function open(makerName, data, filename, shareText) {
 
 // "JORNADA 3 · 1RA TEMPORADA" / "SEMIFINAL · 1RA TEMPORADA".
 function matchTitle(m) {
-  const what = m.round ? m.round : m.matchday ? `Jornada ${m.matchday}` : "Caimanes F.C.";
+  const what = m.round ? m.round : m.matchday ? `Jornada ${m.matchday}` : "C.F. Caimanes";
   return `${what} · ${seasonTitle(matchSeason(m))}`.toUpperCase();
 }
 
@@ -61,7 +61,7 @@ export function shareNextMatch(m) {
       venue: m.venue,
     },
     `proximo-partido-caimanes-fc-${m.date}`,
-    `Próximo partido: Caimanes F.C. vs ${m.opponent ?? "Rival"}`
+    `Próximo partido: C.F. Caimanes vs ${m.opponent ?? "Rival"}`
   );
 }
 
@@ -107,7 +107,7 @@ export function shareResult(m) {
       ],
     },
     `resultado-caimanes-fc-vs-${slug(m.opponent)}-${m.date}`,
-    `Caimanes F.C. ${m.goalsFor}-${m.goalsAgainst} ${m.opponent ?? ""}`
+    `C.F. Caimanes ${m.goalsFor}-${m.goalsAgainst} ${m.opponent ?? ""}`
   );
 }
 
@@ -123,7 +123,7 @@ export function shareLineup(formation, spots, ideal = true) {
       spots: spots.map((s) => ({ x: s.x, y: s.y, pos: s.pos, name: s.player?.name ?? "", number: s.player?.number ?? "" })),
     },
     `alineacion${ideal ? "-ideal" : ""}-caimanes-fc-${formation}`,
-    `Alineación${ideal ? " ideal" : ""} de Caimanes F.C. (${formation})`
+    `Alineación${ideal ? " ideal" : ""} del C.F. Caimanes (${formation})`
   );
 }
 
@@ -154,7 +154,7 @@ export function sharePlayer(p, s) {
       ],
     },
     `stats-${slug(p.name)}-caimanes-fc`,
-    `${p.name} — ${seasonTitle()} de Caimanes F.C.`
+    `${p.name} — ${seasonTitle()} del C.F. Caimanes`
   );
 }
 
@@ -171,7 +171,7 @@ export function shareRoster(players, groupLabel = "") {
       brand: fcBrand(),
     },
     `plantilla-caimanes-fc${groupLabel ? `-${slug(groupLabel)}` : ""}`,
-    "Plantilla de Caimanes F.C."
+    "Plantilla del C.F. Caimanes"
   );
 }
 
@@ -197,6 +197,6 @@ export function shareStandings(rows) {
       brand: fcBrand(),
     },
     `tabla-caimanes-fc${FC_STANDINGS.updated ? `-${FC_STANDINGS.updated}` : ""}`,
-    "Tabla de posiciones — Caimanes F.C."
+    "Tabla de posiciones — C.F. Caimanes"
   );
 }

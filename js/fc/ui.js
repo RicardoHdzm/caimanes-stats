@@ -54,6 +54,10 @@ function teamRow(logoHtml, name, goals, state) {
           </span>`;
 }
 
+// Nombre del equipo en las tarjetas de partido (fijo aquí, no el `name` de
+// FC_TEAM en Supabase, para que salga igual en todo el sitio).
+export const FC_NAME = "C.F. Caimanes";
+
 const usLogo = () =>
   FC_TEAM.logo
     ? `<img class="score-row-logo" src="${FC_TEAM.logo}" alt="" />`
@@ -77,7 +81,7 @@ export function matchCardHtml(m) {
           </span>
           <span class="score-card-body">
             <span class="score-card-rows">
-              ${teamRow(usLogo(), FC_TEAM.name)}
+              ${teamRow(usLogo(), FC_NAME)}
               ${teamRow(rivalLogo(m.opponent), m.opponent ?? "Rival")}
             </span>
             ${time ? `<span class="score-card-time"><b>${time}</b><small>${ampm ?? ""}</small></span>` : ""}
@@ -99,7 +103,7 @@ export function matchCardHtml(m) {
           </span>
           <span class="score-card-body">
             <span class="score-card-rows">
-              ${teamRow(usLogo(), FC_TEAM.name, m.goalsFor, us)}
+              ${teamRow(usLogo(), FC_NAME, m.goalsFor, us)}
               ${teamRow(rivalLogo(m.opponent), m.opponent ?? "Rival", m.goalsAgainst, them)}
             </span>
           </span>

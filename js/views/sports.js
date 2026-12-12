@@ -44,8 +44,8 @@ const ALL_SPORTS = [
   {
     key: "futbol",
     name: "Fútbol",
-    team: "Caimanes Football Club",
-    teamLines: ["Caimanes", "Football Club"],
+    team: "Club de Fútbol Caimanes",
+    teamLines: ["Club de Fútbol", "Caimanes"],
     href: "futbol",
     // Fijo (no FC_TEAM.logo): así la portada no carga ni espera los datos
     // del fútbol. Si cambia el escudo, cambiarlo aquí también.

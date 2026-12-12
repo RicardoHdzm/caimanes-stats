@@ -219,7 +219,7 @@ document.getElementById("footer-nav").innerHTML = `
     <div class="footer-col">
       <h3 class="footer-col-title">Otros deportes</h3>
       <a href="softbol">Sóftbol · Caimanes de Villas</a>
-      <a href="futbol">Fútbol · Caimanes FC</a>
+      <a href="futbol">Fútbol · C.F. Caimanes</a>
       <a href="./#/">Cambiar deporte</a>
     </div>`;
 document.getElementById("footer-socials").innerHTML = socials
