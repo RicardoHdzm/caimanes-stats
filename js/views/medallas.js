@@ -41,7 +41,7 @@ const CATALOG = [
   { kind: "streak", icon: "fa-solid fa-link", name: "Ironman", how: "Su racha más larga de la temporada fue de más de 5 juegos seguidos jugados (siga activa o no).", match: (l) => l === "Ironman" },
   // ---- Podio del equipo (oro/plata/bronce, según el lugar) ----
   { kind: "gold", icon: "fa-solid fa-baseball-bat-ball", name: "Golden / Silver / Bronze Bat", how: "Top 3 del equipo en promedio de bateo (AVG) esta temporada.", match: (l) => l.endsWith(" Bat") },
-  { kind: "gold", icon: "fa-solid fa-bomb", name: "Kaboom!", how: "Top 3 del equipo en jonrones esta temporada.", match: (l) => l === "Kaboom!" },
+  { kind: "gold", icon: "fa-solid fa-bomb", name: "Kaboom!", how: "Top 3 del equipo en home runs esta temporada.", match: (l) => l === "Kaboom!" },
   { kind: "gold", icon: "fa-solid fa-user-ninja", name: "Ninja", how: "Top 3 del equipo en bases robadas esta temporada.", match: (l) => l === "Ninja" },
   { kind: "gold", icon: "fa-solid fa-tornado", name: "Tornado", how: "Top 3 del equipo en carreras impulsadas (RBI) esta temporada.", match: (l) => l === "Tornado" },
   { kind: "gold", icon: "fa-solid fa-rocket", name: "Rocket", how: "Top 3 del equipo en carreras anotadas esta temporada.", match: (l) => l === "Rocket" },
@@ -63,12 +63,12 @@ const CATALOG = [
   { kind: "neg-gold", icon: "fa-solid fa-ban", name: "You're Out!", how: "Top 3 del equipo en outs totales esta temporada (ponche, rodado, elevado, línea, base, regla y sacrificio).", match: (l) => l === "You're Out!" },
   { kind: "neg-gold", icon: "fa-solid fa-parachute-box", name: "Air Drop", how: "Top 3 del equipo en outs por elevado esta temporada.", match: (l) => l === "Air Drop" },
   { kind: "neg-gold", icon: "fa-solid fa-gift", name: "Wild Thing", how: "El que más bases por bolas otorga (pitcheo) esta temporada.", match: (l) => l === "Wild Thing" },
-  { kind: "neg-gold", icon: "fa-solid fa-burst", name: "Gopher Ball", how: "Al que más jonrones le conectan (pitcheo) esta temporada.", match: (l) => l === "Gopher Ball" },
+  { kind: "neg-gold", icon: "fa-solid fa-burst", name: "Gopher Ball", how: "Al que más home runs le conectan (pitcheo) esta temporada.", match: (l) => l === "Gopher Ball" },
   { kind: "neg-gold", icon: "fa-solid fa-soap", name: "Butterhands", how: "Top 3 del equipo en errores cometidos esta temporada.", match: (l) => l === "Butterhands" },
   // ---- Umbral fijo ----
   { kind: "threshold", icon: "fa-solid fa-meteor", name: "All-Star", how: "Promedio de bateo (AVG) de .300 o más esta temporada.", match: (l) => l === "All-Star" },
   { kind: "threshold", icon: "fa-solid fa-gem", name: "Diamond", how: "OPS de 1.000 o más esta temporada.", match: (l) => l === "Diamond" },
-  { kind: "threshold", icon: "fa-solid fa-hurricane", name: "Cycle", how: "Conectó sencillo, doble, triple y jonrón en el mismo juego.", match: (l) => l === "Cycle" },
+  { kind: "threshold", icon: "fa-solid fa-hurricane", name: "Cycle", how: "Conectó sencillo, doble, triple y home run en el mismo juego.", match: (l) => l === "Cycle" },
   // ---- Participación ----
   { kind: "participation", icon: "fa-solid fa-calendar-check", name: "It's a date!", how: "Asistió a todos los juegos de la temporada.", match: (l) => l === "It's a date!" },
   { kind: "participation", icon: "fa-solid fa-hand", name: "High Five!", how: "Asistió a más de 5 juegos esta temporada.", match: (l) => l === "High Five!" },

@@ -819,8 +819,23 @@ const TILE_TOP = 690;
 const TILE_H = 104;
 const TILE_GAP = 18;
 
-function playerHero(ctx, player, photo, bandText) {
-  drawSkewedPhoto(ctx, photo, player.name, 90, 232, 240, 270, 30, P.accent);
+// `mvp`: fue el MVP del juego (imagen por juego): foto con borde dorado y
+// sello "★ MVP DEL JUEGO" sobre la orilla de abajo de la foto.
+function playerHero(ctx, player, photo, bandText, { mvp = false } = {}) {
+  drawSkewedPhoto(ctx, photo, player.name, 90, 232, 240, 270, 30, mvp ? GOLD : P.accent);
+  if (mvp) {
+    const cx = 90 + (240 + 30) / 2;
+    const label = "★ MVP DEL JUEGO";
+    ctx.font = font(30, { italic: true });
+    const pw = Math.min(ctx.measureText(label).width + 44, 320);
+    roundRect(ctx, cx - pw / 2, 474, pw, 52, 26);
+    ctx.fillStyle = "#0a0e18";
+    ctx.fill();
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    text(ctx, label, cx, 511, { size: 30, italic: true, color: GOLD, maxWidth: pw - 24 });
+  }
   const tx = 410;
   const maxW = W - tx - 70;
   // El 0 en data.js es "todavía sin número", no se pinta.
@@ -941,7 +956,9 @@ export async function playerStatsFlyer(stats, format = "post", color) {
 // `game`: un juego de GAMES o de PLAYOFFS (con `playoff`), `player`: el
 // jugador. Su línea sale de los mismos totales de js/stats.js aplicados a
 // ese único juego (así dos salidas del mismo pitcher se suman bien).
-export async function playerGameFlyer(player, game, format = "post", color) {
+// `mvp`: el jugador fue el MVP de ese juego (oficial o votado, lo decide
+// js/views/jugador.js).
+export async function playerGameFlyer(player, game, format = "post", color, { mvp = false } = {}) {
   const photo = await loadPlayerPhoto(player.id);
   const { canvas, ctx, story, CH, logo, sponsors } = await newFlyer(format, color);
   const round = game.playoff
@@ -952,7 +969,7 @@ export async function playerGameFlyer(player, game, format = "post", color) {
   const us = game.scoreUs;
   const them = game.scoreThem;
   const result = us > them ? "VICTORIA" : us < them ? "DERROTA" : "EMPATE";
-  playerHero(ctx, player, photo, `${result} ${us}-${them} VS ${(game.opponent ?? "Rival").toUpperCase()}`);
+  playerHero(ctx, player, photo, `${result} ${us}-${them} VS ${(game.opponent ?? "Rival").toUpperCase()}`, { mvp });
 
   const batting = battingTotals([game]).find((r) => r.playerId === player.id);
   const pitching = pitchingTotals([game]).find((r) => r.playerId === player.id && r.outs + r.H + r.R + r.BB + r.SO > 0);

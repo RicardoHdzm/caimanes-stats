@@ -84,7 +84,7 @@ export function renderRecords(container) {
     { icon: "fa-baseball-bat-ball", title: "Más hits", list: [...batSeasons].sort(byDesc("H")), valueOf: (p) => `${p.H} H`, detailOf: inSeason, ok: (p) => p.H > 0 },
     {
       icon: "fa-bomb",
-      title: "Más jonrones",
+      title: "Más home runs",
       list: [...batSeasons].sort((a, b) => b.HR + b.HRC - (a.HR + a.HRC)),
       valueOf: (p) => `${p.HR + p.HRC} HR`,
       detailOf: inSeason,
@@ -117,7 +117,7 @@ export function renderRecords(container) {
     { icon: "fa-baseball-bat-ball", title: "Más hits", list: [...career].sort(byDesc("H")), valueOf: (p) => `${p.H} H`, ok: (p) => p.H > 0 },
     {
       icon: "fa-bomb",
-      title: "Más jonrones",
+      title: "Más home runs",
       list: [...career].sort((a, b) => b.HR + b.HRC - (a.HR + a.HRC)),
       valueOf: (p) => `${p.HR + p.HRC} HR`,
       ok: (p) => p.HR + p.HRC > 0,

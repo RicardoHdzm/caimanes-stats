@@ -244,7 +244,7 @@ function renderMvpVote(container, game, participantIds, mvpBadgeSlot, isLatest) 
     const decisionClass = decision === "W" ? " mvp-vote-decision--win" : decision === "SV" ? " mvp-vote-decision--save" : "";
     const decisionBadge = decision ? `<span class="mvp-vote-decision${decisionClass}">${decision}</span>` : "";
     // Si pitcheó en este juego, sus números son de pitcheo (carreras
-    // permitidas, bases por bolas, ponches, jonrones permitidos) — el AVG/
+    // permitidas, bases por bolas, ponches, home runs permitidos) — el AVG/
     // RBI/PO/A de bateo no dicen nada de una buena salida en la lomita.
     const statsHtml = pitchingLine
       ? `

@@ -321,7 +321,7 @@ export function renderSeasonCards(container, { games, statGames, leaguePosition,
   const flyerLeaders = [
     { label: "PROMEDIO", list: batSorted, value: (p) => p.AVG, ok: (p) => p.H > 0 },
     { label: "HITS", list: hitsSorted, value: (p) => p.H, ok: (p) => p.H > 0 },
-    { label: "JONRONES", list: hrSorted, value: (p) => p.HR + p.HRC, ok: (p) => p.HR + p.HRC > 0 },
+    { label: "HOME RUNS", list: hrSorted, value: (p) => p.HR + p.HRC, ok: (p) => p.HR + p.HRC > 0 },
     { label: "IMPULSADAS", list: rbiSorted, value: (p) => p.RBI, ok: (p) => p.RBI > 0 },
     { label: "ROBADAS", list: sbSorted, value: (p) => p.SB, ok: (p) => p.SB > 0 },
     { label: "WHIP", list: pitSorted, value: (p) => p.WHIP, ok: () => true },

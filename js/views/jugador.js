@@ -445,7 +445,7 @@ export function renderAchievements(player, games = seasonStatGames()) {
     addPodium(battingList, "HR", {
       icon: "fa-solid fa-bomb",
       label: "Kaboom!",
-      desc: (value) => `Jonrones esta temporada (${value}).`,
+      desc: (value) => `Home runs esta temporada (${value}).`,
     });
     addPodium(battingList, "SB", {
       icon: "fa-solid fa-user-ninja",
@@ -546,7 +546,7 @@ export function renderAchievements(player, games = seasonStatGames()) {
         desc: `OPS de 1.000 o más esta temporada (${myBatting.OPS}).`,
       });
     }
-    // "Cycle" — sencillo + doble + triple + jonrón en el MISMO juego. `H` es
+    // "Cycle" — sencillo + doble + triple + home run en el MISMO juego. `H` es
     // el total de hits (no solo sencillos), así que el sencillo sale de
     // restarle 2B/3B/HR+HRC — mismo cálculo que `singles` en stats.js.
     const hitCycle = games.some((game) => {
@@ -561,7 +561,7 @@ export function renderAchievements(player, games = seasonStatGames()) {
         icon: "fa-solid fa-hurricane",
         label: "Cycle",
         kind: "threshold",
-        desc: "Conectó sencillo, doble, triple y jonrón en el mismo juego.",
+        desc: "Conectó sencillo, doble, triple y home run en el mismo juego.",
       });
     }
   }
@@ -583,14 +583,14 @@ export function renderAchievements(player, games = seasonStatGames()) {
       desc: (value) => `Bases por bolas otorgadas (pitcheo) esta temporada (${value}).`,
     });
     // "Gopher Ball" — término real de beisbol para el lanzamiento que se va
-    // de jonrón; el que más le conectan "gana" el podio. Mismo `maxPlace: 1`
+    // de home run; el que más le conectan "gana" el podio. Mismo `maxPlace: 1`
     // que Wild Thing, por la misma razón.
     addPodium(pitchingList, "HR", {
       icon: "fa-solid fa-burst",
       label: "Gopher Ball",
       negative: true,
       maxPlace: 1,
-      desc: (value) => `Jonrones permitidos (pitcheo) esta temporada (${value}).`,
+      desc: (value) => `Home runs permitidos (pitcheo) esta temporada (${value}).`,
     });
     // Volumen de trabajo, no efectividad — IP (formato de béisbol, ver
     // comentario de arriba de data.js) se compara numérico igual que AVG/OPS
@@ -1367,8 +1367,13 @@ export function renderJugadorDetalle(container, playerId) {
         e.stopPropagation();
         const game = games.find((g) => g.id === btn.dataset.shareGame);
         if (!game) return;
+        // ¿Fue el MVP? El oficial o el votado (votación ya cerrada), mismo
+        // criterio que "MVP x N" (mvpCountsFromVotes). Se pide una vez.
+        const isMvp = getMvpVotes(game.id)
+          .catch(() => [])
+          .then((votes) => mvpCountsFromVotes([votes], [game]).has(player.id));
         openFlyer(
-          (format, color) => playerGameFlyer(player, game, format, color),
+          async (format, color) => playerGameFlyer(player, game, format, color, { mvp: await isMvp }),
           `stats-${player.id}-${game.date}`,
           `${firstName} vs ${game.opponent} — Caimanes de Villas`
         );

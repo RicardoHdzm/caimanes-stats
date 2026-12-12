@@ -592,7 +592,7 @@ export function seasonRecords(games = GAMES, { final = false } = {}) {
 
   pushRecord({
     icon: "fa-bomb",
-    label: "Más jonrones en un juego",
+    label: "Más home runs en un juego",
     unit: "HR",
     listKey: "batting",
     // Los dos tipos valen lo mismo aquí: cuatro bases es cuatro bases.
